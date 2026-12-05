@@ -85,6 +85,8 @@ class Readouts:
     fc: np.ndarray                      # (N, N) alpha-envelope correlation
     freqs: Optional[np.ndarray] = None  # spectrum axis, for plots
     psd_mean: Optional[np.ndarray] = None
+    cog_freq: Optional[float] = None    # alpha centre of gravity, 4-14 Hz (Klimesch). ~10x less noisy than the
+                                        # peak per run (SD 0.03 vs 0.25+ Hz), so D's frequency term uses it
 
 
 @dataclass

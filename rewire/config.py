@@ -64,8 +64,11 @@ ACTIVITY_ETA = 1.0
 WELCH_NPERSEG = 1000           # 2 s windows at 500 Hz -> 0.5 Hz resolution
 PEAK_SEARCH_HZ = (4.0, 14.0)
 ALPHA_BAND_HZ = (8.0, 12.0)
-D_WEIGHTS = (1 / 3, 1 / 3, 1 / 3)  # peak, power, FC (our guess)
-NOISE_FLOOR_D = None           # fill in after 3i
+D_WEIGHTS = (0.5, 0.5, 0.0)    # peak, power, FC. FC weight 0: 3i showed the alpha-envelope FC pattern is
+                               # pure noise per 10 s run (healthy vs healthy 1-r = 0.96, above every disease stage)
+D_TERM_FLOOR = (0.0421, 0.1345, 0.9586)  # 3i: raw-term noise, healthy vs healthy with a new seed (alpha CoG Hz,
+                               # log power, 1-FC corr). Floors D's normalizers. scripts/noise_floor.py
+NOISE_FLOOR_D = 0.017          # 3i: SD of untreated D over 5 new noise seeds (years 18/21/24). Effects < 2x are noise
 
 # ---------- Unit 4: memory layer ----------
 HOP_N = 200

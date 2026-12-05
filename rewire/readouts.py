@@ -5,17 +5,29 @@ Contract:
     distance_to_healthy(r, healthy, untreated) -> float  (untreated patient ~= 1, healthy ~= 0)
     percent_restored(D_untreated, D_treated) -> float
 
-PLACEHOLDER(Unit3): simplified versions so the pipeline runs. To finish per brief:
-  3c parabolic peak refinement, 3f band-pass + Hilbert-envelope FC (currently raw correlation),
-  3i noise floor -> config.NOISE_FLOOR_D.
+Brief 3a-3i: Welch spectrum (2 s windows), parabolic peak refinement, log alpha power per region,
+alpha centre of gravity (D's frequency term),
+hyperactivity = amplitude / healthy amplitude, alpha-envelope FC (8-12 Hz 4th-order Butterworth,
+filtfilt, Hilbert envelope, Pearson correlation). D's normalizers are floored at the healthy-vs-healthy
+noise level of each term (config.D_TERM_FLOOR, measured by scripts/noise_floor.py) so an
+early-stage patient that is barely different from healthy can't blow D up.
 """
 from __future__ import annotations
 
 import numpy as np
-from scipy.signal import welch
+from scipy.signal import butter, hilbert, sosfiltfilt, welch
 
 from . import config
 from .types import Readouts
+
+
+_ALPHA_SOS = butter(4, config.ALPHA_BAND_HZ, btype="bandpass", fs=config.FS_OUT, output="sos")
+
+
+def alpha_envelope_fc(x: np.ndarray) -> np.ndarray:
+    """Brief 3f: (N, n) demeaned signal -> (N, N) correlation of 8-12 Hz amplitude envelopes."""
+    env = np.abs(hilbert(sosfiltfilt(_ALPHA_SOS, x, axis=1), axis=1))
+    return np.corrcoef(env)
 
 
 def drop_transient(x: np.ndarray) -> np.ndarray:
@@ -51,9 +63,15 @@ def compute_readouts(x: np.ndarray, healthy_amplitude: np.ndarray | None = None)
     log_alpha = np.log(np.trapezoid(psd[:, ab], freqs[ab], axis=1) + 1e-12)
     amp = x.std(axis=1)
     hyper = amp / healthy_amplitude if healthy_amplitude is not None else np.ones_like(amp)
-    fc = np.corrcoef(x)                                           # TODO(3f): alpha envelope FC
+    fc = alpha_envelope_fc(x)
+    cog = float((freqs[band] * psd_mean[band]).sum() / psd_mean[band].sum())
     return Readouts(peak_freq=peak, peak_freq_regions=peak_regions, log_alpha_power=log_alpha,
-                    hyperactivity=hyper, fc=fc, freqs=freqs, psd_mean=psd_mean)
+                    hyperactivity=hyper, fc=fc, freqs=freqs, psd_mean=psd_mean, cog_freq=cog)
+
+
+def _freq(r: Readouts) -> float:
+    """Frequency used in D: alpha centre of gravity when available (much less noisy), else the peak."""
+    return r.cog_freq if r.cog_freq is not None else r.peak_freq
 
 
 def _fc_similarity(a: np.ndarray, b: np.ndarray) -> float:
@@ -63,18 +81,19 @@ def _fc_similarity(a: np.ndarray, b: np.ndarray) -> float:
 
 def raw_distance_terms(r: Readouts, healthy: Readouts) -> np.ndarray:
     return np.array([
-        abs(r.peak_freq - healthy.peak_freq),
+        abs(_freq(r) - _freq(healthy)),
         float(np.mean(np.abs(r.log_alpha_power - healthy.log_alpha_power))),
         1.0 - _fc_similarity(r.fc, healthy.fc),
     ])
 
 
 def distance_to_healthy(r: Readouts, healthy: Readouts, untreated: Readouts) -> float:
-    """Brief 3g: each term divided by the same term for the untreated patient."""
-    terms = raw_distance_terms(r, healthy)
-    norm = raw_distance_terms(untreated, healthy)
+    """Brief 3g: each term divided by the same term for the untreated patient, floored at that term's
+    noise level; then rescaled so the untreated patient is exactly 1 (healthy ~ 0)."""
+    u_terms = raw_distance_terms(untreated, healthy)
+    norm = np.maximum(u_terms, config.D_TERM_FLOOR)
     w = np.array(config.D_WEIGHTS)
-    return float(np.sum(w * terms / np.maximum(norm, 1e-9)))
+    return float(np.sum(w * raw_distance_terms(r, healthy) / norm) / max(np.sum(w * u_terms / norm), 1e-9))
 
 
 def percent_restored(D_untreated: float, D_treated: float) -> float:
