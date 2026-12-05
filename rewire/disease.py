@@ -86,8 +86,9 @@ def integrate(patient: PatientParams, Cmat: np.ndarray, years: float = config.YE
                        ("a", a), ("b", b), ("W", W)):
             rec[k].append(np.copy(val))
 
+    every = max(1, int(np.ceil(record_every / dt - 1e-9)))   # integer steps per snapshot
+    dt = record_every / every                                # so dt always divides record_every
     n_steps = int(round(years / dt))
-    every = record_every / dt
     record(0.0)
     for s in range(1, n_steps + 1):
         du = -rho * (L @ u) + c.HET_K0 - c.HET_K1 * u - c.HET_K2 * u * uT
@@ -108,7 +109,7 @@ def integrate(patient: PatientParams, Cmat: np.ndarray, years: float = config.YE
         if gamma > 0:
             W = np.maximum(W + dt * dW, 0)
             L = laplacian(W)
-        if abs(s / every - round(s / every)) < 1e-9:
+        if s % every == 0:
             record(s * dt)
     return {k: np.array(val) for k, val in rec.items()}
 

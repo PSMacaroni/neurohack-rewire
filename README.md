@@ -27,6 +27,21 @@ streamlit run app.py
 
 For the voice feature, copy `.env.example` to `.env` and add an ElevenLabs API key.
 
+## Where things are
+
+| Path | What |
+| --- | --- |
+| `rewire/` | the package: `brain` (Hopf whole-brain model), `regions` (AAL2 atlas), `disease` (amyloid/tau spread), `readouts` (spectra, FC, distance to healthy), `memory`, `stim`, `optimize`, `cohort`, `policy`, `voice`, `pipeline` (glues them), `config` (every constant) |
+| `scripts/` | one-off checks and runs (`smoke_test.py`, `tune_healthy.py`, `check_disease.py`, `check_stim.py`, `check_spread.py`, `noise_floor.py`, `run_cohort.py`) |
+| `experiments/` | E1-E4, each writes figures to `results/figures/` |
+| `tests/` | pytest: module contracts plus science checks |
+| `data/regions.csv` | the 80 regions, hemisphere, deep or scalp-reachable, centre coordinates |
+| `results/` | small saved outputs and figures (big caches are gitignored) |
+| `docs/BRIEF.md` | the full plan |
+| `docs/LAB_NOTEBOOK.md` | every step, number and decision so far |
+| `docs/COLLABORATION.md` | how two people or agents share this repo |
+| `app.py` | the Streamlit demo |
+
 ## AI use
 
 We used Claude to help plan and write code. Every use is logged in `AI_LOG.md`.

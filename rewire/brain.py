@@ -150,7 +150,7 @@ def simulate(Cmat: np.ndarray, Dmat: np.ndarray, node_params: dict,
         ext = np.asarray(ext_input, dtype=np.float64)
         if ext.ndim == 1:
             ext = ext[:, None]
-        elif ext.shape[1] < n_steps:            # pad a shorter input with zeros
+        elif 1 < ext.shape[1] < n_steps:        # pad a shorter input with zeros
             ext = np.pad(ext, ((0, 0), (0, n_steps - ext.shape[1])))
     n_ones = np.ones(n)
     lam = np.asarray(node_params["lam"], dtype=np.float64)

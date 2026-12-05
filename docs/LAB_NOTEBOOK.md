@@ -1,0 +1,268 @@
+# Lab notebook: Rewire
+
+How to use this notebook: one section per build step, in time order (all Dec 5, 2026, CST, times from commit timestamps). Each has the goal, what we did, the numbers we measured, the decisions with the options we rejected, and what is still open. All doses are model units, not medical doses. Nothing here is medical advice. AI use is logged line by line in `../AI_LOG.md`.
+
+Agents used across the build: Sonnet (paper extraction and verification), Opus (plan review), Sonnet (this notebook), Sonnet (stimulation tests), Opus (code review). Opus 5.5 orchestrated the code changes.
+
+Figures: [healthy spectrum](../results/figures/healthy_spectrum.png), [disease progression](../results/figures/disease_progression.png).
+
+---
+
+## 0. Setup check (13:02 scaffold, 13:05 check)
+
+**Goal.** Confirm the scaffold runs before changing anything.
+
+**What we did.** Ran `python scripts\smoke_test.py` and `pytest -q` on the stubbed pipeline (commit 56cc54c, 13:02).
+
+**Numbers.** Smoke test printed SMOKE TEST OK. pytest passed. At this point every science unit was a stub returning fake data of the right shape.
+
+**Decisions and why.**
+
+| Decision | Alternatives considered | Why |
+| --- | --- | --- |
+| Build all units as stubs first, then replace one by one | Build each unit fully in order | The pipeline, optimizer and demo run from the first hour. Each unit can be swapped without touching the others. |
+
+**Open issues.** None.
+
+---
+
+## 1. Unit 1: healthy brain (commit 4c958d2, 13:29)
+
+**Goal.** A healthy 80-region whole-brain model whose alpha spectrum peaks near 10 Hz, with a measured simulation time and a saved baseline (`results/healthy.npz`).
+
+**What we did.**
+1. Loaded neurolib 0.6.2 `Dataset("hcp")`: connectivity matrix 80x80 (max already 1), fiber lengths in mm (max 248).
+2. Found region labels. The dataset has none. `neurolib.utils.atlases.AutomatedAnatomicalParcellation2().names("cortex")` gives 80 names. We checked the order: the correlation between atlas centroid distances and the fiber-length matrix is 0.86, against -0.02 when the order is shuffled. Result in `data/regions.csv`.
+3. Read neurolib's `HopfModel`. It takes scalar `a` and `w` only. Time is in ms, `w` in rad/ms (w = 0.2 gives 32 Hz), and external input `x_ext` is added to dx/dt.
+4. Read Alexandersen 2023 (notes in `docs/research/alexandersen_params.md`). Their node is a Hopf normal form with semi-axes a and b and coupling `kappa * tanh(sum w x_j(t - tau))`. The semi-axes a, b do not change the intrinsic frequency. Slowing is a network effect.
+5. Wrote a numba kernel (`rewire/brain.py`) that copies neurolib's equations with per-node parameters, adds a_i, b_i semi-axes (a = b = 1 is neurolib exactly), and supports COUPLING "tanh" or "diffusive".
+6. Tuned noise, lambda, coupling strength and intrinsic frequency (`scripts/tune_healthy.py`).
+
+**Numbers.**
+- The kernel matches neurolib's `HopfModel` to <= 3e-14 with uniform parameters and no noise (`tests/test_brain.py`). Two measurements: the first kernel (per-node lambda and w only) matched to 7e-16. After adding the a/b semi-axes and the coupling switch it matched to 3.3e-14, and the review agent re-measured 3e-14 with delays up to 955 steps. The commit message and AI_LOG say 1e-14, which is inside this bound.
+- sigma_ou 0.02 saturated the nodes and smeared the peak to about 5.5 Hz even at K = 0. sigma_ou 0.002 fixed it.
+- lambda -0.01 (the paper's table value) gave mean alpha-envelope FC of about 0.05. Lambda +0.01 was used instead.
+- Mean envelope FC never exceeded about 0.12 in any setting. The brief guessed 0.2 to 0.5.
+- Sweep, 3 seeds, K in {0.015, 0.02, 0.025, 0.03, 0.035} by intrinsic f0 in {10, 10.5, 11} Hz: coupling slows the network by about 1 Hz. Chosen K_gl 0.02 and f0 11 Hz: peak 10.12 +- 0.32 Hz, SC-FC r 0.33.
+- Final healthy brain, 5 seeds: peak 10.11 +- 0.24 Hz, SC-FC r 0.53.
+- dt 0.1 ms took 3.1 s per simulation. dt 0.2 ms takes 1.2 to 1.5 s (T_SIM_SECONDS = 1.47). Peak 10.27 Hz at dt 0.1 vs 10.12 Hz at dt 0.2, inside the seed spread.
+- Both diffusive and tanh coupling cause amplitude death at high K.
+
+**Decisions and why.**
+
+| Decision | Alternatives considered | Why |
+| --- | --- | --- |
+| Own numba kernel copying neurolib's equations | Use `HopfModel` directly | neurolib only takes scalar a and w. We need per-region lambda, frequency, a and b. A test pins the kernel to neurolib. |
+| tanh coupling | neurolib diffusive coupling | tanh is the paper's mechanism for slowing. Diffusive was kept as an option. |
+| sigma_ou 0.002 | Keep 0.02 | 0.02 saturated nodes and destroyed the peak. |
+| lambda = +0.01 | Paper table value -0.01 | The paper's text assumes lambda > 0, and only then do a and b scale amplitude. At -0.01 FC was about 0.05. |
+| Intrinsic f0 11 Hz, K_gl 0.02 | Paper f0 10 Hz | Coupling pulls the peak down by about 1 Hz, so 11 Hz gives a whole-brain peak near 10 Hz. |
+| dt 0.2 ms | dt 0.1 ms | Same peak within noise, about 2.3x faster. Speed matters for the cohort. |
+| Cortex-only regions, proxies for deep ones | Switch to a dataset with hippocampus | The 80 regions are cortex only: no hippocampus, parahippocampal, amygdala or thalamus. Tau seed (entorhinal in the paper) goes to Fusiform L/R, next to the parahippocampal gyrus across the collateral sulcus. MEMORY_REGIONS are Fusiform L/R and Temporal_Inf L/R. |
+| 12 amyloid seeds: precuneus, posterior cingulate (isthmus), insula, OFCmed, OFClat, OFCant, both hemispheres | Fewer seeds | The paper names 5 regions (10 nodes) and says 12 nodes. AAL2 splits the Desikan orbitofrontal region, so OFCant fills the count to 12 (our reading). |
+| "deep" flag on medial, ventral and insular cortex (32 regions); 48 are scalp-reachable | Treat all 80 as reachable | Scalp stimulation cannot focus on deep regions. |
+
+**Open issues.**
+- SC-FC r is 0.33 to 0.53, and mean FC is far below the brief's guess. We report it as is.
+- The seed mapping is a proxy, not anatomy. Say so in the demo.
+
+---
+
+## 2. Unit 2: disease engine (commit 8f59bba, 13:42)
+
+**Goal.** Amyloid and tau spread over 30 years with snapshots every 3 years, damage changing each region's a and b, and alpha slowing with stage.
+
+**What we did.**
+1. A Sonnet subagent re-fetched the paper and verified the heterodimer equations and Table 1 constants. The first fetch had restated the equations; the check confirmed them.
+2. Wrote `rewire/disease.py`: four species (healthy and toxic amyloid, healthy and toxic tau) spreading on the graph Laplacian, damage variables q_beta and q_tau, the a/b update rules, and edge loss.
+3. Damage enters the brain only as the paper's own a and b. No extra mapping.
+4. `scripts/check_disease.py` runs the checks and draws the progression figure.
+
+**Numbers.**
+- Constants verified against the paper: k0 = k3 = 2, k1 = k4 = 2, k1T = 1.5, k4T = 2.66, k2 = k5 = 2, k6 = 12; k_beta = k_tau = 1; c_beta 0.8, c_tau 1.8, c_beta2 0.4; a in [0.05, 1.95]; b_min 0.05.
+- Tau cannot grow without toxic amyloid above about 0.055 (k5 * v0 < k4T: 2 - 2.66 + 12 * u_toxic needs u_toxic above 0.055).
+- Amyloid damage 0.24 at year 15 and 0.79 at year 21. Tau damage 0.13 at year 21 and 0.71 at year 24.
+- Activity rises to 2.1 to 2.6x healthy at year 21 and falls to 0.25x by year 30. Frontal regions quiet first.
+- Alpha peak 10.08 Hz (healthy) to 9.63 (year 21) to 8.59 (year 24) to about 5.4 (weak, late).
+- Alpha/theta ratio 9.5 to 0.85, a shift toward theta like the classic AD EEG pattern.
+- gamma (edge loss rate) of 0, 0.02 and 0.2 gave identical slowing.
+
+**Decisions and why.**
+
+| Decision | Alternatives considered | Why |
+| --- | --- | --- |
+| Use the paper's Table 1 values unchanged | Retune to get Braak-like order | The model is the published one. We report what it does. |
+| rho = 0.1 | Paper's 1e-3 cm/yr | Our weights are in different units (neurolib connectivity, max 1), so the paper's value does not transfer. Tuned so spread finishes in 30 years. Our value. |
+| Edge loss multiplicative: dw/dt = -gamma (q_i + q_j) w | Paper's additive form | The paper's additive form is in its own weight units and can go negative. Ours is scale-free. Our choice. |
+| Keep the result that tau ignites at amyloid seeds | Force tau to start at the fusiform seed | With the published parameters, tau at its seed decays until amyloid arrives. So tau ignites first in orbitofrontal and cingulate regions, not in a Braak-like order. We state this in the demo. |
+
+**Open issues.**
+- gamma does not change slowing here. The paper says small gamma is needed for slowing. In our model slowing comes from falling a, so the gamma story from the paper is not reproduced.
+- Tau spread is not Braak-like. Consistent with the published parameters, but not a match to pathology staging.
+- Peak frequency at late stages (about 5.4 Hz) is from a weak, noisy spectrum.
+
+---
+
+## 3. Unit 3: readouts and noise floor (commit e0856a9, 14:13)
+
+**Goal.** Readouts (peak frequency, alpha power, alpha-envelope FC), and a distance-to-healthy score D whose noise level we know.
+
+**What we did.**
+1. Implemented alpha-envelope FC: 8 to 12 Hz Butterworth filter, Hilbert envelope, correlation.
+2. Implemented the alpha centre of gravity frequency (Klimesch style) next to the parabolic peak.
+3. Ran healthy against healthy with new noise seeds (`scripts/noise_floor.py`) to measure noise in each raw term of D.
+4. Floored each normalizer at its measured noise, and rescaled D so an untreated patient scores exactly 1.
+
+**Numbers.**
+- Healthy against healthy FC: 1 - r = 0.96. The FC pattern is pure noise in a 10 s run, and it is above every disease stage.
+- Per-run peak SD 0.25 to 0.95 Hz. Alpha centre of gravity SD 0.03 Hz.
+- Centre of gravity values: healthy 10.45 Hz, year 21 9.33 Hz, year 24 8.73 Hz.
+- D_TERM_FLOOR (0.0421, 0.1345, 0.9586) for centre-of-gravity Hz, log power, 1 - FC corr.
+- Untreated D over new seeds: 0.99 +- 0.017. NOISE_FLOOR_D = 0.017.
+- A healthy brain scored against a patient gives D of 0.08 to 0.10.
+
+**Decisions and why.**
+
+| Decision | Alternatives considered | Why |
+| --- | --- | --- |
+| D uses centre of gravity, not the peak | Peak frequency | Peak SD is 0.25 to 0.95 Hz per run, more than the disease effect. Centre of gravity SD is 0.03 Hz. The peak is kept for display. |
+| FC weight in D = 0 (weights 0.5, 0.5, 0) | Keep 1/3 each | FC only added noise. FC is still computed and plotted. |
+| Floor normalizers at measured noise | Floor at 1e-9 | Dividing by a tiny early-stage shift turns noise into a huge D term. |
+| D scaled so untreated = 1 exactly | Raw D | Matches the CLAUDE.md contract (untreated J about 1). |
+| Optional `Readouts.cog_freq` field in `types.py` | Change a signature | Adds a field with a default. No contract signature changes. |
+
+**Open issues.**
+- Mean FC is low (about 0.05 to 0.12), so FC cannot be a target in this model. We say so rather than hide it.
+- Effects under about 2x NOISE_FLOOR_D (0.034) are noise.
+
+---
+
+## 4. Stimulation calibration and cohort years (commit 6815159, 14:29)
+
+**Goal.** Make stimulation change a target region by a believable amount, with an excite and a calm direction, and pick cohort stages that show memory damage.
+
+**What we did.**
+1. Measured a steady push on x in one Hopf node. +0.01 and -0.01 both reduce amplitude to x0.6, because a Hopf oscillator is symmetric under x to -x. The old A_MAX of 1.0 would wipe a region out.
+2. Moved steady targets to an excitability shift of lambda (an analogue of the firing-threshold change in Luppi et al.'s tDCS model: threshold 7 to 5 or 9). Anodal raises, cathodal lowers.
+3. Kept 10 Hz and 40 Hz as sine input added to dx/dt.
+4. Calibrated gains (`scripts/check_stim.py`).
+5. Checked spillover to other regions.
+6. Looked at stage choice: year 12 had zero memory damage, so the recall term was divided by about 0.
+
+**Numbers.**
+- STIM_LAM_GAIN 0.025: at A = 1, excite gives x1.55 amplitude, calm gives x0.59.
+- STIM_OSC_GAIN 0.04: 40 Hz at A = 1 gives x1.53 amplitude and x15000 power at 40 Hz. 10 Hz gives x2.8 (resonance with the alpha rhythm).
+- Neighbours change by 9% or less. Weakly linked regions change by 0%.
+- Cohort stages moved from 12 and 18 to 18 and 24. Smoke test and contract tests now use the last stage.
+- At year 24 with single-region focal stimulation, the best single-region plan moved D by 0.4%. That is below the 1.7% noise floor. Nothing beat no treatment.
+
+**Decisions and why.**
+
+| Decision | Alternatives considered | Why |
+| --- | --- | --- |
+| Steady targets act on lambda | Steady push on x (original) | Sign-symmetric, so "excite" and "calm" meant nothing. |
+| Separate oscillating route for 10/40 Hz | Everything through lambda | Frequency-specific effects need a time-varying input. |
+| Amplitude range 0 to 1 model units | Larger range | At 1 the target changes about 50%. Larger values wipe a region out. |
+| Cohort stages 18 and 24 | 12 and 18 | Year 12 has no memory damage, so the recall term breaks. Year 18 has amyloid and hyperactivity. Year 24 has tau, quieting and slowed alpha. |
+
+**Open issues.**
+- With focal stimulation, no plan beats the noise floor. Section 5 addresses this.
+- The Luppi mapping is an analogy, not a calibration to real tDCS.
+
+---
+
+## 5. Field spread (5e)
+
+**Goal.** A scalp electrode or coil reaches a patch of cortex, not one atlas region. Model that, and see whether any plan clearly beats no treatment.
+
+**What we did.**
+1. Added `spread_matrix()` in `rewire/stim.py`: each target also drives nearby regions with weight exp(-d^2 / 2 sigma^2), d = distance between region centres in mm. Sigma 20 mm (`STIM_SPREAD_MM`), weights under 0.05 dropped (`STIM_SPREAD_MIN`). About 6 regions above weight 0.1 per target, roughly one tDCS pad. Replaces the old `SPILLOVER_FRACTION` guess.
+2. `scripts/check_spread.py` scans 48 scalp-reachable regions x 4 plans (steady +, steady -, 10 Hz, 40 Hz) at A = 1 (192 plans) and writes `results/spread_scan_y24_s20.csv` and `results/spread_scan_y18_s20.csv`.
+3. Re-checked the top plans on fresh noise seeds 1 to 3.
+4. Re-ran the calibration (`scripts/check_stim.py`) with spread on.
+
+**Numbers.** Noise floor 0.017, so 2x floor means D below 0.966.
+- Year 24: best is 10 Hz at Frontal_Inf_Orb_2_L, D 0.890 (11.0% restored). 25 plans are below 0.966. Best steady excite 0.981 (Frontal_Sup_Medial_L). Best 40 Hz 0.997. Calm never helps (best 1.000).
+- Year 18: best is steady excite at Occipital_Sup_R, D 0.926 (7.4%). 11 plans below 0.966. Best calm 0.972 (Frontal_Inf_Orb_2_L). Best 40 Hz 0.991. 10 Hz hurts (best 1.019, median 1.052).
+- Fresh seeds, year 24: 10 Hz Frontal_Inf_Orb_2_L 0.882 +- 0.003; 10 Hz Frontal_Mid_2_L (DLPFC) 0.926 +- 0.002; steady excite Frontal_Sup_Medial_L 0.970 +- 0.003; 10 Hz Precuneus_L 0.965; calm Precuneus_L 0.996.
+- Fresh seeds, year 18: steady excite Frontal_Sup_Medial_L 0.963 +- 0.018; 10 Hz plans 1.02 to 1.06 (worse than nothing).
+- Calibration with spread on, A = 1: target amplitude unchanged (steady excite x1.57, calm x0.58, 40 Hz x1.52, 10 Hz x2.78). Top-3 neighbours now x1.21 (excite), x0.83 (calm), x1.86 (10 Hz). Weakly linked regions x1.00.
+
+**Interpretation.** The best plan depends on stage. Late (year 24), 10 Hz entrainment pulls the slowed rhythm back. Early (year 18, hyperactive), 10 Hz hurts and a steady excitatory plan is best. This supports choosing plans per patient and stage.
+
+**Decisions and why.**
+
+| Decision | Alternatives considered | Why |
+| --- | --- | --- |
+| Gaussian spread, sigma 20 mm | Focal only; flat spillover fraction | Closer to what a pad does. Focal gave no effect above noise (section 4). Sigma is our guess. |
+| Do not raise coupling or gains | Raise K_gl until effects grow | Rule: raise coupling only if spread is not enough. Spread was enough. |
+| Keep gains after spread | Retune gains | Target amplitude did not change. |
+| Dose and energy count the target amplitude, not the sum of spread weights | Count A x row sum (row sums average 2.84, max 4.71) | Spread models the same current reaching a patch of cortex, as an electrode field does, not extra current. Open question. |
+| Drop weights under 0.05 | Keep all | Keeps effects local. |
+
+**Open issues.**
+- Sigma 20 mm is our guess. Run a sensitivity check.
+- Effects are for the template patient. Cohort re-check pending.
+- The dose-accounting choice affects the energy term in J.
+- Device-mode checks (tdcs_tms vs dbs) still to do.
+
+---
+
+## 6. Code review and fixes
+
+**Goal.** Find bugs before the cohort run. An Opus agent reviewed the code read-only. Fixes were made by the orchestrator and a Sonnet agent.
+
+**Fixes.**
+
+| # | Problem found | Fix |
+| --- | --- | --- |
+| 1 | The D rescale inflated D for patients within noise of healthy (year 6: noise-level D = 16.8) | Divide by the sum of weights. Untreated D = 1 at all cohort stages, and below 1 if the patient is within noise. Percent restored uses the context's own untreated D (`ctx.D_untreated`), not a hardcoded 1. |
+| 2 | `evaluate()` with a fresh noise seed compared against an untreated run at a different seed | New `pipeline.untreated_at(ctx, seed)` simulates untreated at the same seed (paired comparison). |
+| 3 | `disease.integrate` dropped snapshots when dt was shrunk for stability | Integer step count per snapshot. `tests/test_disease.py` added. Default results unchanged (max diff 0.0). |
+| 4 | `enforce_dose_cap` changed the caller's plan | Returns a capped copy. `evaluate` caps once and returns the capped plan. |
+| 5 | Spread changed neighbours | Recalibrated (section 5). |
+| 6 | `brain.simulate` zero-padded an (N,1) constant input so it acted only at step 0 | Pad only time-varying inputs. Test `test_constant_input_shapes_agree` added. |
+| 7 | Duty window started inside the dropped 2 s transient | Starts after the transient. |
+| 8 | Parabolic peak refinement used an out-of-band neighbour at band edges | Fixed. |
+| 9 | Healthy-reference cache keyed on `id(Cmat)` (never hit, could collide) | Keyed on (patient seed, connectome noise, noise seed). |
+
+**Tests added.** `tests/test_stim.py` (4 tests: spread matrix, lam shift, input, real-model sign asymmetry), `tests/test_disease.py`, `tests/test_brain.py::test_constant_input_shapes_agree`.
+
+**Known risks left open.**
+- The centre of gravity over 4 to 14 Hz partly counts power changes too. Kept, because that is how theta slowing shows up.
+- The optimizer scores all plans on one seed. Paired and fair, but it can fit that seed. A fresh-seed recheck is needed (now possible).
+- Noise floors were measured on the template patient only.
+- `spread_matrix` is cached per process.
+
+---
+
+## Deviations from the paper and brief
+
+| Item | Paper or brief | What we did | Reason |
+| --- | --- | --- | --- |
+| lambda | -0.01 (Table 2) | +0.01 | Paper's text assumes lambda > 0 for oscillation; FC about 0.05 at -0.01 |
+| Intrinsic frequency | Mean 10 Hz, SD 1 | Mean 11 Hz, SD 1 | Coupling slows the network about 1 Hz |
+| Noise | Not specified in paper | OU noise, sigma 0.002 | 0.02 saturated nodes |
+| rho | 1e-3 cm/yr | 0.1 | Different weight units |
+| Edge loss | Additive | Multiplicative | Scale-free |
+| Connectome | 83-node DTI (Budapest) | neurolib HCP, 80 cortical regions | Available in neurolib, no hippocampus |
+| Tau seed | Entorhinal cortex | Fusiform L/R | Nearest cortical neighbour in our 80 regions |
+| Amyloid seeds | 12 nodes | 12 nodes, OFCant fills the count | AAL2 splits orbitofrontal |
+| Slowing mechanism | Needs small gamma | Slowing from falling a; gamma has no effect | Our model result |
+| Tau start | Paper narrative: entorhinal later | Ignites at amyloid seeds first | Follows from published constants |
+| FC target | Brief guessed FC 0.2 to 0.5 | Mean FC 0.05 to 0.12, FC weight 0 in D | Measured noise |
+| D frequency term | Peak | Alpha centre of gravity | Lower noise |
+| Cohort years | 12 and 18 | 18 and 24 | Year 12 has no memory damage |
+| Steady stimulation | Input on x | Shift in lambda | x push is sign-symmetric |
+| dt | 0.1 ms | 0.2 ms | 2.3x faster, same peak |
+
+## Open issues
+
+1. Tau spread is not Braak-like (paper-consistent, but unlike pathology staging).
+2. gamma does not change slowing, unlike the paper.
+3. FC is noise in 10 s runs. It cannot be a treatment target.
+4. Field-spread results are from the template patient. Re-check on the cohort. Best plan depends on stage (year 24: 10 Hz; year 18: steady excite).
+5. STIM_SPREAD_MM, STIM_LAM_GAIN, STIM_OSC_GAIN, rho, HOP constants are our guesses. Run a sensitivity check.
+6. Optimizer scores all plans on one seed: run the fresh-seed recheck. Noise floors came from the template patient only.
+7. Memory layer (Unit 4) is still a stub. Recall results are not real yet.
+8. Doses are model units. Do not present any result as a clinical dose or advice.

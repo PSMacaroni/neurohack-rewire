@@ -39,13 +39,15 @@ def drop_transient(x: np.ndarray) -> np.ndarray:
 def _parabolic_peak(freqs: np.ndarray, psd: np.ndarray, band: np.ndarray) -> np.ndarray:
     """Brief 3c: argmax inside `band`, refined by a parabola through the peak bin and its neighbours.
     psd (M, F) -> (M,) peak frequencies. Peaks on the band edge are returned unrefined."""
-    idx = np.flatnonzero(band)[np.argmax(psd[:, band], axis=1)]
+    bidx = np.flatnonzero(band)
+    idx = bidx[np.argmax(psd[:, band], axis=1)]
     i = np.clip(idx, 1, len(freqs) - 2)
     rows = np.arange(psd.shape[0])
     y0, y1, y2 = psd[rows, i - 1], psd[rows, i], psd[rows, i + 1]
     denom = y0 - 2 * y1 + y2
     shift = np.where(denom < 0, 0.5 * (y0 - y2) / np.where(denom < 0, denom, -1.0), 0.0)
-    shift = np.where(i == idx, np.clip(shift, -0.5, 0.5), 0.0)
+    inside = (i == idx) & (idx > bidx[0]) & (idx < bidx[-1])
+    shift = np.where(inside, np.clip(shift, -0.5, 0.5), 0.0)
     return freqs[i] + shift * (freqs[1] - freqs[0])
 
 
@@ -89,11 +91,11 @@ def raw_distance_terms(r: Readouts, healthy: Readouts) -> np.ndarray:
 
 def distance_to_healthy(r: Readouts, healthy: Readouts, untreated: Readouts) -> float:
     """Brief 3g: each term divided by the same term for the untreated patient, floored at that term's
-    noise level; then rescaled so the untreated patient is exactly 1 (healthy ~ 0)."""
-    u_terms = raw_distance_terms(untreated, healthy)
-    norm = np.maximum(u_terms, config.D_TERM_FLOOR)
+    noise level. Untreated D = 1 when every term is above its floor (all cohort stages); an early patient
+    within noise of healthy scores below 1 instead of blowing up. Use D(untreated) as the percent base."""
+    norm = np.maximum(raw_distance_terms(untreated, healthy), config.D_TERM_FLOOR)
     w = np.array(config.D_WEIGHTS)
-    return float(np.sum(w * raw_distance_terms(r, healthy) / norm) / max(np.sum(w * u_terms / norm), 1e-9))
+    return float(np.sum(w * raw_distance_terms(r, healthy) / norm) / np.sum(w))
 
 
 def percent_restored(D_untreated: float, D_treated: float) -> float:

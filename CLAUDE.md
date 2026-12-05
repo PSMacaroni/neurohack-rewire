@@ -2,6 +2,8 @@
 
 Read this first, every session. The full plan is `docs/BRIEF.md` (long). This file is the short version plus the rules.
 
+**Two agents share this repo** (GitHub: PSMacaroni/neurohack-rewire). Before any work: `git pull --rebase`, then read `docs/COLLABORATION.md` and claim your lane. Push after every commit.
+
 ## What we're building
 
 A simulated Alzheimer's brain (80-region whole-brain model, amyloid and tau spreading over 30 years) and an ML optimizer that picks **where** and **how hard** to stimulate so the brain's rhythms and memory move back toward healthy. Then a learned policy that gives a plan for a new patient in seconds, and a Streamlit demo with an ElevenLabs spoken briefing.
@@ -45,18 +47,18 @@ Find them all: `git grep -n "STUB\|PLACEHOLDER\|TODO"`
 | Unit | File | Status | Done when (short; full version in BRIEF) |
 | --- | --- | --- | --- |
 | 0 setup | repo, `.venv`, `requirements.txt` | done | clone, install, smoke test passes |
-| 1 healthy brain | `rewire/brain.py`, `rewire/regions.py`, `data/regions.csv` | **STUB** | neurolib Hopf on `Dataset("hcp")`, spectrum peaks near 10 Hz, `t_sim` measured, `results/healthy.npz` saved |
-| 2 disease | `rewire/disease.py` | **STUB** (Raj diffusion is real) | Alexandersen spread + damage over 30 yrs, snapshots every 3 yrs, alpha slows with stage |
-| 3 readouts | `rewire/readouts.py` | placeholder | parabolic peak, alpha-envelope FC, noise floor for D measured |
+| 1 healthy brain | `rewire/brain.py`, `rewire/regions.py`, `data/regions.csv` | done | neurolib Hopf on `Dataset("hcp")`, spectrum peaks near 10 Hz, `t_sim` measured, `results/healthy.npz` saved |
+| 2 disease | `rewire/disease.py` | done | Alexandersen spread + damage over 30 yrs, snapshots every 3 yrs, alpha slows with stage |
+| 3 readouts | `rewire/readouts.py` | done | parabolic peak, alpha-envelope FC, noise floor for D measured |
 | 4 memory | `rewire/memory.py` | **STUB** | real Hopfield + Glauber noise, recall falls with damage, compensation partly restores it |
-| 5 stimulation | `rewire/stim.py` | placeholder | input array reaches neurolib's external input; 5g checks pass |
+| 5 stimulation | `rewire/stim.py` | done (5c, 5e, 5g); device-mode checks left | input array reaches neurolib's external input; 5g checks pass |
 | 6 optimizer | `rewire/optimize.py`, `rewire/cache.py` | real code, runs on stubs | beats all 4 baselines on 5 patients; top plans re-checked on fresh seeds |
 | 7 cohort | `rewire/cohort.py`, `scripts/run_cohort.py` | real code, runs on stubs | 200 patients × years 12 and 18 run overnight, resumable |
 | 8 policy | `rewire/policy.py` | nearest neighbor real; surrogate **STUB** | surrogate beats nearest neighbor on held-out patients |
 | 9 experiments | `experiments/e1..e4_*.py` | skeletons | figures in `results/figures/` |
 | 10 demo + voice | `app.py`, `rewire/voice.py` | runs on stubs | 4 tabs work from cached results; voice plays |
 
-Once Unit 1's `simulate` takes the full stimulation array, set `USE_STUB_INPUT = False` in `rewire/pipeline.py`.
+`USE_STUB_INPUT = False` is set. Every step, number and decision so far is in `docs/LAB_NOTEBOOK.md`; read it before changing Units 1-3 or 5.
 
 ## Commands (Windows, PowerShell, from the project folder)
 

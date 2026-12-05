@@ -89,7 +89,9 @@ STIM_OSC_GAIN = 0.04           # 5c: 40 Hz A=1 -> forcing 0.04 in dx/dt -> targe
 MAX_TARGETS = 2
 WAVEFORMS = {"steady": 0.0, "10hz": 10.0, "40hz": 40.0}
 DEVICE_MODES = ("tdcs_tms", "dbs")
-SPILLOVER_FRACTION = 0.3       # 5e stretch (our guess)
+STIM_SPREAD_MM = 20.0          # 5e field spread, Gaussian sigma between region centres (our guess; ~6 regions
+                               # above 0.1 per target, about one tDCS pad). 0 = focal
+STIM_SPREAD_MIN = 0.05         # drop weights below this
 
 # ---------- Unit 6: optimizer ----------
 LAMBDA_E = 0.1                 # energy (our guess)

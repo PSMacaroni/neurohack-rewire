@@ -8,7 +8,7 @@ as long as the unit keeps its contract. If it does, update the contract in types
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -34,14 +34,17 @@ class PatientContext:
     recall_untreated: float
     recall_healthy: float
     noise_seed: int
+    D_untreated: float = 1.0                  # 1 at every cohort stage; < 1 if the patient is within noise of healthy
+    untreated_by_seed: dict = field(default_factory=dict)   # fresh-seed rechecks: seed -> untreated Readouts
 
 
 _HEALTHY_CACHE: dict = {}
 
 
-def healthy_reference(Cmat, Dmat, params, seed) -> tuple[Readouts, np.ndarray]:
-    """Brief 1h: average over noise seeds would be better; one seed for now."""
-    key = (id(Cmat), seed)
+def healthy_reference(Cmat, Dmat, params, seed, key=None) -> tuple[Readouts, np.ndarray]:
+    """Brief 1h: average over noise seeds would be better; one seed for now.
+    key identifies the patient's healthy brain (id(Cmat) was unsafe: new array per call, ids get reused)."""
+    key = (key, seed)
     if key not in _HEALTHY_CACHE:
         _, x = brain.simulate(Cmat, Dmat, params, noise_seed=seed)
         r = readouts.compute_readouts(x)
@@ -55,7 +58,7 @@ def build_context(patient: PatientParams, year: float, noise_seed: int | None = 
     noise_seed = patient.seed if noise_seed is None else noise_seed
     C, D = brain.load_connectome(conn_noise_sigma=patient.conn_noise_sigma, seed=patient.seed)
     hp = brain.healthy_node_params(seed=patient.seed)
-    healthy, amp = healthy_reference(C, D, hp, noise_seed)
+    healthy, amp = healthy_reference(C, D, hp, noise_seed, key=(patient.seed, patient.conn_noise_sigma))
     snaps = disease.progress(patient, C)
     snap = disease.snapshot_at(snaps, year)
     npar = disease.snapshot_to_node_params(snap, hp)
@@ -65,7 +68,18 @@ def build_context(patient: PatientParams, year: float, noise_seed: int | None = 
     mem = memory.HopfieldMemory(seed=patient.seed)
     return PatientContext(patient, year, C, D, hp, healthy, amp, snap, npar, untreated, d,
                           mem.recall_score(d, 1.0, patient.seed), mem.recall_score(0.0, 1.0, patient.seed),
-                          noise_seed)
+                          noise_seed, readouts.distance_to_healthy(untreated, healthy, untreated))
+
+
+def untreated_at(ctx: PatientContext, seed: int) -> Readouts:
+    """Untreated readouts at a given noise seed, so a fresh-seed recheck compares treated vs untreated
+    on the SAME noise (otherwise seed noise ~NOISE_FLOOR_D leaks into the treatment effect)."""
+    if seed == ctx.noise_seed:
+        return ctx.untreated
+    if seed not in ctx.untreated_by_seed:
+        _, x = brain.simulate(ctx.snapshot.W, ctx.Dmat, ctx.node_params, noise_seed=seed)
+        ctx.untreated_by_seed[seed] = readouts.compute_readouts(x, healthy_amplitude=ctx.healthy_amp)
+    return ctx.untreated_by_seed[seed]
 
 
 def objective_J(D: float, plan: Plan, recall: float, ctx: PatientContext) -> float:
@@ -80,6 +94,7 @@ def objective_J(D: float, plan: Plan, recall: float, ctx: PatientContext) -> flo
 
 def evaluate(ctx: PatientContext, plan: Plan, noise_seed: int | None = None) -> TreatmentResult:
     seed = ctx.noise_seed if noise_seed is None else noise_seed
+    plan = stim.enforce_dose_cap(plan)          # capped copy; used for scoring AND returned
     if USE_STUB_INPUT:
         u = stim.input_for_stub(plan, ctx.Cmat.shape[0])
     else:
@@ -89,9 +104,11 @@ def evaluate(ctx: PatientContext, plan: Plan, noise_seed: int | None = None) -> 
         npar["lam"] = ctx.node_params["lam"] + stim.plan_to_lam_shift(plan, ctx.Cmat.shape[0])
     _, x = brain.simulate(ctx.snapshot.W, ctx.Dmat, npar, ext_input=u, noise_seed=seed)
     r = readouts.compute_readouts(x, healthy_amplitude=ctx.healthy_amp)
-    D = readouts.distance_to_healthy(r, ctx.healthy, ctx.untreated)
+    ref = untreated_at(ctx, seed)
+    D = readouts.distance_to_healthy(r, ctx.healthy, ref)
+    D_base = ctx.D_untreated if seed == ctx.noise_seed else readouts.distance_to_healthy(ref, ctx.healthy, ref)
     c = memory.compensation_from_plan(plan, ctx.snapshot.W, ctx.memory_d)
     rec = memory.HopfieldMemory(seed=ctx.patient.seed).recall_score(ctx.memory_d, c, ctx.patient.seed)
     J = objective_J(D, plan, rec, ctx)
     return TreatmentResult(plan=plan, J=J, D=D, recall=rec,
-                           percent_restored=readouts.percent_restored(1.0, D), readouts=r)
+                           percent_restored=readouts.percent_restored(D_base, D), readouts=r)

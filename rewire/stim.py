@@ -14,9 +14,15 @@ nothing. So:
   10 / 40 Hz (tACS-like): A * STIM_OSC_GAIN * sin(2 pi f t) added to dx/dt; sign only flips phase.
 Amplitude A is in model units 0..A_MAX_STIM = 1. Gains are calibrated (5c, scripts/check_stim.py) so
 A = 1 changes the target region's own amplitude by about 50%.
-Still to do: 5e spillover (stretch), device-mode checks.
+Field spread (5e): a scalp electrode or coil reaches a patch of cortex, not one atlas region, so each
+target also drives nearby regions with weight exp(-d^2 / 2 sigma^2), d = distance between region
+centres (mm, data/regions.csv), sigma = STIM_SPREAD_MM; weights under STIM_SPREAD_MIN are dropped.
+Still to do: device-mode checks.
 """
 from __future__ import annotations
+
+import copy
+from functools import lru_cache
 
 import numpy as np
 
@@ -24,7 +30,20 @@ from . import config
 from .types import Plan
 
 
+@lru_cache(maxsize=1)
+def spread_matrix() -> np.ndarray:
+    """(N, N): row i = how strongly a target at region i reaches every region (1 at i itself)."""
+    from .regions import load_region_table
+    xyz = load_region_table()[["x", "y", "z"]].to_numpy(float)
+    d2 = ((xyz[:, None] - xyz[None]) ** 2).sum(-1)
+    w = np.exp(-d2 / (2 * config.STIM_SPREAD_MM ** 2)) if config.STIM_SPREAD_MM > 0 else np.eye(len(xyz))
+    w[w < config.STIM_SPREAD_MIN] = 0.0
+    return w
+
+
 def enforce_dose_cap(plan: Plan) -> Plan:
+    """Returns a copy with amplitudes scaled so their sum <= A_MAX_STIM. Never changes the caller's plan."""
+    plan = copy.deepcopy(plan)
     total = plan.total_dose()
     if total > config.A_MAX_STIM and total > 0:
         scale = config.A_MAX_STIM / total
@@ -45,9 +64,14 @@ def plan_to_input(plan: Plan, n_regions: int = config.N_REGIONS,
         if f == 0:
             continue                                          # steady -> plan_to_lam_shift
         wave = config.STIM_OSC_GAIN * tg.amplitude * np.sin(2 * np.pi * f * t)  # sign only flips phase
-        if tg.duty < 1.0:                                     # TODO(5a): real duty/closed-loop timing
-            wave[int(tg.duty * n_steps):] = 0
-        u[tg.region] += wave.astype(np.float32)
+        if tg.duty < 1.0:                     # on for the first `duty` of the analysed window (after transient)
+            t0 = int(config.TRANSIENT_SECONDS * 1000 / dt_ms)
+            on = np.zeros(n_steps, bool)
+            on[t0:t0 + int(tg.duty * (n_steps - t0))] = True
+            wave[~on] = 0
+        w = spread_matrix()[tg.region]
+        for j in np.flatnonzero(w):
+            u[j] += (w[j] * wave).astype(np.float32)
     return u
 
 
@@ -57,7 +81,7 @@ def plan_to_lam_shift(plan: Plan, n_regions: int = config.N_REGIONS) -> np.ndarr
     shift = np.zeros(n_regions)
     for tg in enforce_dose_cap(plan).targets:
         if config.WAVEFORMS[tg.waveform] == 0:
-            shift[tg.region] += tg.sign * tg.amplitude * tg.duty * config.STIM_LAM_GAIN
+            shift += tg.sign * tg.amplitude * tg.duty * config.STIM_LAM_GAIN * spread_matrix()[tg.region]
     return shift
 
 
