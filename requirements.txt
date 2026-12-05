@@ -1,0 +1,14 @@
+neurolib>=0.6
+numpy
+scipy
+pandas
+matplotlib
+optuna>=3.5
+torch
+streamlit>=1.30
+nilearn
+elevenlabs>=1.0
+python-dotenv
+joblib
+pyarrow
+pytest

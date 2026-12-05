@@ -1,0 +1,94 @@
+"""Glue: everything needed to score one plan on one patient at one disease stage.
+
+    ctx = build_context(patient, year)
+    result = evaluate(ctx, plan)       # -> TreatmentResult (J, D, recall, percent restored)
+
+This file wires the units together. It should NOT need changes when a unit's stub is replaced,
+as long as the unit keeps its contract. If it does, update the contract in types.py as a team.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from . import brain, config, disease, memory, readouts, stim
+from .types import PatientParams, Plan, Readouts, Snapshot, TreatmentResult
+
+USE_STUB_INPUT = True   # flip to False once brain.simulate takes the full (N, n_steps) input array
+
+
+@dataclass
+class PatientContext:
+    patient: PatientParams
+    year: float
+    Cmat: np.ndarray
+    Dmat: np.ndarray
+    healthy_params: dict
+    healthy: Readouts
+    healthy_amp: np.ndarray
+    snapshot: Snapshot
+    node_params: dict
+    untreated: Readouts
+    memory_d: float
+    recall_untreated: float
+    recall_healthy: float
+    noise_seed: int
+
+
+_HEALTHY_CACHE: dict = {}
+
+
+def healthy_reference(Cmat, Dmat, params, seed) -> tuple[Readouts, np.ndarray]:
+    """Brief 1h: average over noise seeds would be better; one seed for now."""
+    key = (id(Cmat), seed)
+    if key not in _HEALTHY_CACHE:
+        _, x = brain.simulate(Cmat, Dmat, params, noise_seed=seed)
+        r = readouts.compute_readouts(x)
+        amp = readouts.drop_transient(x).std(axis=1)
+        r.hyperactivity = np.ones_like(amp)
+        _HEALTHY_CACHE[key] = (r, amp)
+    return _HEALTHY_CACHE[key]
+
+
+def build_context(patient: PatientParams, year: float, noise_seed: int | None = None) -> PatientContext:
+    noise_seed = patient.seed if noise_seed is None else noise_seed
+    C, D = brain.load_connectome(conn_noise_sigma=patient.conn_noise_sigma, seed=patient.seed)
+    hp = brain.healthy_node_params(seed=patient.seed)
+    healthy, amp = healthy_reference(C, D, hp, noise_seed)
+    snaps = disease.progress(patient, C)
+    snap = disease.snapshot_at(snaps, year)
+    npar = disease.snapshot_to_node_params(snap, hp)
+    _, x = brain.simulate(snap.W, D, npar, noise_seed=noise_seed)
+    untreated = readouts.compute_readouts(x, healthy_amplitude=amp)
+    d = memory.memory_damage(snap)
+    mem = memory.HopfieldMemory(seed=patient.seed)
+    return PatientContext(patient, year, C, D, hp, healthy, amp, snap, npar, untreated, d,
+                          mem.recall_score(d, 1.0, patient.seed), mem.recall_score(0.0, 1.0, patient.seed),
+                          noise_seed)
+
+
+def objective_J(D: float, plan: Plan, recall: float, ctx: PatientContext) -> float:
+    """Brief 6a. Untreated patient -> J = 1."""
+    energy = sum(t.amplitude ** 2 * t.duty for t in plan.targets) / config.A_MAX_STIM ** 2
+    energy += (plan.global_amplitude ** 2) * 0  # TODO: count global dose consistently with targets
+    sparsity = plan.n_targets() / config.MAX_TARGETS
+    denom = max(ctx.recall_healthy - ctx.recall_untreated, 1e-6)
+    recall_gain = (recall - ctx.recall_untreated) / denom
+    return D + config.LAMBDA_E * energy + config.LAMBDA_S * sparsity - config.LAMBDA_R * recall_gain
+
+
+def evaluate(ctx: PatientContext, plan: Plan, noise_seed: int | None = None) -> TreatmentResult:
+    seed = ctx.noise_seed if noise_seed is None else noise_seed
+    if USE_STUB_INPUT:
+        u = stim.input_for_stub(plan, ctx.Cmat.shape[0])
+    else:
+        u = stim.plan_to_input(plan, ctx.Cmat.shape[0])
+    _, x = brain.simulate(ctx.snapshot.W, ctx.Dmat, ctx.node_params, ext_input=u, noise_seed=seed)
+    r = readouts.compute_readouts(x, healthy_amplitude=ctx.healthy_amp)
+    D = readouts.distance_to_healthy(r, ctx.healthy, ctx.untreated)
+    c = memory.compensation_from_plan(plan, ctx.snapshot.W, ctx.memory_d)
+    rec = memory.HopfieldMemory(seed=ctx.patient.seed).recall_score(ctx.memory_d, c, ctx.patient.seed)
+    J = objective_J(D, plan, rec, ctx)
+    return TreatmentResult(plan=plan, J=J, D=D, recall=rec,
+                           percent_restored=readouts.percent_restored(1.0, D), readouts=r)
