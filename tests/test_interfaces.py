@@ -15,7 +15,7 @@ N = config.N_REGIONS
 
 @pytest.fixture(scope="module")
 def ctx():
-    return build_context(cohort.make_cohort(n=2)[0], year=12)
+    return build_context(cohort.make_cohort(n=2)[0], year=config.COHORT_STAGES[-1])
 
 
 def test_connectome_shape():

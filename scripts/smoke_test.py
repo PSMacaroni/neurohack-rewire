@@ -10,13 +10,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from rewire import cohort, optimize, regions  # noqa: E402
+from rewire import cohort, config, optimize, regions  # noqa: E402
 from rewire.pipeline import build_context, evaluate  # noqa: E402
 from rewire.types import Plan  # noqa: E402
 
 t0 = time.time()
 pts = cohort.make_cohort(n=3)
-ctx = build_context(pts[0], year=12)
+ctx = build_context(pts[0], year=config.COHORT_STAGES[-1])
 print(f"context built   recall healthy={ctx.recall_healthy:.2f} untreated={ctx.recall_untreated:.2f} d={ctx.memory_d:.2f}")
 
 none = evaluate(ctx, Plan(label="none"))

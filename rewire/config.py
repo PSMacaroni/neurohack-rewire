@@ -83,7 +83,9 @@ HOP_SEEDS = 3
 MEMORY_REGIONS = ["Fusiform_L", "Fusiform_R", "Temporal_Inf_L", "Temporal_Inf_R"]
 
 # ---------- Unit 5: stimulation ----------
-A_MAX_STIM = 1.0               # model units; calibrate in 5c
+A_MAX_STIM = 1.0               # model units; amplitude range 0..1 for every waveform
+STIM_LAM_GAIN = 0.025          # 5c: steady A=1 shifts lam by 0.025 -> target amplitude ~x1.5 / ~x0.6
+STIM_OSC_GAIN = 0.04           # 5c: 40 Hz A=1 -> forcing 0.04 in dx/dt -> target amplitude ~x1.5
 MAX_TARGETS = 2
 WAVEFORMS = {"steady": 0.0, "10hz": 10.0, "40hz": 40.0}
 DEVICE_MODES = ("tdcs_tms", "dbs")
@@ -103,7 +105,7 @@ RECHECK_SEEDS = 3
 
 # ---------- Unit 7: cohort ----------
 COHORT_SIZE = 200
-COHORT_STAGES = (12, 18)
+COHORT_STAGES = (18, 24)       # 18: amyloid, hyperactive, no tau yet. 24: tau, quieting, alpha slowed
 SPLIT = (0.70, 0.15, 0.15)
 VARIATION = {                  # +/- fraction, all (our guess)
     "rho": 0.30,

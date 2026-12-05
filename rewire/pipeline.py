@@ -84,7 +84,10 @@ def evaluate(ctx: PatientContext, plan: Plan, noise_seed: int | None = None) -> 
         u = stim.input_for_stub(plan, ctx.Cmat.shape[0])
     else:
         u = stim.plan_to_input(plan, ctx.Cmat.shape[0])
-    _, x = brain.simulate(ctx.snapshot.W, ctx.Dmat, ctx.node_params, ext_input=u, noise_seed=seed)
+    npar = dict(ctx.node_params)
+    if not USE_STUB_INPUT:
+        npar["lam"] = ctx.node_params["lam"] + stim.plan_to_lam_shift(plan, ctx.Cmat.shape[0])
+    _, x = brain.simulate(ctx.snapshot.W, ctx.Dmat, npar, ext_input=u, noise_seed=seed)
     r = readouts.compute_readouts(x, healthy_amplitude=ctx.healthy_amp)
     D = readouts.distance_to_healthy(r, ctx.healthy, ctx.untreated)
     c = memory.compensation_from_plan(plan, ctx.snapshot.W, ctx.memory_d)
