@@ -15,7 +15,7 @@ import numpy as np
 from . import brain, config, disease, memory, readouts, stim
 from .types import PatientParams, Plan, Readouts, Snapshot, TreatmentResult
 
-USE_STUB_INPUT = True   # flip to False once brain.simulate takes the full (N, n_steps) input array
+USE_STUB_INPUT = False  # brain.simulate takes the full (N, n_steps) input array at DT_MS (Unit 1 done)
 
 
 @dataclass

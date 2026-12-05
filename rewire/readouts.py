@@ -24,6 +24,19 @@ def drop_transient(x: np.ndarray) -> np.ndarray:
     return x - x.mean(axis=1, keepdims=True)
 
 
+def _parabolic_peak(freqs: np.ndarray, psd: np.ndarray, band: np.ndarray) -> np.ndarray:
+    """Brief 3c: argmax inside `band`, refined by a parabola through the peak bin and its neighbours.
+    psd (M, F) -> (M,) peak frequencies. Peaks on the band edge are returned unrefined."""
+    idx = np.flatnonzero(band)[np.argmax(psd[:, band], axis=1)]
+    i = np.clip(idx, 1, len(freqs) - 2)
+    rows = np.arange(psd.shape[0])
+    y0, y1, y2 = psd[rows, i - 1], psd[rows, i], psd[rows, i + 1]
+    denom = y0 - 2 * y1 + y2
+    shift = np.where(denom < 0, 0.5 * (y0 - y2) / np.where(denom < 0, denom, -1.0), 0.0)
+    shift = np.where(i == idx, np.clip(shift, -0.5, 0.5), 0.0)
+    return freqs[i] + shift * (freqs[1] - freqs[0])
+
+
 def compute_readouts(x: np.ndarray, healthy_amplitude: np.ndarray | None = None) -> Readouts:
     x = drop_transient(x)
     freqs, psd = welch(x, fs=config.FS_OUT, nperseg=min(config.WELCH_NPERSEG, x.shape[1]),
@@ -31,8 +44,8 @@ def compute_readouts(x: np.ndarray, healthy_amplitude: np.ndarray | None = None)
     lo, hi = config.PEAK_SEARCH_HZ
     band = (freqs >= lo) & (freqs <= hi)
     psd_mean = psd.mean(axis=0)
-    peak = float(freqs[band][np.argmax(psd_mean[band])])          # TODO(3c): parabolic refinement
-    peak_regions = freqs[band][np.argmax(psd[:, band], axis=1)]
+    peak = float(_parabolic_peak(freqs, psd_mean[None, :], band)[0])
+    peak_regions = _parabolic_peak(freqs, psd, band)
     alo, ahi = config.ALPHA_BAND_HZ
     ab = (freqs >= alo) & (freqs <= ahi)
     log_alpha = np.log(np.trapezoid(psd[:, ab], freqs[ab], axis=1) + 1e-12)

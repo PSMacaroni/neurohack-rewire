@@ -19,18 +19,23 @@ RNG_SEED = 0
 # ---------- Unit 1: brain simulation ----------
 N_REGIONS = 80                 # neurolib AAL2 datasets ("gw", "hcp")
 CONNECTOME = "hcp"             # neurolib Dataset name
-DT_MS = 0.1                    # integration step
+DT_MS = 0.2                    # integration step (ms). 0.1 took 3.1 s per sim; 0.2 keeps the peak (see 1g)
 SIM_SECONDS = 10               # simulated activity per run
 TRANSIENT_SECONDS = 2          # dropped before readouts
 FS_OUT = 500                   # Hz, downsampled output (Alexandersen used 500 Hz)
 ALPHA_TARGET_HZ = 10.0
 ALPHA_SD_HZ = 1.0              # per-region intrinsic frequency spread (Alexandersen)
-HOPF_A = -0.02                 # bifurcation parameter (our guess): damped, noise-driven
+INTRINSIC_FREQ_HZ = 11.0       # mean intrinsic node frequency (our guess; paper 10). Coupling slows the network
+                               # by ~1 Hz, so 11 puts the healthy whole-brain peak at ~10 Hz (1f sweep)
+HOPF_A = 0.01                  # bifurcation parameter lam (our guess). Paper table says -0.01, but its text
+                               # assumes lam > 0; only then do a/b scale the oscillation (sweep: FC ~0.05 at -0.01)
 SIGNAL_V_M_PER_S = 1.3         # 130 cm/s conduction (Alexandersen) -> 1.3 mm/ms
 K_GL_SWEEP = [0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0]  # (our guess) range for 1f
-K_GL = None                    # fill in after the 1f sweep
-SIGMA_OU = 0.02                # noise level (our guess), tune in 1d
-T_SIM_SECONDS = None           # fill in after 1g timing: seconds per simulation
+K_GL = 0.02                    # 1f sweep (scripts/tune_healthy.py): peak 10.1 Hz, SC-FC r 0.33
+SIGMA_OU = 0.002               # OU noise (our guess). 0.02 saturated the nodes and smeared the peak to ~5 Hz
+COUPLING = "tanh"              # "diffusive" (neurolib) or "tanh" (Alexandersen Eq 2.6). tanh: their slowing mechanism
+TAU_OU_MS = 5.0                # OU noise time constant (neurolib Hopf default)
+T_SIM_SECONDS = 1.47           # 1g: measured, 10 s sim at dt 0.2 ms, one core
 
 # ---------- Unit 2: disease engine ----------
 YEARS = 30
@@ -68,7 +73,8 @@ HOP_KAPPA = 1.0                # compensation gain from stimulation (our guess)
 HOP_CUE_FLIP = 0.2
 HOP_SWEEPS = 20
 HOP_SEEDS = 3
-MEMORY_REGIONS = ["Hippocampus_L", "Hippocampus_R", "ParaHippocampal_L", "ParaHippocampal_R"]
+# Hippocampus/parahippocampal are not among neurolib's 80 cortical regions: ventral temporal proxies (our choice)
+MEMORY_REGIONS = ["Fusiform_L", "Fusiform_R", "Temporal_Inf_L", "Temporal_Inf_R"]
 
 # ---------- Unit 5: stimulation ----------
 A_MAX_STIM = 1.0               # model units; calibrate in 5c
