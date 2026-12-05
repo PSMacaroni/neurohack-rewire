@@ -58,3 +58,15 @@ Hopf normal form with Wilson-Cowan-style sigmoid coupling (NOT Wilson-Cowan). Co
 - Parietal and frontal show the most prominent slowing.
 - Peak frequency: no numeric Hz drop in text (Fig 5 only). NOT FOUND.
 - Gamma: with gamma = 0.2 peak frequency rises near-monotonically (no slowing); quote "oscillatory slowing is only apparent when the axonal degradation caused by tau is kept so low". Fig 5 compares three gamma values (0.2 and smaller, including 0). Slowing therefore needs small gamma; authors attribute slowing to local neurodegeneration (a drop) not connectivity loss. Exact smaller gamma values used for slowing: NOT FOUND beyond 0 and ~0.1.
+
+## 7. Verification (follow-up; same source, PMC9810432 HTML; PDF and Europe PMC blocked: 403 / browser check)
+Equations as the fetched text gives them (subscripts reconstructed by the fetcher, constants named exactly as in paper), Sec 2.1.1 eqs 2.1a-d:
+- du_i/dt  = -rho sum_j L_ij u_j + k0 - k1 u_i - k2 u_i u~_i
+- du~_i/dt = -rho sum_j L_ij u~_j - k~1 u~_i + k2 u_i u~_i
+- dv_i/dt  = -rho sum_j L_ij v_j + k3 - k4 v_i - k5 v_i v~_i - k6 u~_i v_i v~_i
+- dv~_i/dt = -rho sum_j L_ij v~_j - k~4 v~_i + k5 v_i v~_i + k6 u~_i v_i v~_i
+Confirms section 2. Quote: "Here, rho is an effective diffusion constant, the parameters k0 and k3 are production rates."
+Table 1 (all confirmed): k0=k3=2 M/yr; k1=k4=2 /yr; k~1=1.5; k~4=2.66; k2=k5=2 /(M yr); k6=12 /(M^2 yr); rho=1e-3 cm/yr; gamma=0.2; c_tau=1.8; c_beta=0.8; c_beta2=0.4; delta=0.95; k_beta=k_tau=1.
+- Tau growth check: healthy v* = k3/k4 = 1. Toxic tau linear rate = k5*v - k~4 + k6*u~*v = 2 - 2.66 + 12*u~ = -0.66 + 12*u~. Negative with no toxic amyloid (u~ < 0.055 gives decay), so your reading is correct and consistent with the paper's parameters: tau cannot self-sustain without amyloid. Paper never states this explicitly; the text only has "The latter, synergistic effect induces a linear increase in tau production rate with respect to toxic Abeta" and "Studies also suggest that Abeta facilitates the propagation of pathological tauP". No mention of "autonomous"/"independent" tau growth.
+- Where tau first rises: no Braak or temporal-lobe text found. Only: "we seed toxic tauP in the entorhinal cortex"; Fig 2 text "followed at a later stage by pathological tauP spreading from the entorhinal cortices"; initial tau "10^-2 M distributed between the two tau-seeded nodes". The paper does not show/say tau ignites first at amyloid seeds; Fig 2 narrative is amyloid first, tau later from entorhinal. With these parameters tau at the entorhinal seed decays unless local u~ > ~0.055, i.e. amyloid must diffuse in first; this is consistent with the "tau at a later stage" narrative. Final 18k chars (refs) unread.
+- rho: one symbol, one Table 1 value, used in all four equations. Not stated explicitly as "same for both", but implied: same rho for amyloid and tau.

@@ -41,19 +41,22 @@ T_SIM_SECONDS = 1.47           # 1g: measured, 10 s sim at dt 0.2 ms, one core
 YEARS = 30
 YEAR_STEP = 3                  # brain sim snapshot every 3 years -> 11 snapshots
 DISEASE_DT_YEARS = 0.01
-# Spreading (heterodimer). Copy from Alexandersen/Goriely tables if available.
-K0, K1, K1_TOXIC, K2, K3 = 1.0, 1.0, 0.5, 1.0, 1.0   # (our guess), needs K2*K0/K1 > K1_TOXIC
-RHO = 0.1                      # spread speed (our guess) - tune so tau covers brain by ~yr 20-25
-SEED_FRACTION = 0.01           # toxic seed as fraction of healthy level
+# Spreading: heterodimer model, Alexandersen et al. 2023 Table 1 (u amyloid, v tau, T = toxic). Units: years.
+HET_K0, HET_K1, HET_K1T, HET_K2 = 2.0, 2.0, 1.5, 2.0    # amyloid: production, clearance, toxic clearance, conversion
+HET_K3, HET_K4, HET_K4T, HET_K5 = 2.0, 2.0, 2.66, 2.0   # tau: same roles. k5*v0 < k4T: tau can't go toxic alone
+HET_K6 = 12.0                  # toxic amyloid speeds tau conversion (amyloid-first)
+RHO = 0.1                      # spread speed over the graph Laplacian (our value; paper's units differ). Tuned in 2b
+SEED_TOTAL = 1e-2              # total initial toxic protein per species, split over its seed regions (paper)
 # Damage -> parameters (Alexandersen et al. 2023)
+K_BETA_DAMAGE = 1.0            # dq_beta/dt = k * toxic amyloid * (1 - q_beta)   (paper)
+K_TAU_DAMAGE = 1.0             # (paper)
 C_BETA = 0.8
 C_TAU = 1.8
 C_BETA2 = 0.4
-GAMMA_EDGE = 0.2
+GAMMA_EDGE = 0.2               # edge loss rate. Paper: dw/dt = -gamma (q_i + q_j), additive in its own weight units;
+                               # ours is multiplicative (dw/dt = -gamma (q_i + q_j) w) so it is scale-free (our choice)
 A_MAX, A_MIN = 1.95, 0.05      # 1 +/- 0.95
 B_MIN = 0.05
-K_BETA_DAMAGE = 1.0            # (our guess) tune: seed damage ~0.5 near year 10
-K_TAU_DAMAGE = 1.0             # (our guess)
 ACTIVITY_DEPENDENT = False     # 2j stretch (de Haan)
 ACTIVITY_ETA = 1.0
 
