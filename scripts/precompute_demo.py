@@ -172,7 +172,7 @@ def build(job) -> str:
            "freqs": np.round(healthy.freqs[healthy.freqs <= SPEC_MAX_HZ], 3).tolist(),
            "healthy": {"peak_hz": healthy.peak_freq, "cog_hz": healthy.cog_freq, "spectrum": spectrum(healthy),
                        "recall": mem.recall_score(0.0, 1.0, p.seed)},
-           "years": years, "stages": stages, "tracts": tract_series(p), "seconds": round(time.time() - t0, 1)}
+           "years": years, "stages": stages, "tracts": tract_series(p), "memory_picture": memory_pictures(p, stages), "seconds": round(time.time() - t0, 1)}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"p{pid}.json").write_text(json.dumps(rec, separators=(",", ":"), default=float))
     return f"p{pid}: stages {list(stages)} from {sorted({s['source'] for s in stages.values()})} ({rec['seconds']} s)"
@@ -197,12 +197,38 @@ def tract_series(p) -> dict:
             "edges": {n: len(e) for n, e in edges.items()}, "missing": tracts.MISSING}
 
 
+def memory_pictures(p, stages: dict) -> dict:
+    """One typical stored memory, neuron by neuron: which neurons recall wrongly at every disease year, and at
+    each treatment stage with the plan's compensation. Same random stream as memory.recall_score."""
+    from rewire import memory, memory_view
+    from rewire.types import Plan as _P, Target as _T
+    C, _ = brain.load_connectome(conn_noise_sigma=p.conn_noise_sigma, seed=p.seed)
+    snaps = disease.progress(p, C)
+    mem = memory.HopfieldMemory(seed=p.seed)
+    d24 = memory.memory_damage(disease.snapshot_at(snaps, max(config.COHORT_STAGES)))
+    k = memory_view.typical_pattern(mem, d24, p.seed)
+    out = {"pattern": k, "n": mem.n, "stored": mem.patterns[k].astype(int).tolist(), "years": [], "treated": {}}
+    for s in snaps:
+        r = memory_view.recall_state(mem, memory.memory_damage(s), 1.0, p.seed, k)
+        out["years"].append({"year": s.year, "wrong": r["wrong"], "overlap": round(r["overlap"], 3)})
+    for y, st in stages.items():
+        plan = _P([_T(**t) for t in st["plan"]["targets"]])
+        snap = disease.snapshot_at(snaps, float(y))
+        d = memory.memory_damage(snap)
+        c = memory.compensation_from_plan(plan, snap.W, d) if plan.targets else 1.0
+        r = memory_view.recall_state(mem, d, c, p.seed, k)
+        out["treated"][y] = {"wrong": r["wrong"], "overlap": round(r["overlap"], 3), "compensation": round(float(c), 3)}
+    return out
+
+
 def add_tracts(path: str) -> str:
     f = Path(path)
     rec = json.loads(f.read_text())
-    rec["tracts"] = tract_series(cohort.make_cohort()[rec["patient_id"]])
+    p = cohort.make_cohort()[rec["patient_id"]]
+    rec["tracts"] = tract_series(p)
+    rec["memory_picture"] = memory_pictures(p, rec["stages"])
     f.write_text(json.dumps(rec, separators=(",", ":"), default=float))
-    return f"{f.stem}: tracts added"
+    return f"{f.stem}: tracts and memory picture added"
 
 
 def make_voice(ids: list[int] | None = None, years: list[int] | None = None, budget: int = 8000):
@@ -236,7 +262,7 @@ def main():
     ap.add_argument("--quick", action="store_true", help="dev only: light search when no saved plan exists")
     ap.add_argument("--voice", action="store_true", help="also generate ElevenLabs clips for every bundle")
     ap.add_argument("--voice-only", action="store_true")
-    ap.add_argument("--tracts-only", action="store_true", help="add named-tract integrity to existing bundles (fast)")
+    ap.add_argument("--tracts-only", action="store_true", help="add named-tract integrity and the memory picture to existing bundles (fast, no brain sims)")
     ap.add_argument("--voice-ids", type=int, nargs="+", help="make clips for these patients only (in this order)")
     ap.add_argument("--voice-years", type=int, nargs="+", help="make clips for these stages only, e.g. 24")
     ap.add_argument("--voice-budget", type=int, default=8000, help="max new characters sent to ElevenLabs")

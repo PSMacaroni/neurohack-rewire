@@ -201,6 +201,19 @@ def method_bars(mt: pd.DataFrame) -> alt.Chart:
     return (band + bars + err + zero).properties(height=320)
 
 
+def memory_grid(wrong: list[int], n: int, title: str, cols: int = 20) -> alt.Chart:
+    """One stored memory as a grid of its neurons: green = recalled right, red = recalled wrong."""
+    bad = set(wrong)
+    df = pd.DataFrame({"col": [i % cols for i in range(n)], "row": [i // cols for i in range(n)],
+                       "state": ["wrong" if i in bad else "right" for i in range(n)], "neuron": list(range(n))})
+    return alt.Chart(df).mark_rect(stroke="#ffffff", strokeWidth=1).encode(
+        x=alt.X("col:O", axis=None), y=alt.Y("row:O", axis=None),
+        color=alt.Color("state:N", scale=alt.Scale(domain=["right", "wrong"], range=["#1b9e77", "#d62728"]),
+                        legend=None),
+        tooltip=["neuron:Q", "state:N"]).properties(
+        title=alt.TitleParams(title, fontSize=12), width=260, height=130)
+
+
 def scan_chart(rows: list[dict], plan: Plan) -> alt.Chart:
     chosen = {t.region for t in plan.targets}
     df = pd.DataFrame(rows).sort_values("J").assign(
@@ -380,6 +393,20 @@ with tab_p:
                        "parahippocampal cingulum and fornix go first, a known limit of our spread model."
                        + (f" Not shown: {miss}." if miss else ""))
 
+        MP = B.get("memory_picture")
+        if MP:
+            st.subheader("Inside the memory network")
+            yi = min(range(len(MP["years"])), key=lambda i_: abs(MP["years"][i_]["year"] - year))
+            Y0, Yy = MP["years"][0], MP["years"][yi]
+            g1, g2, g3 = st.columns([1, 1, 1.2])
+            g1.altair_chart(memory_grid(Y0["wrong"], MP["n"], "Year 0: healthy"), width="content")
+            g2.altair_chart(memory_grid(Yy["wrong"], MP["n"], f"Year {year}"), width="content")
+            g3.metric(f"Neurons recalling this memory wrongly, year {year}", f"{len(Yy['wrong'])} of {MP['n']}",
+                      help="One typical stored memory (the one whose recall is closest to the average over all 20).")
+            g3.caption("A Hopfield network of 200 model neurons stores 20 memories. Tau in the memory regions "
+                       "deletes synapses; each square is one neuron after recall from a noisy cue: green = right, "
+                       "red = wrong. Same recall the score above averages, shown for one typical memory.")
+
 # ---------- 2. Treat ----------
 with tab_t:
     if is_open(tab_t):
@@ -467,6 +494,19 @@ with tab_t:
                 else:
                     st.caption(f"Device version: {dev['text']}. This target is out of scalp reach; it would need "
                                "deep stimulation (DBS). Illustrative only, not medical advice.")
+
+            MP = B.get("memory_picture")
+            if MP and str(ty) in MP.get("treated", {}) and plan.targets:
+                yi = min(range(len(MP["years"])), key=lambda i_: abs(MP["years"][i_]["year"] - ty))
+                U, T_ = MP["years"][yi], MP["treated"][str(ty)]
+                st.markdown("**One memory, before and after** (200 model neurons; green = recalled right, red = wrong)")
+                m1_, m2_, m3_ = st.columns([1, 1, 1.2])
+                m1_.altair_chart(memory_grid(U["wrong"], MP["n"], f"Untreated: {len(U['wrong'])} wrong"), width="content")
+                m2_.altair_chart(memory_grid(T_["wrong"], MP["n"], f"With this plan: {len(T_['wrong'])} wrong"),
+                                 width="content")
+                m3_.caption(f"Stimulation that reaches the memory regions strengthens their surviving synapses "
+                            f"(×{T_['compensation']:.2f} here), so the same damaged network recalls better. One "
+                            f"typical stored memory; the recall score averages all 20.")
 
             if S.get("scan_top"):
                 with st.expander("Why this target? The single-region scan the search started from"):
