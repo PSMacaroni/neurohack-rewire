@@ -89,25 +89,33 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
 - **The disease model behaves like the paper (E1):** the alpha rhythm slows from 10.5 to 8.6 Hz; mean
   activity rises to ×2.3 at year 21 and then collapses to ×0.3; amyloid comes first (year 15) and tau later
   (year 24); recall falls from 0.95 to 0.13. (`results/figures/e1_disease.png`)
-- **Personalized plans beat one-size-fits-all (E3).** At year 24, personalized plans restore a median
-  **7.7%** of the healthy pattern vs at most **1.1%** for any fixed plan, and score better (lower J) than
-  every baseline in **5 of 5** patients *(n = 5, `results/e3_summary.csv`)*. ⟨fill: n = 30 numbers and
-  Wilcoxon p⟩
-- **Knowing when not to treat.** At year 18, before memory damage starts, the optimizer recommends **no
-  stimulation** for all 5 patients: nothing pays for its dose. It says so instead of inventing a plan.
-- **Personalization (E4):** against the average brain's plan (excite left inferior temporal at 10 Hz),
-  4 of 5 patients get a different main target. For 3 of them it's the same area on the other side, and for
-  1 it's a different strategy entirely (calm left calcarine + right precuneus) *(n = 5,
-  `results/e4_personalization.csv`)*. ⟨fill: n = 30⟩
-- **Robustness (E7):** ⟨fill from `results/e7_summary.csv`: how often the recommended region survives each
-  guessed constant being halved or doubled, and what each ablation costs⟩
-- ⟨fill: policy speed vs optimizer, E8⟩
+- **Personalized plans beat one-size-fits-all (E3).** On held-out cohort patients, at year 18 personalized
+  plans restore a median **7.6%** of the healthy rhythm pattern vs **1.6%** for the best fixed plan, and score
+  better (lower J) than every one of the 4 fixed plans in **7 of 7** patients. At year 24 they win mainly through
+  **memory**: recall rises and J drops to a median 0.79 vs ≥ 1.0 for every fixed plan, while rhythm gains are
+  about even (1.4% vs 1.3%). *(interim n = 7, `results/e3_summary_cohort.csv`)* ⟨fill: n = 30 numbers and
+  Bonferroni-corrected Wilcoxon p⟩
+- **A real device could deliver it (E9).** Each plan translated into the nearest scalp montage (standard 10-10
+  positions; currents illustrative) reaches a median **66-69%** of the intended strength and keeps about
+  **82-84%** of the optimizer's benefit. Every target was within scalp reach. *(interim, 14 patient-stages,
+  `results/e9_summary.csv`)*
+- **Personalization (E4):** against the average brain's plan, 4 of 5 patients get a different main target;
+  for 3 it's the same area on the other side, for 1 a different strategy entirely (calm left calcarine +
+  right precuneus) *(n = 5, old weights, `results/e4_personalization.csv`)*. ⟨fill: n = 30 on the cohort⟩
+- **Robustness (E7):** halving or doubling each guessed constant and re-optimizing 10 held-out patients, the
+  personalized plan kept beating every fixed plan in 8-10 of 10 patients in every condition finished so far;
+  the exact target area held in 5-7 of 10. ⟨fill: final from `results/e7_summary.csv`, plus the ablations⟩
+- ⟨fill: learned policy speed and accuracy vs the optimizer (E8)⟩
 
 ### What we learned
 
-- **The best move depends on the stage.** Before tau reaches the memory regions, no plan beats doing nothing.
-  Once it has, the winning plans mostly excite inferior temporal cortex at 10 Hz, the route into the memory
-  layer (*n = 5*; ⟨fill: E6 stage shift on the cohort⟩).
+- **The best move depends on the stage.** At year 18, before tau reaches the memory regions, the winning
+  plans push the rhythm back with a single steady target (different regions for different patients). At
+  year 24 they switch to exciting inferior temporal cortex, often at 10 Hz: the route into the memory layer.
+  ⟨fill: E6 stage shift on the cohort⟩
+- **How much a dose "costs" changes the answer.** With our first penalty weights, no year-18 plan beat doing
+  nothing; lowering them (dose 0.1 → 0.04, target count 0.05 → 0.02) let real but small rhythm gains through.
+  E7 shows how the answer moves with each weight, so this choice is visible, not hidden.
 - **Simulation noise is the enemy of honest results.** Scoring a plan on the seed it was tuned on flatters
   it. Fresh-seed scoring and the noise band changed which plans we'd have called winners.
 - **Stimulation constants matter.** Several are our guesses, which is why we ran E7.
@@ -145,7 +153,7 @@ the spoken briefing is a fixed template that ElevenLabs reads.
 | 0:20–0:50 | "This is a simulated brain: 80 regions wired like a real human connectome. Watch the pathways as Alzheimer's spreads over 30 years: green is working, orange weakened, red lost." | **1 · 3D brain** (opens first): drag the year slider; highlight a memory region with "Only their pathways" |
 | 0:50–1:00 | "Amyloid and tau follow a published model, and the brain shows the real signature: hyperactive first, then the rhythm slows from 10.5 to 8.6 hertz and memory fails." | **2 · Patient**: drag the year slider 0 → 30 |
 | 1:00–1:40 | "For this patient at year 24, the optimizer tried hundreds of plans: which regions, excite or calm, how strong, which rhythm. Here's its pick, and here's the spectrum moving back toward healthy." | **3 · Treat**: press **Recommend**, point at the target and the spectrum. Play ~10 s of the **patient** voice briefing |
-| 1:40–2:20 | "Across ⟨fill n⟩ held-out patients, personalized plans restored ⟨fill⟩% of the healthy pattern vs ⟨fill⟩% for the best fixed plan. And at year 18 the model says *don't stimulate*: it knows when nothing helps." | **4 · Compare**: every patient side by side, then the E3 figure |
+| 1:40–2:20 | "Across ⟨fill n⟩ held-out patients, personalized plans restored ⟨fill⟩% of the healthy pattern vs ⟨fill⟩% for the best fixed plan at year 18; later in the disease they work through memory instead. And the plan survives translation to a real scalp montage, keeping about four fifths of its benefit." | **4 · Compare**: every patient side by side, then the E3 figure |
 | 2:20–2:45 | "We also checked whether this is fragile. Halving or doubling every constant we guessed, ⟨fill from E7⟩." ⟨or, if the policy wins: "A trained model now gives the plan in milliseconds for patients it never saw."⟩ | E7 figure (or E8) |
 | 2:45–3:00 | "Limits: it's a simulation, the memory link is an assumption, and doses are model units, not milliamps. All our AI use is logged in the app. Twenty years from now, we think treatment gets chosen this way." | **5 · Under the hood** |
 
