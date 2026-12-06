@@ -44,8 +44,8 @@ CAPTION_JS = """(text) => {
 }"""
 TOP_JS = """(el) => { el.scrollIntoView({block: 'start'});
   let p = el.parentElement;
-  while (p && !(p.scrollHeight > p.clientHeight && getComputedStyle(p).overflowY !== 'visible')) p = p.parentElement;
-  (p || document.scrollingElement).scrollBy(0, -90); }"""
+  while (p && !(p.scrollHeight > p.clientHeight && ['auto', 'scroll'].includes(getComputedStyle(p).overflowY))) p = p.parentElement;
+  (p || document.scrollingElement).scrollBy(0, -100); }"""
 
 
 def start_server() -> subprocess.Popen:
@@ -111,46 +111,75 @@ def capture(frames_dir: Path) -> list[tuple[Path, float]]:
         page.get_by_role("option", name=f"Patient {PATIENT}").click()
         settle(page, 1.0)
 
-        # 3D brain first (if the explorer is there): let it draw, then rotate a little.
+        # 3D brain first (Agent A's tab 1). Opening suggested by Agent A: orbit, then "Play the decline" with the
+        # camera orbiting, then "Compare with healthy" at year 24, then highlight the uncinate fasciculus.
         tab("3D brain")
-        page.wait_for_timeout(4000)                     # camera-fix script snaps the figure to full size
-        plot = page.locator(".js-plotly-plot").first
-        if plot.count() and plot.is_visible():
-            plot.scroll_into_view_if_needed()
-            page.wait_for_timeout(800)
-            frame("Rewire: a simulated brain with Alzheimer's, and a model that plans where to stimulate it", 3.5)
-            box = plot.bounding_box()
-            cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-            for k, dx in enumerate((90, 90, 90)):       # drag to rotate, one frame per step
-                page.mouse.move(cx, cy)
-                page.mouse.down()
-                page.mouse.move(cx + dx, cy + 10, steps=12)
-                page.mouse.up()
-                page.wait_for_timeout(900)
-                frame("Pathways working, weakened or lost; regions coloured by damage", 2.2)
-        else:
-            frame("Rewire: a simulated brain with Alzheimer's, and a model that plans where to stimulate it", 4.0)
+        try:                                             # first load spreads the disease for this patient (~10 s)
+            text("Pathways working").wait_for(timeout=180000)
+        except Exception:
+            pass
+        settle(page, 1.0)
+        page.wait_for_timeout(4000)                     # figure draw + camera fix
 
-        # The decline animation (Agent A's 3D tab): 30 years in a few seconds, captured as a short sequence.
-        dec = text("Play the decline")
-        if dec.count():
+        def plot_n(i=0):
+            return page.locator(".js-plotly-plot").nth(i)
+
+        def menu_button(label: str, i=0):
+            """A Plotly updatemenu button (drawn in SVG) inside plot i."""
+            return plot_n(i).locator("g.updatemenu-button").filter(has_text=re.compile(rf"^{re.escape(label)}$")).first
+
+        def step(name, fn):
             try:
-                dec.click()
-                settle(page, 1.0)
-                text("Show the animation").click()
-                settle(page, 2.0)
-                page.wait_for_timeout(5000)              # figure + camera fix
-                plot = page.locator(".js-plotly-plot").last
-                plot.scroll_into_view_if_needed()
-                page.wait_for_timeout(800)
-                frame("Play the decline: 30 years of Alzheimer's in the simulated brain", 1.6, top=plot)
-                page.get_by_text("Play decline").first.click()
-                for k in range(8):                       # one frame every ~0.9 s while it plays
-                    page.wait_for_timeout(900)
-                    frame("Amyloid first, then overactivity, then tau and the tracts fading" if k < 5 else
-                          "By year 30 most long-range pathways are lost", 1.1)
+                fn()
             except Exception as e:                       # the video must still come out if the 3D tab changes
-                print(f"decline sequence skipped: {type(e).__name__}: {e}")
+                print(f"3D step skipped ({name}): {type(e).__name__}: {e}")
+
+        def opening():
+            plot = plot_n()
+            plot.wait_for(timeout=60000)
+            frame("Rewire: a simulated brain with Alzheimer's, and a model that plans where to stimulate it", 3.5,
+                  top=plot)
+            menu_button("Orbit").click()
+            for k in range(3):
+                page.wait_for_timeout(1100)
+                frame("Pathways working, weakened or lost; named tracts drawn from the simulated connections", 1.4)
+        step("opening", opening)
+
+        def decline():
+            text("Play the decline: years 0 to 30").click()
+            settle(page, 1.0)
+            text("Show the animation").click()
+            settle(page, 2.0)
+            page.wait_for_timeout(4000)
+            plot = page.locator(".js-plotly-plot").last
+            plot.scroll_into_view_if_needed()
+            frame("Play the decline: 30 years of Alzheimer's in one simulated brain", 1.6, top=plot)
+            plot.locator("g.updatemenu-button").filter(has_text="Play decline").first.click()
+            for k in range(9):                           # one frame about every second while it plays
+                page.wait_for_timeout(950)
+                frame("Amyloid first, then overactivity, then tau; the tracts fade from cyan to red" if k < 6 else
+                      "By year 30 most long-range pathways are weakened or lost", 1.1)
+            text("Show the animation").click()           # hide it again so the main figure is on top
+            settle(page, 1.0)
+        step("decline", decline)
+
+        def compare():
+            text("Compare with healthy").click()
+            settle(page, 1.0)
+            page.wait_for_timeout(4000)
+            frame("The same brain before the disease (left) and at year 24 (right)", 3.2, top=plot_n())
+            text("Compare with healthy").click()
+            settle(page, 1.0)
+        step("compare", compare)
+
+        def highlight():
+            box = page.locator('[data-testid="stSelectbox"]').filter(has_text="Highlight one tract").first
+            box.get_by_role("combobox").click()
+            page.get_by_role("option", name=re.compile("uncinate", re.I)).first.click()
+            settle(page, 1.0)
+            page.wait_for_timeout(3500)
+            frame("Highlight one tract: the uncinate fasciculus, reduced in Alzheimer's", 2.6, top=plot_n())
+        step("highlight", highlight)
 
         # Patient: 30 years of disease.
         tab("Patient", wait_for="Disease year")

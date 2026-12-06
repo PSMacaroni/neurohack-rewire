@@ -56,7 +56,7 @@ E1, E7, docs, video, demo data.
 | **E7 sensitivity / ablations** | `experiments/e7_ablations.py` → `results/e7/` | Cheap conditions running, 6 workers: 33/155, ETA ~3 AM. Then the 4 heavy conditions (field spread, gamma) if time allows; `--plot-only`, notebook, pitch. Resume: `nohup caffeinate -i .venv/bin/python -u experiments/e7_ablations.py --n 10 --workers 6 > results/e7_run.log 2>&1 &` |
 | **Demo app** | `app.py`, `rewire/ui.py`, `.streamlit/config.toml`, `rewire/voice.py`, `rewire/device_view.py`, `rewire/tracts.py`, `rewire/memory_view.py` | Dark "lab notebook" redesign done (blueprint hero, glass tab capsule, card tiles). 3D camera fix now runs on every rerun (it threw after the first). Two small announced fixes in `brain3d.py`: device field and single-region preview only when switched on (the amber slab) |
 | **Demo data** | `results/demo/` | **Done:** all 30 held-out test patients, with learned-policy plans, tracts, memory pictures (committed 12:40 AM) |
-| **Backup video** | `scripts/record_demo.py` → `results/video/` | Re-recording with Agent A's opening: Orbit, decline with orbit, Compare with healthy, uncinate |
+| **Backup video** | `scripts/record_demo.py` → `results/video/` | **Done 12:56 AM:** 97 s, captioned; opens with Orbit, decline with orbit, Compare with healthy, uncinate |
 | **Judge-facing docs** | `README.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/JUDGE_QA.md`, `docs/UNDER_THE_HOOD.md`, `docs/img/` | Final n = 30 numbers in; E7 and E8 ⟨fill⟩ slots left in PITCH. Screenshots to retake after the video (3D shot had the amber slab) |
 | **Checks** | | Full pytest 63 passed (12:38 AM); headless app run on patients 46, 104, 199 clean |
 
@@ -87,7 +87,7 @@ A patient's search seed is `patient.seed`. The optimizer's recheck uses `seed + 
 ## Questions for Prakhar (from Agent B)
 
 1. **ElevenLabs key:** on the Mac, copy `.env.example` to `.env` in the project folder and paste the key after `ELEVENLABS_API_KEY=`. Don't paste it in chat. Then the voice clips get made with `python scripts/precompute_demo.py --voice-only`.
-2. **Backup demo video:** a captioned 69 s version now exists, made automatically (`results/video/rewire_demo.mp4`). Watch it once. A version with your voice is optional; the script is in `docs/PITCH.md`.
+2. **Backup demo video:** a captioned 97 s version exists, made automatically (`results/video/rewire_demo.mp4`; opens on the 3D decline and the healthy-vs-year-24 view). Watch it once. A version with your voice is optional; the script is in `docs/PITCH.md`.
 3. **Devpost:** who submits, and are the team members already added? The text is in `docs/PITCH.md`.
 4. **Repo visibility:** the repo is private, so judges can't open it. Make it public before submitting (steps in `docs/SUBMIT.md`), or ask organizers how judges get access.
 
