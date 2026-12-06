@@ -71,7 +71,7 @@ def test_stim_effect_excite_raises_target():
     assert ch.shape == (80,)
     assert np.argmax(np.abs(ch)) == PREC and ch[PREC] > 10     # measured: about +40%
     fig = brain3d.figure(brain3d.pathway_state(P, 18), stim=eff)
-    assert len(fig.frames) == brain3d.config.BRAIN3D_PULSE_FRAMES      # activity pulse animation
+    assert sum(f.name.startswith("p") for f in fig.frames) == brain3d.config.BRAIN3D_PULSE_FRAMES   # pulse animation
     toward = eff["toward_healthy"]                                    # reactivation is consistent with its rule
     assert set(eff["reactivated_regions"]) == set(np.flatnonzero(toward >= brain3d.config.BRAIN3D_REACTIVATE_MIN))
 
@@ -103,7 +103,8 @@ def test_views_tracts_memory_decline():
         assert time.perf_counter() - t0 < 2.0 and len(fig.data) > 5
     assert len(brain3d.tracts_carrying(s, PREC)) > 0
     dec = brain3d.decline_figure(P)
-    assert len(dec.frames) == len(range(0, brain3d.config.YEARS + 1, brain3d.config.YEAR_STEP))
+    years = [str(y) for y in range(0, brain3d.config.YEARS + 1, brain3d.config.YEAR_STEP)]
+    assert [f.name for f in dec.frames if "." not in f.name] == years        # one key frame per snapshot
     assert brain3d.reactivated_regions({"reactivated_regions": [1, 2]}) == [1, 2]
     assert brain3d.reactivated_regions(np.r_[True, np.zeros(79, bool)]) == [0]
 
@@ -117,3 +118,39 @@ def test_device_mode_optional():
     f = el.field_values(m, mode)
     fig = brain3d.figure(brain3d.pathway_state(P, 18), field=f, extra_traces=el.pin_traces(m, mode))
     assert any(d.name == "Device field on the cortex" for d in fig.data)
+
+
+def test_compare_with_healthy():
+    brain3d.compare_figure(P, 24)
+    t0 = time.perf_counter()
+    fig = brain3d.compare_figure(P, 24, tracts="ad")
+    assert time.perf_counter() - t0 < 2.0
+    scenes = {getattr(t, "scene", None) for t in fig.data}
+    assert {"scene", "scene2"} <= scenes
+    assert fig.layout.scene.domain.x[1] <= fig.layout.scene2.domain.x[0]
+
+
+def test_orbit_and_signal_flow():
+    s = brain3d.pathway_state(P, 21)
+    fig = brain3d.figure(s)
+    names = {f.name for f in fig.frames}
+    n = brain3d.config.BRAIN3D_ORBIT_FRAMES
+    assert {f"o{k}" for k in range(n)} <= names and {f"s{k}" for k in range(n)} <= names
+    eyes = [f.layout.scene.camera.eye for f in fig.frames if f.name.startswith("o")]
+    r = [np.hypot(e.x - 0, e.y - 0) for e in eyes]
+    assert np.ptp(r) < 1e-6 and len({round(e.x, 4) for e in eyes}) > n // 2     # turns, at a fixed distance
+    v = brain3d.flow_speed([1.0, 0.6, 0.2])
+    assert v[0] > v[1] > v[2] and v[2] < 0.1 * v[0]                             # lost tracts nearly stop
+    by = {f.name: f for f in fig.frames}
+    assert not np.allclose(np.asarray(by["s0"].data[0].x, float), np.asarray(by["s5"].data[0].x, float))
+    dec = brain3d.decline_figure(P, orbit=True)
+    years = len(range(0, brain3d.config.YEARS + 1, brain3d.config.YEAR_STEP))
+    assert len(dec.frames) == years * brain3d.config.BRAIN3D_DECLINE_SUBFRAMES
+    assert dec.frames[0].layout.scene.camera.eye.x != dec.frames[5].layout.scene.camera.eye.x
+
+
+def test_region_card():
+    c = brain3d.region_card(P, 21, PREC, reach=False)
+    assert c["name"] == "Precuneus_L" and 0 <= c["amyloid"] <= 1 and 0 <= c["tau"] <= 1
+    assert 0 < c["pathways_pct"] <= 100.5 and sum(c["pathways"].values()) > 0
+    assert isinstance(c["memory"], bool) and c["reach"] is None

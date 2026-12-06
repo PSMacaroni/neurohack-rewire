@@ -240,3 +240,14 @@ BRAIN3D_VIEW_ZOOM = 0.7        # (re-tuned after screenshots: ~80% fill with a m
 BRAIN3D_CORTEX_TINT = 0.55     # disease tint on the glass cortex: ramp colour blended this far over the glass (our guess)
 BRAIN3D_MEMORY_ZOOM = 1.05     # memory-circuit view: camera distance from its focus point (our guess)
 BRAIN3D_GLOW_OPACITY = 0.42    # stimulation / device field glow, lighter so tracts show through (our guess)
+
+# ---------- 3D brain explorer: demo features (phase 4) ----------
+BRAIN3D_FLOW_PARTICLES = 6     # signal particles per drawn tract (our guess)
+BRAIN3D_FLOW_STEP = 0.045      # fraction of a tract a particle travels per frame at 100% of healthy (our guess)
+BRAIN3D_FLOW_SIZE = (1.5, 6.5) # particle size at 0% and 100% of healthy (our guess)
+BRAIN3D_ORBIT_FRAMES = 36      # frames for one 360-degree camera orbit (10 degrees each)
+BRAIN3D_ORBIT_MS = 110         # ms per orbit / signal-flow frame (our guess)
+BRAIN3D_DECLINE_SUBFRAMES = 6  # decline animation frames per 3-year snapshot (particles move between snapshots)
+BRAIN3D_FLOW_SIZE = (2.5, 9.0)  # particle size at 0% and 100% of healthy (re-tuned: must stand out from the bundle) (our guess)
+BRAIN3D_FLOW_SIZE = (4.0, 13.0) # (re-tuned again after a screenshot: beads must read over the bundle) (our guess)
+BRAIN3D_FLOW_SIZE = (5.0, 14.0) # (final after screenshots) (our guess)

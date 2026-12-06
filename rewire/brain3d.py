@@ -847,6 +847,69 @@ def _title(state, extra=""):
     return f"Model brain, {who}, year {state['year']:.0f}{extra}"
 
 
+# ---------- signal flow along tracts, camera orbit ----------
+def flow_speed(ratio) -> np.ndarray:
+    """Fraction of a tract a signal particle moves per frame: fast when working, slow when weakened, almost
+    stopped when lost (speed ~ ratio squared: 100% -> 1, 60% -> 0.36, 20% -> 0.04 of the full speed)."""
+    return config.BRAIN3D_FLOW_STEP * np.clip(np.asarray(ratio, float), 0, 1) ** 2
+
+
+def _flow_start(t: pd.DataFrame) -> np.ndarray:
+    """(tracts, particles) starting phases: evenly spaced, with a seeded offset per tract."""
+    import zlib
+    n = config.BRAIN3D_FLOW_PARTICLES
+    off = np.array([np.random.default_rng([config.BRAIN3D_SEED, zlib.crc32(tid.encode())]).random()
+                    for tid in t["tract_id"]])
+    return (np.arange(n)[None] / n + off[:, None]) % 1.0
+
+
+def _flow_points(t: pd.DataFrame, n_tf: int, phase: np.ndarray) -> np.ndarray:
+    """Particle positions on each tract's centreline at the given phases (0..1 along the tract)."""
+    out = []
+    for tid, ph in zip(t["tract_id"], phase):
+        cl = _tract_geometry(tid, n_tf)[1]
+        u = ph * (len(cl) - 1)
+        i0 = np.minimum(np.floor(u).astype(int), len(cl) - 2)
+        f = (u - i0)[:, None]
+        out.append(cl[i0] * (1 - f) + cl[i0 + 1] * f)
+    return np.vstack(out).astype(np.float32) if out else np.zeros((0, 3), np.float32)
+
+
+def _flow_marker(ratios: np.ndarray) -> dict:
+    """Particle colour on the ramp, faded toward the background and smaller as the tract weakens."""
+    from plotly.colors import sample_colorscale, unlabel_rgb
+    r = np.repeat(np.clip(np.asarray(ratios, float), 0, 1), config.BRAIN3D_FLOW_PARTICLES)
+    bg = np.array([int(BG[k:k + 2], 16) for k in (1, 3, 5)], float)
+    cols = []
+    for x, c in zip(r, sample_colorscale(RAMP, list(r))):
+        rgb = np.array(unlabel_rgb(c), float)
+        a = 0.55 + 0.45 * x                                  # brightness
+        w = (1 - a) * bg + a * (0.2 * rgb + 0.8 * 255)        # bright core: ramp colour pushed toward white
+        cols.append("rgb({:.0f},{:.0f},{:.0f})".format(*w))
+    lo, hi = config.BRAIN3D_FLOW_SIZE
+    return dict(size=lo + (hi - lo) * r, color=cols, line=dict(width=0))
+
+
+def _flow_trace(t: pd.DataFrame, n_tf: int) -> go.Scatter3d:
+    P = _flow_points(t, n_tf, _flow_start(t))
+    return go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="markers", hoverinfo="skip", showlegend=False,
+                        name="signals along tracts", marker=_flow_marker(t["ratio"].to_numpy()))
+
+
+def _orbit_eye(cam: dict, k: int, n: int) -> dict:
+    """The camera eye turned k/n of a full circle about the vertical axis through the camera's centre."""
+    c = cam.get("center", dict(x=0, y=0, z=0))
+    e = cam["eye"]
+    a = 2 * np.pi * k / n
+    dx, dy = e["x"] - c["x"], e["y"] - c["y"]
+    return dict(x=c["x"] + dx * np.cos(a) - dy * np.sin(a), y=c["y"] + dx * np.sin(a) + dy * np.cos(a), z=e["z"])
+
+
+def _anim(names, ms=None):
+    return [list(names), dict(frame=dict(duration=ms or config.BRAIN3D_ORBIT_MS, redraw=True), mode="immediate",
+                              transition=dict(duration=0), fromcurrent=False)]
+
+
 # ---------- the main figure ----------
 def figure(state: dict, *, activity: dict | None = None, stim: dict | None = None, color_nodes_by: str = "disease",
            edge_status=("working", "weakened", "lost"), hemisphere: str = "both", networks=None,
@@ -856,8 +919,9 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
            show_neurons: bool = True, animate_pulse: bool = True, height: int = 750,
            tracts="ad", highlight_tract: str | None = None, view: str = "three_quarter",
            memory: dict | None = None, stim_region: int | None = None, field=None, reactivation=None,
-           extra_traces=(), color_mode: str = config.BRAIN3D_COLOR_MODE) -> go.Figure:
-    """3D scene.
+           extra_traces=(), color_mode: str = config.BRAIN3D_COLOR_MODE, orbit: bool = True) -> go.Figure:
+    """3D scene. orbit: add 'Orbit' and 'Signals' buttons (camera turns 360 degrees; particles flow along the
+    named tracts, fast and bright when working, slow and dim when weakened, nearly stopped when lost).
     top_n_edges: None = the detail level's count, 0 = all. color_nodes_by: disease (amyloid then tau colours) |
     damage | tau | amyloid | activity | lobe. surface_by: plain | damage | disease (amyloid, then tau glow).
     tracts: "ad" (Alzheimer's tracts), "all", "none", or tract names / ids from data/tracts.csv.
@@ -955,6 +1019,10 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
                                label=f"Reactivated pathways (strongest {min(n_react, config.BRAIN3D_REACTIVATED_MAX_EDGES)}"
                                      f" of {n_react})")
     traces += _tract_traces(tsel, n_tf, focus_tracts, dim, react_tracts, color_mode, centre)
+    flow_idx = None
+    if len(tsel):
+        flow_idx = len(traces)
+        traces.append(_flow_trace(tsel, n_tf))
 
     # neuron clouds: decoration around each region centre, coloured by the region's state
     if show_neurons:
@@ -1074,13 +1142,11 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
                                                     "Signal pulse (weakened pathway, slower)")):
                 traces.append(go.Scatter3d(x=P[:, 0, 0], y=P[:, 0, 1], z=P[:, 0, 2], mode="markers", marker=mk,
                                            hoverinfo="skip", name=nm))
-            frames = [go.Frame(name=str(f), traces=[n0, n0 + 1], data=[
+            frames = [go.Frame(name=f"p{f}", traces=[n0, n0 + 1], data=[
                 go.Scatter3d(x=P[:, f, 0], y=P[:, f, 1], z=P[:, f, 2]) for P in (pw, pk)])
                 for f in range(config.BRAIN3D_PULSE_FRAMES)]
-            menus = [dict(type="buttons", x=0.01, y=0.02, xanchor="left", yanchor="bottom", showactive=False,
-                          buttons=[dict(label="Play pulse", method="animate",
-                                        args=[None, dict(frame=dict(duration=70, redraw=True), fromcurrent=False,
-                                                         transition=dict(duration=0))])])]
+            menus = [dict(label="Play pulse", method="animate",
+                          args=_anim([f"p{f}" for f in range(config.BRAIN3D_PULSE_FRAMES)], 70))]
 
     # camera
     mid, half = box.mean(0), (box[1] - box[0]).max() / 2 * 1.02
@@ -1097,6 +1163,24 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
                          zoom=config.BRAIN3D_MEMORY_ZOOM)
     elif focus_camera and hl:
         cam = _camera_on(mid, half, centre, xyz[hl].mean(0))
+    if orbit:
+        n = config.BRAIN3D_ORBIT_FRAMES
+        speed = flow_speed(tsel["ratio"].to_numpy())[:, None] if flow_idx is not None else None
+        start = _flow_start(tsel) if flow_idx is not None else None
+        for kind in ("o", "s"):                     # o: orbit + signals; s: signals only, camera still
+            for k in range(n):
+                data, idx = [], []
+                if flow_idx is not None:
+                    P = _flow_points(tsel, n_tf, (start + speed * k) % 1.0)
+                    data, idx = [go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2])], [flow_idx]
+                lay = dict(scene=dict(camera=dict(cam, eye=_orbit_eye(cam, k, n)))) if kind == "o" else None
+                frames.append(go.Frame(name=f"{kind}{k}", data=data, traces=idx, layout=lay))
+        menus = [dict(label="Orbit", method="animate", args=_anim([f"o{k}" for k in range(n)] + ["o0"]))] \
+            + ([dict(label="Signals", method="animate", args=_anim([f"s{k}" for k in range(n)]))]
+               if flow_idx is not None else []) + menus
+    if menus:
+        menus = [dict(type="buttons", direction="right", x=0.01, y=0.02, xanchor="left", yanchor="bottom",
+                      showactive=False, buttons=menus, bgcolor="#1b2433", font=dict(color="#e6e6e6"))]
     extra = f": {stim['plan_text']}" if stim is not None else ""
     return _layout(go.Figure(traces, frames=frames), box, cam, _title(state, extra), height, menus)
 
@@ -1106,12 +1190,12 @@ _DECLINE: dict = {}
 
 
 def decline_figure(patient: PatientParams, *, tracts="ad", detail: str = "low", height: int = 750,
-                   color_mode: str = config.BRAIN3D_COLOR_MODE) -> go.Figure:
+                   color_mode: str = config.BRAIN3D_COLOR_MODE, orbit: bool = False) -> go.Figure:
     """Animated 0-30 years, one frame per disease snapshot (no brain simulation; cached per patient):
     the glass cortex warms from grey-blue as amyloid and tau build up; regions turn amber, then purple;
     neuron dots show the overactive phase (precomputed activity, demo patients only) and then damage;
     pathways and tracts fade continuously by now/healthy (the medial-temporal ones first)."""
-    key = (patient.patient_id, repr(tracts), detail, height, color_mode)
+    key = (patient.patient_id, repr(tracts), detail, height, color_mode, orbit)
     if key in _DECLINE:
         return _DECLINE[key]
     years = list(range(0, config.YEARS + 1, config.YEAR_STEP))
@@ -1152,8 +1236,11 @@ def decline_figure(patient: PatientParams, *, tracts="ad", detail: str = "low", 
                                    opacity=sty["halo_op"], hoverinfo="skip", showlegend=False))
         traces.append(go.Scatter3d(x=Pt[:, 0], y=Pt[:, 1], z=Pt[:, 2], mode="lines", line=sty["core"],
                                    opacity=sty["core_op"], hoverinfo="skip", showlegend=False, connectgaps=False))
+    flow_idx = None
     if len(t0):
         traces.append(_tract_labels(t0, n_tf, centre=centre))
+        flow_idx = len(traces)
+        traces.append(_flow_trace(t0, n_tf))
     n_per = config.BRAIN3D_DETAIL_NEURONS[detail]
     cloud = (xyz[:, None] + _neuron_offsets(n_per)).reshape(-1, 3)
 
@@ -1196,7 +1283,10 @@ def decline_figure(patient: PatientParams, *, tracts="ad", detail: str = "low", 
         traces.append(_ramp_bar(centre, top=True))
 
     frames = []
-    for y, s, act in zip(years, states, acts):
+    sub = config.BRAIN3D_DECLINE_SUBFRAMES
+    cam0 = _view_camera("three_quarter")
+    phase = _flow_start(t0) if flow_idx is not None else None
+    for yi, (y, s, act) in enumerate(zip(years, states, acts)):
         ts = _select_tracts(s, tracts).set_index("tract_id").loc[t0["tract_id"]]
         data, idx = [], []
         if mesh is not None:
@@ -1219,8 +1309,20 @@ def decline_figure(patient: PatientParams, *, tracts="ad", detail: str = "low", 
                  "amyloid building" if nd["q_tau"].max() < 0.1 else "tau spreading")
         worst = ts.sort_values("ratio").iloc[0] if len(ts) else None
         extra = f" ({stage}); weakest tract: {worst['label']} {worst['pct']:.0f}%" if worst is not None else f" ({stage})"
-        frames.append(go.Frame(name=str(y), data=data, traces=idx, layout=dict(title=dict(text=_title(s, extra)))))
-    anim = dict(frame=dict(duration=900, redraw=True), transition=dict(duration=0), fromcurrent=True)
+        for j in range(sub):                # sub-frames: signals keep flowing (and the camera turns) between snapshots
+            g = yi * sub + j
+            d, ix = (list(data), list(idx)) if j == 0 else ([], [])
+            if flow_idx is not None:
+                r = ts["ratio"].to_numpy()
+                P = _flow_points(t0, n_tf, phase)
+                d.append(go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2], marker=_flow_marker(r)))
+                ix.append(flow_idx)
+                phase = (phase + flow_speed(r)[:, None]) % 1.0
+            lay = dict(title=dict(text=_title(s, extra))) if j == 0 else {}
+            if orbit:
+                lay["scene"] = dict(camera=dict(cam0, eye=_orbit_eye(cam0, g, len(years) * sub)))
+            frames.append(go.Frame(name=str(y) if j == 0 else f"{y}.{j}", data=d, traces=ix, layout=lay or None))
+    anim = dict(frame=dict(duration=900 // sub, redraw=True), transition=dict(duration=0), fromcurrent=True)
     menus = [dict(type="buttons", x=0.01, y=0.02, xanchor="left", yanchor="bottom", showactive=False,
                   buttons=[dict(label="Play decline", method="animate", args=[None, anim]),
                            dict(label="Pause", method="animate",
@@ -1230,10 +1332,107 @@ def decline_figure(patient: PatientParams, *, tracts="ad", detail: str = "low", 
                                 args=[[str(y)], dict(mode="immediate", frame=dict(duration=0, redraw=True))])
                            for y in years])]
     fig = go.Figure(traces, frames=frames)
-    _layout(fig, _box(mesh, xyz, centre), _view_camera("three_quarter"), frames[0].layout.title.text, height,
-            menus, sliders)
+    _layout(fig, _box(mesh, xyz, centre), cam0, frames[0].layout.title.text, height, menus, sliders)
     _DECLINE[key] = fig
     return fig
+
+
+# ---------- side by side with healthy; one region's numbers ----------
+# Keeps the two scenes' cameras together in a saved HTML file (write_html(post_script=COMPARE_LINK_JS)).
+COMPARE_LINK_JS = """
+var gd = document.getElementById('{plot_id}'); var busy = false;
+gd.on('plotly_relayout', function (e) {
+  if (busy) return;
+  var k = Object.keys(e).find(function (x) { return x.indexOf('camera') >= 0; });
+  if (!k) return;
+  var src = k.indexOf('scene2') === 0 ? 'scene2' : 'scene', dst = src === 'scene' ? 'scene2' : 'scene';
+  var u = {}; u[dst + '.camera'] = gd.layout[src].camera; busy = true;
+  Plotly.relayout(gd, u).then(function () { busy = false; });
+});
+"""
+
+
+def compare_figure(patient: PatientParams, year: float, *, height: int = 620, **kw) -> go.Figure:
+    """Two scenes side by side: the same patient at year 0 (before the disease) and at `year`, same view and
+    settings (kw go to figure(); no animation). Plotly can't link 3D cameras, so both start on the same preset;
+    in a saved HTML file add COMPARE_LINK_JS to turn them together."""
+    from plotly.subplots import make_subplots
+    kw = dict(kw, orbit=False, height=height)
+    kw.pop("stim", None)
+    a, b = figure(pathway_state(patient, 0), **kw), figure(pathway_state(patient, year), **kw)
+    fig = make_subplots(rows=1, cols=2, specs=[[{"type": "scene"}, {"type": "scene"}]], horizontal_spacing=0.0,
+                        subplot_titles=("Year 0: before the disease", f"Year {year:.0f}: this patient now"))
+    for tr in a.data:
+        tr.showlegend = False
+        if getattr(tr, "marker", None) is not None and getattr(tr.marker, "showscale", None):
+            tr.marker.showscale = False
+        fig.add_trace(tr, row=1, col=1)
+    for tr in b.data:
+        fig.add_trace(tr, row=1, col=2)
+    fig.update_layout(b.layout)
+    fig.update_layout(scene=a.layout.scene, scene2=dict(b.layout.scene.to_plotly_json(), domain=dict(x=[0.5, 1])),
+                      title=dict(text=""), margin=dict(t=30), updatemenus=[],
+                      uirevision="brain3d_compare")
+    fig.layout.scene.domain = dict(x=[0, 0.5])
+    for ann in fig.layout.annotations:
+        ann.font = dict(size=13, color="#e6e6e6")
+    return fig
+
+
+_REACH: dict = {}
+
+
+def scalp_reach(region: int):
+    """Best scalp montage for exciting this one region at full model strength (electrodes.plan_to_montage,
+    cached). None if the device model is missing."""
+    el = electrodes_module()
+    if el is None or not hasattr(el, "plan_to_montage"):
+        return None
+    if region not in _REACH:
+        plan = Plan(targets=[Target(region=int(region), sign=1, amplitude=config.A_MAX_STIM)], label="single")
+        _REACH[region] = el.plan_to_montage(plan)
+    return _REACH[region]
+
+
+def region_card(patient: PatientParams, year: float, region: int, reach: bool = True) -> dict:
+    """One region's numbers at this stage: amyloid, tau, activity vs healthy (precomputed demo runs only),
+    its pathways' strength as % of healthy, whether the memory model reads it, and how well scalp
+    electrodes can reach it."""
+    state = pathway_state(patient, year)
+    r = state["nodes"].iloc[region]
+    e = state["edges"]
+    mine = e[(e["i"] == region) | (e["j"] == region)]
+    act = activity_at(patient, year)
+    out = {"name": r["name"], "amyloid": float(r["q_beta"]), "tau": float(r["q_tau"]),
+           "activity_pct": None if act is None else float(100 * act["amplitude_ratio"][region]),
+           "pathways_pct": float(100 * mine["ratio"].mean()) if len(mine) else float("nan"),
+           "pathways": {k: int((mine["status"] == k).sum()) for k in STATUS_WORDS},
+           "memory": region in set(regions.indices_of(config.MEMORY_REGIONS)),
+           "scalp_focusable": region in set(regions.allowed_regions("tdcs_tms")), "reach": None}
+    if reach:
+        out["reach"] = scalp_reach(region)
+    return out
+
+
+def _region_panel(st, patient, year, region):
+    c = region_card(patient, year, region, reach=False)
+    st.markdown(f"**{c['name']}** ({lobe_of(c['name'])}, {network_of(c['name'])})")
+    st.metric("Amyloid", f"{c['amyloid']:.2f}")
+    st.metric("Tau", f"{c['tau']:.2f}")
+    st.metric("Activity vs healthy", "not run" if c["activity_pct"] is None else f"{c['activity_pct']:.0f}%")
+    st.metric("Its pathways", f"{c['pathways_pct']:.0f}% of healthy")
+    st.caption(f"{c['pathways']['working']} working, {c['pathways']['weakened']} weakened, "
+               f"{c['pathways']['lost']} lost. " + ("Read by the memory model. " if c["memory"] else ""))
+    if not c["scalp_focusable"]:
+        st.caption("Scalp devices can't focus here (deep region in our model); a deep lead could.")
+    elif st.checkbox("Can scalp electrodes reach it?", False, key=f"b3d_reach_{region}"):
+        with st.spinner("Searching montages (one-off)..."):
+            r = scalp_reach(region)
+        if r is None:
+            st.caption("Device model not available.")
+        else:
+            st.caption(f"Best montage: {r['text']}; reaches {100 * r['fraction']:.0f}% of the intended strength. "
+                       "Illustrative mapping of the simulated field to a device setting, not a dose.")
 
 
 # ---------- device model (rewire/electrodes.py, built separately; optional) ----------
@@ -1378,13 +1577,29 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
         with st.spinner("Simulating brain activity (one run)..."):
             activity = activity_state(patient, year)
 
-    fig = figure(state, activity=activity, stim=stim, color_nodes_by=color_by if stim is None else "disease",
-                 edge_status=tuple(status), hemisphere=hemi, networks=nets or None, min_weight=min_w,
-                 top_n_edges=top_n, detail=detail, highlight_regions=hl, only_highlight_pathways=only,
-                 focus_camera=focus, surface_by=surf, show_neurons=neurons, tracts=chosen or "none",
-                 highlight_tract=one, view=view, memory=mem if show_mem else None, stim_region=stim_region,
-                 field=field, reactivation=reactivation, extra_traces=extra, color_mode=cmode)
-    st.plotly_chart(fig, width="stretch")
+    common = dict(edge_status=tuple(status), hemisphere=hemi, networks=nets or None, min_weight=min_w,
+                  top_n_edges=top_n, detail=detail, surface_by=surf, show_neurons=neurons, tracts=chosen or "none",
+                  highlight_tract=one, view=view, color_mode=cmode)
+    compare = st.toggle("Compare with healthy (the same patient at year 0, side by side)", False, key="b3d_compare")
+    plot_col, card_col = st.columns([4, 1]) if hl else (st.container(), None)
+    with plot_col:
+        if compare:
+            cnodes = color_by if color_by in ("disease", "lobe", "damage", "tau", "amyloid") else "disease"
+            st.plotly_chart(compare_figure(patient, year, color_nodes_by=cnodes, highlight_regions=hl,
+                                           memory=mem if show_mem else None, **common), width="stretch")
+            st.caption("Left: the same model brain before the disease. Right: now. Both start on the same view; "
+                       "turn each one by dragging.")
+        else:
+            fig = figure(state, activity=activity, stim=stim, color_nodes_by=color_by if stim is None else "disease",
+                         highlight_regions=hl, only_highlight_pathways=only, focus_camera=focus,
+                         memory=mem if show_mem else None, stim_region=stim_region, field=field,
+                         reactivation=reactivation, extra_traces=extra, **common)
+            st.plotly_chart(fig, width="stretch")
+    if card_col is not None:
+        with card_col:
+            pick = hl[0] if len(hl) == 1 else st.selectbox("Region numbers", hl, key="b3d_card",
+                                                            format_func=lambda i: names[i])
+            _region_panel(st, patient, year, pick)
     st.caption(f"Colour = strength as % of healthy, the same scale on tracts, background pathways and the cortex "
                f"tint: :blue-background[cyan 100%] → :green-background[green 96%] → :orange-background[yellow-orange "
                f"88-70%] → :red-background[red 0%] (lost tracts are dashed). The named tracts are bright with a glow; "
@@ -1392,7 +1607,10 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
                f"when healthy and warms as amyloid and tau build up. Bright green: reactivated (the stimulation "
                f"moved its regions' activity back toward healthy). Pink rings: the regions the memory model reads ({', '.join(config.MEMORY_REGIONS)}); "
                f"model recall here is {100 * mem['recall']:.0f}% vs {100 * mem['recall_healthy']:.0f}% healthy. "
-               f"Hover a diamond on a tract for what it does and its Alzheimer's note.")
+               f"Hover a diamond on a tract for what it does and its Alzheimer's note. 'Orbit' turns the camera "
+               f"once around the brain; 'Signals' shows particles flowing along the named tracts: fast and bright "
+               f"when a tract works, slow and dim when weakened, nearly stopped when lost (a drawing of the "
+               f"simulated strength, not measured traffic).")
     if device_note:
         st.caption(device_note)
 
@@ -1436,8 +1654,12 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
                    "the overactive phase (red tissue dots, bigger regions), then tau spreads from the medial temporal "
                    "lobe (purple regions) and the tracts fade from cyan through yellow to red, the parahippocampal "
                    "cingulum and inferior longitudinal tracts first. Built from the saved disease snapshots (no simulation); press Play.")
-        if st.checkbox("Show the animation", False, key="b3d_decline"):
-            st.plotly_chart(decline_figure(patient, tracts=chosen or "ad", color_mode=cmode), width="stretch")
+        k1, k2 = st.columns(2)
+        show = k1.checkbox("Show the animation", False, key="b3d_decline")
+        turn = k2.checkbox("Orbit the camera while it plays", True, key="b3d_decline_orbit")
+        if show:
+            st.plotly_chart(decline_figure(patient, tracts=chosen or "ad", color_mode=cmode, orbit=turn),
+                            width="stretch")
 
 
 def _device_panel(st, el, patient, year, pid):

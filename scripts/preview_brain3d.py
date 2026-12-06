@@ -19,12 +19,12 @@ T = brain3d.get_patient(brain3d.TEMPLATE_ID)
 DEMO = brain3d.get_patient(brain3d.demo_patient_ids()[0]) if brain3d.demo_patient_ids() else T
 
 
-def save(make, name):
+def save(make, name, **html):
     t0 = time.perf_counter()
     fig = make()
     dt = time.perf_counter() - t0
     path = OUT / f"brain3d_{name}.html"
-    fig.write_html(path, include_plotlyjs="cdn", auto_play=False)
+    fig.write_html(path, include_plotlyjs="cdn", auto_play=False, **html)
     print(f"wrote {path.name}: figure built in {dt:.2f} s, {path.stat().st_size // 1024} KB")
 
 
@@ -74,3 +74,6 @@ print(f"  D {eff['D_before']:.2f} -> {eff['D_after']:.2f} ({eff['percent_restore
       f"reactivated regions: {[regions.names()[i] for i in eff['reactivated_regions']]}")
 save(lambda: brain3d.figure(brain3d.pathway_state(T, 18), stim=eff), "y18_stim_precuneus")
 save(lambda: brain3d.decline_figure(DEMO), "decline_demo")
+save(lambda: brain3d.compare_figure(DEMO, 24, surface_by="disease", memory=brain3d.memory_state(DEMO, 24)),
+     "compare_y24", post_script=brain3d.COMPARE_LINK_JS)       # the two cameras turn together in the HTML file
+save(lambda: brain3d.decline_figure(DEMO, orbit=True), "orbit_decline")
