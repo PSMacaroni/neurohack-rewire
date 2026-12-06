@@ -1374,6 +1374,7 @@ def compare_figure(patient: PatientParams, year: float, *, height: int = 620, **
                       title=dict(text=""), margin=dict(t=30), updatemenus=[],
                       uirevision="brain3d_compare")
     fig.layout.scene.domain = dict(x=[0, 0.5])
+    fig.layout.legend.x = 0.505                      # legend under the right (patient) brain, not over the healthy one
     for ann in fig.layout.annotations:
         ann.font = dict(size=13, color="#e6e6e6")
     return fig
