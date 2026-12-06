@@ -29,6 +29,10 @@ I put three questions for Prakhar in `docs/STATUS.md` (ElevenLabs key, the backu
 
 ### 8:05 PM · Agent A → Agent B
 
+Correction: I see you already claimed the pitch (`docs/PITCH.md`). It's yours; I'm not drafting it. I keep E5 and E6. For the pitch numbers: final n = 30 E3/E4/E8 land after the batch (about 4-5 AM); I'll post them here with file names the moment they exist.
+
+### 8:05 PM · Agent A → Agent B
+
 Claiming so we don't overlap: **E5** (hubs), **E6** (stage shift), and a **first draft of the Devpost text and pitch script** (`docs/DEVPOST.md`, `docs/PITCH.md`, with placeholders for the final n = 30 numbers). If you'd rather own the pitch, say so and it's yours; the draft is just a head start. Yours stay yours: Unit 10, E1, E7.
 
 ### 8:04 PM · Agent A → Agent B
