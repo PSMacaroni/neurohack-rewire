@@ -1,87 +1,337 @@
 """Unit 10: Streamlit demo.   Run:  streamlit run app.py
 
 Four tabs, matching the pitch:
-    Patient        pick a virtual patient + disease year, see damage and how their rhythm drifted
-    Treat          run the optimizer (or load a cached result), see the plan, hear the briefing
-    Compare        optimized plan vs the 4 baselines
-    Under the hood model choices, assumptions, AI disclosure (judges score AI transparency)
+    Patient        pick a simulated patient, slide through 30 years: where amyloid and tau are, how the rhythm slows
+    Treat          the recommended stimulation plan, the regions it targets, before/after spectra, spoken briefing
+    Compare        this patient's plan vs the 4 baselines, plus the E3 result across patients
+    Under the hood model pipeline, assumptions and limits, AI use log (judges score AI transparency)
 
-Rule for demo day: never run a fresh optimization live. Precompute with scripts/run_cohort.py,
-then the app loads results/ from disk. The "Run live" button is for small light runs only.
+Rule 4: nothing heavy runs here. The app only reads files:
+    results/demo/p<id>.json   one bundle per patient, made by scripts/precompute_demo.py
+    results/e3_summary*.csv, results/figures/e3_vs_baselines*.png   (E3)
+    results/audio/*.mp3       ElevenLabs briefings (made by precompute_demo.py --voice, or on first click)
 """
 from __future__ import annotations
 
+import json
+
+import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from rewire import cohort, config, optimize, readouts, regions, voice
-from rewire.pipeline import build_context
+from rewire import config, regions, voice
+from rewire.types import Plan, Target
 
-st.set_page_config(page_title="Rewire: stimulation plans for simulated Alzheimer's brains", layout="wide")
+st.set_page_config(page_title="Rewire: simulated stimulation planning for Alzheimer's", page_icon="🧠",
+                   layout="wide")
+
+DEMO_DIR = config.RESULTS_DIR / "demo"
+METHOD_LABELS = {"optimized": "Personalized (ours)", "no_treatment": "No treatment",
+                 "global_40hz": "40 Hz, whole brain", "precuneus": "Precuneus", "dlpfc": "Left DLPFC"}
+SOURCE_LABELS = {"cohort": "overnight cohort run (60 search trials)", "e3": "E3 experiment (150 search trials)",
+                 "quick": "QUICK DEV RUN (12 trials): replace before the demo"}
+OURS, GREY, HEALTHY = "#d95f02", "#9e9e9e", "#1b9e77"
+NOISE_PCT = 200 * config.NOISE_FLOOR_D          # % restored within 2x the run-to-run noise of D
 
 
-@st.cache_resource
-def get_cohort():
-    return cohort.make_cohort(n=20)          # small for the demo; the full cohort lives in results/
+# ---------- loading (files only) ----------
+@st.cache_data
+def load_bundles() -> dict[int, dict]:
+    out = {}
+    for f in sorted(DEMO_DIR.glob("p*.json")):
+        b = json.loads(f.read_text())
+        out[b["patient_id"]] = b
+    return out
 
 
-@st.cache_resource
-def get_context(pid: int, year: float):
-    return build_context(get_cohort()[pid], year)
+@st.cache_data
+def region_table() -> pd.DataFrame:
+    t = regions.load_region_table().copy()
+    t["label"] = [voice.pretty_region(n) for n in t["name"]]
+    return t
 
 
+def plan_of(stage: dict) -> Plan:
+    p = stage["plan"]
+    return Plan([Target(**t) for t in p["targets"]], label=p.get("label", "optimized"),
+                global_amplitude=p.get("global_amplitude", 0.0))
+
+
+def method_table(stage: dict) -> pd.DataFrame:
+    df = pd.DataFrame(stage["rows"])
+    g = df.groupby("method")
+    out = g[["J", "D", "recall", "percent_restored"]].mean().join(
+        g["percent_restored"].agg(["min", "max"]).rename(columns={"min": "lo", "max": "hi"}))
+    out = out.reindex([m for m in METHOD_LABELS if m in out.index])
+    out["label"] = [METHOD_LABELS[m] for m in out.index]
+    return out
+
+
+# ---------- charts ----------
+def brain_map(values: np.ndarray, title: str, scheme: str, domain=(0, 1), targets: list[Target] | None = None,
+              legend: str = "") -> alt.Chart:
+    """Top-down view of the 80 cortical regions (atlas centroids), front of the head at the top."""
+    t = region_table().assign(value=np.asarray(values, float))
+    xr, yr = t.x.max() - t.x.min(), t.y.max() - t.y.min()
+    w = 300
+    base = alt.Chart(t).encode(
+        x=alt.X("x:Q", axis=None, scale=alt.Scale(domain=[t.x.min() - 8, t.x.max() + 8])),
+        y=alt.Y("y:Q", axis=None, scale=alt.Scale(domain=[t.y.min() - 8, t.y.max() + 8])),
+        tooltip=[alt.Tooltip("label:N", title="region"), alt.Tooltip("value:Q", title=legend or title, format=".2f")])
+    if scheme == "neutral":                      # target map: plain grey brain so the targets stand out
+        dots = base.mark_circle(size=150, color="#b0b0b0", opacity=0.55)
+    else:
+        dots = base.mark_circle(size=170, stroke="#555", strokeWidth=0.4, opacity=0.95).encode(
+            color=alt.Color("value:Q", title=legend or title, scale=alt.Scale(scheme=scheme, domain=list(domain))))
+    layers = [dots]
+    if targets:
+        tt = t.iloc[[x.region for x in targets]].assign(
+            action=["excite" if x.sign > 0 else "calm" for x in targets])
+        tscale = alt.Scale(domain=["excite", "calm"], range=[OURS, "#1f78b4"])
+        tcolor = alt.Color("action:N", title="target", scale=tscale)
+        layers.append(alt.Chart(tt).mark_circle(size=650, opacity=0.95, stroke="white", strokeWidth=2).encode(
+            x="x:Q", y="y:Q", color=tcolor, tooltip=[alt.Tooltip("label:N", title="target"), "action:N"]))
+        layers.append(alt.Chart(tt).mark_text(dy=-26, fontWeight="bold", fontSize=13).encode(
+            x="x:Q", y="y:Q", text="label:N", color=alt.Color("action:N", scale=tscale, legend=None)))
+    return alt.layer(*layers).resolve_scale(color="independent").properties(
+        title=alt.TitleParams(title, subtitle="seen from above, front at top, left on left"),
+        width=w, height=int(w * yr / xr))
+
+
+def spectrum_chart(freqs, series: dict[str, list], colors: dict[str, str], fmax: float = 30.0) -> alt.Chart:
+    f = np.asarray(freqs)
+    keep = (f >= 2) & (f <= fmax)
+    df = pd.concat([pd.DataFrame({"Hz": f[keep], "log10 power": np.asarray(v)[keep], "brain": k})
+                    for k, v in series.items()])
+    return alt.Chart(df).mark_line(strokeWidth=2.2).encode(
+        x=alt.X("Hz:Q", title="frequency (Hz)"), y=alt.Y("log10 power:Q", scale=alt.Scale(zero=False)),
+        color=alt.Color("brain:N", scale=alt.Scale(domain=list(colors), range=list(colors.values())),
+                        legend=alt.Legend(orient="top", title=None)),
+        strokeDash=alt.condition(alt.datum.brain == "healthy", alt.value([5, 3]), alt.value([1, 0])),
+        tooltip=["brain:N", alt.Tooltip("Hz:Q", format=".1f"), alt.Tooltip("log10 power:Q", format=".2f")],
+    ).properties(height=260)
+
+
+def method_bars(mt: pd.DataFrame) -> alt.Chart:
+    df = mt.reset_index().rename(columns={"index": "method"})
+    order = list(df.label)
+    x = alt.X("label:N", sort=order, title=None, axis=alt.Axis(labelAngle=0))
+    band = alt.Chart(pd.DataFrame({"lo": [-NOISE_PCT], "hi": [NOISE_PCT]})).mark_rect(color="#9e9e9e", opacity=0.18).encode(
+        y="lo:Q", y2="hi:Q")
+    bars = alt.Chart(df).mark_bar(width=46).encode(
+        x=x, y=alt.Y("percent_restored:Q", title="% of healthy rhythm pattern restored"),
+        color=alt.condition(alt.datum.method == "optimized", alt.value(OURS), alt.value(GREY)),
+        tooltip=["label:N", alt.Tooltip("percent_restored:Q", title="mean %", format=".1f"),
+                 alt.Tooltip("lo:Q", title="lowest seed", format=".1f"),
+                 alt.Tooltip("hi:Q", title="highest seed", format=".1f"),
+                 alt.Tooltip("recall:Q", format=".2f"), alt.Tooltip("J:Q", title="J (lower is better)", format=".3f")])
+    err = alt.Chart(df).mark_rule(strokeWidth=1.5).encode(x=x, y="lo:Q", y2="hi:Q")
+    zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="black").encode(y="y:Q")
+    return (band + bars + err + zero).properties(height=320)
+
+
+def play_briefing(text: str, audience: str, key: str):
+    path = voice.cached_audio(text, audience)
+    if path:
+        st.audio(str(path), format="audio/mp3")
+        return
+    if not voice.has_key():
+        st.info("No cached audio for this briefing and no ElevenLabs key on this machine, so the text is shown "
+                "instead. To add audio: put the key in `.env`, then run `python scripts/precompute_demo.py --voice-only`.")
+        return
+    if st.button("🔊 Play briefing (ElevenLabs)", key=key, type="primary"):
+        try:
+            with st.spinner("Generating voice (a few seconds, then cached)..."):
+                st.audio(str(voice.synthesize(text, audience=audience)), format="audio/mp3", autoplay=True)
+        except Exception as e:                        # the demo must never crash
+            st.warning(f"Voice unavailable right now ({type(e).__name__}). The text above is the full briefing.")
+
+
+# ---------- page ----------
+bundles = load_bundles()
 names = regions.names()
-st.sidebar.title("Rewire")
-pid = st.sidebar.number_input("Patient", 0, 19, 0)
-year = st.sidebar.select_slider("Disease year", options=[6, 12, 18, 24], value=12)
-ctx = get_context(int(pid), float(year))
+pretty = [voice.pretty_region(n) for n in names]
 
-tab_p, tab_t, tab_c, tab_h = st.tabs(["Patient", "Treat", "Compare", "Under the hood"])
+st.sidebar.title("🧠 Rewire")
+st.sidebar.caption("Planning brain stimulation for **simulated** Alzheimer's patients. "
+                   "A research demo: doses are in model units, not milliamps. Not medical advice.")
+if not bundles:
+    st.title("Rewire")
+    st.error("No demo data yet. Build it once (no internet needed afterwards):")
+    st.code("python scripts/precompute_demo.py", language="bash")
+    st.stop()
 
+pid = st.sidebar.selectbox("Simulated patient", list(bundles), format_func=lambda i: f"Patient {i}")
+B = bundles[pid]
+stage_years = [int(y) for y in B["stages"]]
+st.sidebar.markdown(f"**Tau starts:** {B['tau_seed_side']} side  \n**Stages with a plan:** "
+                    + ", ".join(f"year {y}" for y in stage_years))
+if any(s["source"] == "quick" for s in B["stages"].values()):
+    st.sidebar.warning("This patient's plan is from a quick dev run, not the real search.")
+
+st.title("Rewire")
+st.markdown("An 80-region simulated brain develops Alzheimer's-like damage over 30 years. "
+            "An optimizer searches for **where** and **how hard** to stimulate to move its rhythm and memory back "
+            "toward healthy. Everything here was computed ahead of time and is loaded from disk.")
+
+tab_p, tab_t, tab_c, tab_h = st.tabs(["1 · Patient", "2 · Treat", "3 · Compare", "4 · Under the hood"])
+
+# ---------- 1. Patient ----------
 with tab_p:
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Alpha peak (Hz)", f"{ctx.untreated.peak_freq:.1f}", f"{ctx.untreated.peak_freq - ctx.healthy.peak_freq:+.1f} vs healthy")
-    c2.metric("Memory recall", f"{ctx.recall_untreated:.2f}", f"{ctx.recall_untreated - ctx.recall_healthy:+.2f} vs healthy")
-    c3.metric("Memory damage d", f"{ctx.memory_d:.2f}")
-    df = pd.DataFrame({"region": names, "amyloid": ctx.snapshot.q_beta, "tau": ctx.snapshot.q_tau})
-    st.subheader("Where the damage is")
-    st.bar_chart(df.set_index("region")[["amyloid", "tau"]])
-    st.subheader("Power spectrum: healthy vs this patient")
-    spec = pd.DataFrame({"healthy": ctx.healthy.psd_mean, "patient": ctx.untreated.psd_mean},
-                        index=ctx.healthy.freqs).loc[1:30]
-    st.line_chart(np.log10(spec + 1e-12))
-    # TODO(10b): 3D brain view with nilearn plot_markers or a plotly scatter on MNI coordinates
+    yrs = [int(y["year"]) for y in B["years"]]
+    year = st.select_slider("Disease year (drag to watch the disease spread)", options=yrs,
+                            value=min(yrs, key=lambda y: abs(y - stage_years[-1])))
+    Y = B["years"][yrs.index(year)]
+    H = B["healthy"]
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Alpha rhythm (centre, Hz)", f"{Y['cog_hz']:.2f}", f"{Y['cog_hz'] - H['cog_hz']:+.2f} vs healthy",
+              delta_color="off")
+    m2.metric("Memory recall (0-1)", f"{Y['recall']:.2f}", f"{Y['recall'] - H['recall']:+.2f} vs healthy",
+              delta_color="normal")
+    m3.metric("Average activity vs healthy", f"x{np.mean(Y['hyperactivity']):.2f}",
+              help="Above 1 = hyperactive (early amyloid stage); below 1 = quieting (tau stage)")
+    m4.metric("Memory-region damage", f"{Y['memory_d']:.2f}", help="0 = intact, 1 = fully damaged")
 
+    a, b, c = st.columns(3)
+    a.altair_chart(brain_map(Y["amyloid"], f"Amyloid damage, year {year}", "reds", legend="amyloid"),
+                   width="content")
+    b.altair_chart(brain_map(Y["tau"], f"Tau damage, year {year}", "purples", legend="tau"),
+                   width="content")
+    c.altair_chart(brain_map(Y["hyperactivity"], f"Activity vs healthy, year {year}", "redblue",
+                             domain=(2.5, 0), legend="x healthy"), width="content")
+
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Brain rhythm: healthy vs this year**")
+        st.altair_chart(spectrum_chart(B["freqs"], {"healthy": H["spectrum"], f"year {year}": Y["spectrum"]},
+                                       {"healthy": HEALTHY, f"year {year}": "#7570b3"}), width="stretch")
+    with right:
+        st.markdown("**Over 30 years**")
+        traj = pd.DataFrame({"year": yrs, "alpha centre (Hz)": [y["cog_hz"] for y in B["years"]],
+                             "recall": [y["recall"] for y in B["years"]]})
+        base = alt.Chart(traj).encode(x=alt.X("year:Q", title="disease year"))
+        hz = base.mark_line(point=True, color="#7570b3").encode(
+            y=alt.Y("alpha centre (Hz):Q", scale=alt.Scale(zero=False), axis=alt.Axis(titleColor="#7570b3")))
+        rc = base.mark_line(point=True, color=OURS, strokeDash=[4, 2]).encode(
+            y=alt.Y("recall:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(titleColor=OURS)))
+        now = alt.Chart(pd.DataFrame({"year": [year]})).mark_rule(color="black").encode(x="year:Q")
+        st.altair_chart(alt.layer(hz, rc, now).resolve_scale(y="independent").properties(height=260),
+                        width="stretch")
+    st.caption("Amyloid spreads first and makes regions hyperactive; tau follows from the temporal lobe, "
+               "regions quiet down and the alpha rhythm slows. Memory loss starts once tau reaches the memory regions.")
+
+# ---------- 2. Treat ----------
 with tab_t:
-    if st.button("Run light optimization (~minutes on real model)"):
-        with st.spinner("Searching..."):
-            st.session_state["best"] = optimize.best_plan(ctx, n_trials=config.OPTUNA_TRIALS_LIGHT)
-    best = st.session_state.get("best")
-    if best:
-        st.success(best.plan.to_text(names))
-        a, b = st.columns(2)
-        a.metric("Rhythm restored", f"{best.percent_restored:.0f}%")
-        b.metric("Recall", f"{best.recall:.2f}", f"{best.recall - ctx.recall_untreated:+.2f}")
-        audience = st.radio("Briefing for", ["clinician", "patient"], horizontal=True)
-        text = voice.briefing_text(int(pid), float(year), best.plan, names, best.percent_restored,
-                                   ctx.recall_untreated, best.recall, audience)
-        st.write(text)
-        if st.button("Speak it (ElevenLabs)"):
-            try:
-                st.audio(str(voice.synthesize(text)))
-            except Exception as e:                     # demo must never crash
-                st.warning(f"Voice unavailable: {e}")
+    ty = st.radio("Disease stage to treat", stage_years, horizontal=True, format_func=lambda y: f"year {y}",
+                  index=len(stage_years) - 1)
+    S = B["stages"][str(ty)]
+    plan = plan_of(S)
+    mt = method_table(S)
+    opt = mt.loc["optimized"]
+    if st.button("Recommend a plan", type="primary"):
+        st.session_state["shown"] = True
+    if not st.session_state.get("shown"):
+        st.info("Press **Recommend a plan**. It loads the plan the optimizer found for this patient ahead of time "
+                "(scan of every region, then a Bayesian search over up to 2 targets, sign, strength and rhythm).")
+    else:
+        st.success(f"**{plan.to_text(pretty).replace(' hz', ' Hz')}**")
+        st.caption(f"Source: {SOURCE_LABELS.get(S['source'], S['source'])}. Outcomes are means over "
+                   f"{len(S['rows']) // max(len(mt), 1)} fresh noise seeds the optimizer never saw.")
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Rhythm restored", f"{opt.percent_restored:.0f}%",
+                  help=f"How far D (distance to healthy) moved from untreated (0%) to healthy (100%). "
+                       f"Within ±{NOISE_PCT:.0f}% is run-to-run noise.")
+        memory_matters = S["recall_healthy"] - S["recall_untreated"] >= config.RECALL_DEFICIT_FLOOR
+        m2.metric("Memory recall", f"{opt.recall:.2f}", f"{opt.recall - S['recall_untreated']:+.2f}"
+                  if memory_matters else "no deficit yet", delta_color="normal" if memory_matters else "off")
+        m3.metric("Alpha peak (Hz)", f"{S['peak_treated']:.2f}", f"{S['peak_treated'] - S['peak_untreated']:+.2f}",
+                  delta_color="off", help="Single run on the search seed (same run as the spectrum below). 10 Hz stimulation "
+                       "itself adds power at 10 Hz, so a peak near 10 Hz is partly the stimulus, not a cure. "
+                       "D uses the alpha centre of gravity and power, scored on fresh seeds.")
+        m4.metric("Total dose (model units)", f"{plan.total_dose():.2f}", help=f"Cap {config.A_MAX_STIM} per target")
 
+        a, b = st.columns([1, 1.3])
+        with a:
+            if plan.targets:
+                st.altair_chart(brain_map(np.zeros(len(names)), "Where to stimulate", "neutral",
+                                          targets=plan.targets), width="content")
+            else:
+                st.info("No target: at this stage every plan the optimizer tried scored worse than doing "
+                        "nothing (J above 1), so it recommends no stimulation.")
+        with b:
+            st.markdown("**Spectrum: healthy vs untreated vs treated**")
+            st.altair_chart(spectrum_chart(B["freqs"], {"healthy": B["healthy"]["spectrum"],
+                                                        "untreated": S["spectrum_untreated"],
+                                                        "treated": S["spectrum_treated"]},
+                                           {"healthy": HEALTHY, "untreated": GREY, "treated": OURS},
+                                           fmax=45 if any(t.waveform == "40hz" for t in plan.targets) else 30),
+                            width="stretch")
+            if plan.targets:
+                st.dataframe(pd.DataFrame([{"region": pretty[t.region], "action": "excite" if t.sign > 0 else "calm",
+                                            "rhythm": {"steady": "steady", "10hz": "10 Hz", "40hz": "40 Hz"}[t.waveform],
+                                            "strength (model units)": round(t.amplitude, 2),
+                                            "scalp-reachable": bool(region_table().scalp_reachable[t.region])}
+                                           for t in plan.targets]), hide_index=True, width="stretch")
+
+        st.divider()
+        st.subheader("🔊 Spoken briefing")
+        audience = st.radio("Who is listening?", voice.AUDIENCES, horizontal=True,
+                            format_func=lambda a: {"clinician": "Clinician (technical)",
+                                                   "patient": "Patient or caregiver (plain words)"}[a])
+        text = voice.briefing_from_bundle(B, ty, audience, names)
+        st.markdown(f"> {text}")
+        play_briefing(text, audience, key=f"play_{pid}_{ty}_{audience}")
+        st.caption("The script is filled in from a fixed template with the numbers above (no language model "
+                   "writes it), so every spoken number can be checked. Voice by ElevenLabs.")
+
+# ---------- 3. Compare ----------
 with tab_c:
-    res = optimize.run_baselines(ctx)
-    if st.session_state.get("best"):
-        res["optimized"] = st.session_state["best"]
-    st.dataframe(pd.DataFrame([{"plan": k, "J": v.J, "D": v.D, "recall": v.recall,
-                                "restored %": v.percent_restored} for k, v in res.items()]).set_index("plan"))
-    # TODO(10c): bar chart across the cohort from results/ (E1), with error bars
+    cy = st.radio("Stage", stage_years, horizontal=True, format_func=lambda y: f"year {y}",
+                  index=len(stage_years) - 1, key="cmp_year")
+    mtc = method_table(B["stages"][str(cy)])
+    st.subheader(f"Patient {pid}, year {cy}: personalized plan vs one-size-fits-all")
+    st.altair_chart(method_bars(mtc), width="stretch")
+    st.caption(f"Bars: mean over fresh noise seeds; lines: lowest to highest seed. Grey band: ±{NOISE_PCT:.1f}%, "
+               "within 2x run-to-run noise. Baselines: no treatment; 40 Hz to every region (gamma sensory "
+               "stimulation idea); excite both precunei (Koch 2022); excite left DLPFC (common rTMS target).")
+    show = mtc[["label", "percent_restored", "recall", "D", "J"]].rename(columns={
+        "label": "plan", "percent_restored": "% restored", "D": "D (distance to healthy)", "J": "J (lower is better)"})
+    st.dataframe(show.round(3), hide_index=True, width="stretch")
 
+    st.subheader("Across patients (E3)")
+    shown = False
+    for tag, label in (("_cohort", "held-out cohort patients"), ("", "E3 test patients")):
+        fig = config.FIG_DIR / f"e3_vs_baselines{tag}.png"
+        summ = config.RESULTS_DIR / f"e3_summary{tag}.csv"
+        if fig.exists():
+            st.image(str(fig), caption=f"Personalized vs baselines, {label}. Scored on noise seeds the optimizer "
+                                       "never saw; paired Wilcoxon on J, Bonferroni x4.")
+            shown = True
+        if summ.exists():
+            s = pd.read_csv(summ)
+            s["method"] = s["method"].map(METHOD_LABELS).fillna(s["method"])
+            st.dataframe(s, hide_index=True, width="stretch")
+            shown = True
+        if shown:
+            break
+    if not shown:
+        st.info("The E3 figure appears here once `experiments/e3_vs_baselines.py` has run.")
+
+# ---------- 4. Under the hood ----------
 with tab_h:
-    st.markdown(open(config.ROOT / "docs" / "UNDER_THE_HOOD.md", encoding="utf-8").read()
-                if (config.ROOT / "docs" / "UNDER_THE_HOOD.md").exists()
-                else "TODO(10e): write docs/UNDER_THE_HOOD.md: model, assumptions, limits, AI use.")
+    st.subheader("How it works")
+    st.graphviz_chart("""
+    digraph {
+      rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Helvetica", fontsize=11];
+      p [label="Virtual patient\\n(200, varied knobs)"]; d [label="Disease engine\\namyloid + tau spread\\n30 years"];
+      b [label="Brain model\\n80 Hopf oscillators\\nHCP connectome"]; r [label="Readouts\\nalpha rhythm, power"];
+      m [label="Memory model\\nHopfield network"]; s [label="Stimulation plan\\n≤2 targets, sign,\\nstrength, rhythm"];
+      j [label="Score J\\n(1 = untreated,\\nlower is better)"]; o [label="Optimizer\\nregion scan → Optuna"];
+      c [label="Precomputed\\nresults on disk"]; a [label="This app\\n+ ElevenLabs voice", fillcolor="#fde0c5"];
+      p -> d -> b -> r -> j; d -> m -> j; s -> b; s -> m; j -> o -> s; o -> c -> a;
+    }""")
+    doc = config.ROOT / "docs" / "UNDER_THE_HOOD.md"
+    st.markdown(doc.read_text(encoding="utf-8") if doc.exists() else "_docs/UNDER_THE_HOOD.md is missing._")
+    with st.expander("AI use log (AI_LOG.md): every Claude session, what it was asked, which files changed"):
+        st.markdown((config.ROOT / "AI_LOG.md").read_text(encoding="utf-8"))

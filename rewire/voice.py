@@ -3,8 +3,12 @@
 Contract:
     briefing_text(patient_id, year, plan, region_names, percent_restored, recall_before, recall_after,
                   audience="clinician"|"patient") -> str          template only, no LLM (accurate + disclosable)
-    synthesize(text, voice_id=None) -> Path to mp3                   cached by hash of (text, voice, model)
+    briefing_from_bundle(bundle, year, audience) -> str           same, from a results/demo/p<id>.json bundle
+    synthesize(text, voice_id=None, audience=None) -> Path to mp3    cached by hash of (text, voice, model)
+    cached_audio(text, audience) -> Path | None                   the mp3 if it was made before (no network)
+    pretty_region(name) -> str                                    "Frontal_Mid_2_L" -> "left middle frontal gyrus"
 
+Two voices: "clinician" (technical, numbers) and "patient" (plain words, for patients and caregivers).
 Key: put ELEVENLABS_API_KEY in .env (never commit it). Run scripts/check_elevenlabs.py once to test.
 SDK note: written for the `elevenlabs` Python SDK v1+ (client.text_to_speech.convert). If the call
 signature changed, check https://elevenlabs.io/docs and fix only this file.
@@ -15,12 +19,63 @@ import hashlib
 import os
 from pathlib import Path
 
+import numpy as np
 from dotenv import load_dotenv
 
 from . import config
-from .types import Plan
+from .types import Plan, Target
 
 load_dotenv(config.ROOT / ".env")
+
+AUDIENCES = ("clinician", "patient")
+DISCLAIMER = "This is a research hypothesis from a computer model, not medical advice."
+
+_PARTS = {   # AAL2 name pieces -> words a listener understands
+    "Precentral": "precentral gyrus", "Postcentral": "postcentral gyrus",
+    "Frontal_Sup_2": "superior frontal gyrus", "Frontal_Mid_2": "middle frontal gyrus",
+    "Frontal_Inf_Oper": "inferior frontal gyrus, opercular part",
+    "Frontal_Inf_Tri": "inferior frontal gyrus, triangular part",
+    "Frontal_Inf_Orb_2": "inferior frontal gyrus, orbital part", "Rolandic_Oper": "rolandic operculum",
+    "Supp_Motor_Area": "supplementary motor area", "Olfactory": "olfactory cortex",
+    "Frontal_Sup_Medial": "medial superior frontal gyrus", "Frontal_Med_Orb": "medial orbitofrontal gyrus",
+    "Rectus": "gyrus rectus", "OFCmed": "medial orbitofrontal cortex", "OFCant": "anterior orbitofrontal cortex",
+    "OFCpost": "posterior orbitofrontal cortex", "OFClat": "lateral orbitofrontal cortex",
+    "Insula": "insula", "Cingulate_Ant": "anterior cingulate", "Cingulate_Mid": "middle cingulate",
+    "Cingulate_Post": "posterior cingulate", "Calcarine": "calcarine cortex", "Cuneus": "cuneus",
+    "Lingual": "lingual gyrus", "Occipital_Sup": "superior occipital gyrus",
+    "Occipital_Mid": "middle occipital gyrus", "Occipital_Inf": "inferior occipital gyrus",
+    "Fusiform": "fusiform gyrus", "Parietal_Sup": "superior parietal lobule",
+    "Parietal_Inf": "inferior parietal lobule", "SupraMarginal": "supramarginal gyrus",
+    "Angular": "angular gyrus", "Precuneus": "precuneus", "Paracentral_Lobule": "paracentral lobule",
+    "Heschl": "Heschl's gyrus", "Temporal_Sup": "superior temporal gyrus",
+    "Temporal_Pole_Sup": "superior temporal pole", "Temporal_Mid": "middle temporal gyrus",
+    "Temporal_Pole_Mid": "middle temporal pole", "Temporal_Inf": "inferior temporal gyrus",
+}
+_METHOD_WORDS = {"global_40hz": "whole-brain 40 hertz stimulation", "precuneus": "precuneus stimulation",
+                 "dlpfc": "left prefrontal (DLPFC) stimulation", "no_treatment": "no treatment"}
+
+
+def pretty_region(name: str) -> str:
+    base, side = (name[:-2], name[-1]) if name[-2:] in ("_L", "_R") else (name, "")
+    words = _PARTS.get(base, base.replace("_", " ").lower())
+    return f"{ {'L': 'left', 'R': 'right'}.get(side, '') } {words}".strip()
+
+
+def _strength(a: float) -> str:
+    return "gently" if a < 0.34 * config.A_MAX_STIM else "moderately" if a < 0.67 * config.A_MAX_STIM else "strongly"
+
+
+def _spoken_target(t: Target, names: list[str]) -> str:
+    verb = "exciting" if t.sign > 0 else "calming"
+    wave = {"steady": "with steady stimulation", "10hz": "with a 10 hertz rhythm",
+            "40hz": "with a 40 hertz rhythm"}[t.waveform]
+    return f"{_strength(t.amplitude)} {verb} the {pretty_region(names[t.region])} {wave}"
+
+
+def spoken_plan(plan: Plan, names: list[str]) -> str:
+    if plan.global_amplitude > 0:
+        return "whole-brain 40 hertz stimulation"
+    return " and ".join(_spoken_target(t, names) for t in plan.targets)
 
 
 def briefing_text(patient_id: int, year: float, plan: Plan, region_names: list[str] | None,
@@ -38,10 +93,84 @@ def briefing_text(patient_id: int, year: float, plan: Plan, region_names: list[s
             f"Model-generated hypothesis; doses are in model units, not milliamps.")
 
 
-def synthesize(text: str, voice_id: str | None = None, model_id: str = config.ELEVEN_MODEL_ID) -> Path:
-    voice_id = voice_id or os.getenv("ELEVENLABS_VOICE_ID") or config.ELEVEN_DEFAULT_VOICE_ID
+def _method_means(rows: list[dict]) -> dict[str, dict]:
+    out = {}
+    for m in dict.fromkeys(r["method"] for r in rows):
+        rs = [r for r in rows if r["method"] == m]
+        out[m] = {k: float(np.mean([r[k] for r in rs])) for k in ("J", "D", "recall", "percent_restored")}
+    return out
+
+
+def briefing_from_bundle(bundle: dict, year: int, audience: str = "clinician",
+                         region_names: list[str] | None = None) -> str:
+    """Spoken briefing for one demo bundle stage. Numbers are means over judge seeds the optimizer never saw."""
+    from . import regions
+    names = region_names or regions.names()
+    st = bundle["stages"][str(year)]
+    from .types import Plan as _Plan  # local: keep the module import light
+    plan = _Plan([Target(**t) for t in st["plan"]["targets"]], global_amplitude=st["plan"]["global_amplitude"])
+    means = _method_means(st["rows"])
+    opt = means["optimized"]
+    snap = min(bundle["years"], key=lambda y: abs(y["year"] - year))
+    top_amy = [pretty_region(names[i]) for i in np.argsort(snap["amyloid"])[::-1][:2]]
+    top_tau = [pretty_region(names[i]) for i in np.argsort(snap["tau"])[::-1][:2]] if max(snap["tau"]) > 0.05 else []
+    fixed = {m: v for m, v in means.items() if m not in ("optimized", "no_treatment")}
+    best_fixed = max(fixed, key=lambda m: fixed[m]["percent_restored"]) if fixed else None
+    pid = bundle["patient_id"]
+    rec0, rec1 = st["recall_untreated"], opt["recall"]
+    memory_matters = st["recall_healthy"] - rec0 >= config.RECALL_DEFICIT_FLOOR
+
+    if not plan.targets and plan.global_amplitude == 0:
+        core = "the model found no stimulation plan that beat doing nothing for this patient at this stage."
+        if audience == "patient":
+            return (f"For this simulated patient, {year} years into the disease, the computer model found no "
+                    f"stimulation plan that did better than doing nothing. {DISCLAIMER}")
+        return f"Simulated patient {pid}, disease year {year}. Amyloid is highest in the {' and '.join(top_amy)}. " \
+               f"After the search, {core} {DISCLAIMER}"
+
+    if audience == "patient":
+        mem = (f" In the model, the memory score went from {rec0 * 100:.0f} to {rec1 * 100:.0f} out of 100."
+               if memory_matters else " Memory in the model was still close to normal at this stage.")
+        return (f"This is a simulated patient, {year} years into the disease. Protein build-up is heaviest in the "
+                f"{top_amy[0]}. The computer model suggests {spoken_plan(plan, names)}. "
+                f"In the simulation, that moved the brain's rhythm about {max(opt['percent_restored'], 0):.0f} "
+                f"percent of the way back to a healthy pattern.{mem} {DISCLAIMER}")
+
+    tau = f" Tau is concentrated in the {' and '.join(top_tau)}." if top_tau else " Tau has not yet spread."
+    mem = (f" Recall rises from {rec0:.2f} to {rec1:.2f}; healthy is {st['recall_healthy']:.2f}."
+           if memory_matters else " Memory damage is negligible at this stage, so the plan targets rhythm only.")
+    cmp_ = (f" The best fixed protocol, {_METHOD_WORDS.get(best_fixed, best_fixed)}, restores "
+            f"{fixed[best_fixed]['percent_restored']:.0f} percent." if best_fixed else "")
+    return (f"Simulated patient {pid}, disease year {year}. Amyloid is concentrated in the "
+            f"{' and '.join(top_amy)}.{tau} The model recommends {spoken_plan(plan, names)}. "
+            f"On fresh noise seeds the optimizer never saw, this restores {opt['percent_restored']:.0f} percent "
+            f"of the healthy rhythm pattern.{mem}{cmp_} Doses are in model units, not milliamps. {DISCLAIMER}")
+
+
+def voice_for(audience: str | None) -> str:
+    if audience == "patient":
+        return os.getenv("ELEVENLABS_PATIENT_VOICE_ID") or config.ELEVEN_PATIENT_VOICE_ID
+    return os.getenv("ELEVENLABS_VOICE_ID") or config.ELEVEN_DEFAULT_VOICE_ID
+
+
+def _audio_path(text: str, voice_id: str, model_id: str) -> Path:
     key = hashlib.sha1(f"{voice_id}|{model_id}|{text}".encode()).hexdigest()[:16]
-    out = config.AUDIO_DIR / f"{key}.mp3"
+    return config.AUDIO_DIR / f"{key}.mp3"
+
+
+def cached_audio(text: str, audience: str | None = None, model_id: str = config.ELEVEN_MODEL_ID) -> Path | None:
+    p = _audio_path(text, voice_for(audience), model_id)
+    return p if p.exists() else None
+
+
+def has_key() -> bool:
+    return bool(os.getenv("ELEVENLABS_API_KEY"))
+
+
+def synthesize(text: str, voice_id: str | None = None, model_id: str = config.ELEVEN_MODEL_ID,
+               audience: str | None = None) -> Path:
+    voice_id = voice_id or voice_for(audience)
+    out = _audio_path(text, voice_id, model_id)
     if out.exists():
         return out                                    # cached: costs no credits
     api_key = os.getenv("ELEVENLABS_API_KEY")
@@ -52,10 +181,12 @@ def synthesize(text: str, voice_id: str | None = None, model_id: str = config.EL
     audio = client.text_to_speech.convert(voice_id=voice_id, model_id=model_id, text=text,
                                           output_format="mp3_44100_128")
     out.parent.mkdir(parents=True, exist_ok=True)
-    with open(out, "wb") as f:
+    tmp = out.with_suffix(".part")                    # never leave a half-written mp3 in the cache
+    with open(tmp, "wb") as f:
         if isinstance(audio, (bytes, bytearray)):
             f.write(audio)
         else:
             for chunk in audio:
                 f.write(chunk)
+    tmp.replace(out)
     return out

@@ -1,0 +1,159 @@
+"""Unit 10a: bundle everything the demo shows into results/demo/p<id>.json, so app.py only reads files.
+
+    python scripts/precompute_demo.py                  # every patient that has E3 or cohort results
+    python scripts/precompute_demo.py --ids 32 56      # just these patients
+    python scripts/precompute_demo.py --voice          # also make the ElevenLabs clips (needs .env)
+    python scripts/precompute_demo.py --ids 32 --quick # DEV ONLY: no saved plan yet -> light search here
+
+Plan sources, best first: results/patients/p<id:04d>_y<year>.json (overnight cohort, 60 trials),
+results/e3/p<id>_y<year>.json (E3, 150 trials), --quick (scan at 0.25 + QUICK_TRIALS; marked in the app).
+Per patient this runs ~16 simulations (one per disease year, plus treated runs at each stage): ~30 s.
+The bundles are small (~70 KB) and committed, so the demo works on a clone without the gitignored cohort.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from rewire import brain, cohort, config, disease, memory, readouts, regions  # noqa: E402
+from rewire.types import Plan, Target  # noqa: E402
+
+OUT = config.RESULTS_DIR / "demo"
+E3_DIR = config.RESULTS_DIR / "e3"
+SPEC_MAX_HZ = 45.0            # keep the spectrum up to here (covers alpha and 40 Hz stimulation)
+QUICK_TRIALS = 12             # --quick only
+
+
+def plan_from_dict(d: dict) -> Plan:
+    return Plan([Target(**t) for t in d.get("targets", [])], label=d.get("label", "optimized"),
+                global_amplitude=d.get("global_amplitude", 0.0))
+
+
+def find_plan(pid: int, year: int) -> tuple[str, Plan, list[dict]] | None:
+    """(source, plan, judge-seed rows) from the best saved result, or None."""
+    p = config.PATIENT_DIR / f"p{pid:04d}_y{year}.json"
+    if p.exists():
+        r = json.loads(p.read_text())
+        if "best" in r and "rows" in r:
+            return "cohort", plan_from_dict(r["best"]), r["rows"]
+    p = E3_DIR / f"p{pid}_y{year}.json"
+    if p.exists():
+        r = json.loads(p.read_text())
+        return "e3", Plan([Target(**t) for t in r["plan_targets"]], label="optimized"), r["rows"]
+    return None
+
+
+def quick_plan(ctx) -> tuple[str, Plan, list[dict]]:
+    from rewire import optimize
+    from rewire.pipeline import evaluate
+    config.SCAN_AMPLITUDE_FRACTIONS = config.COHORT_SCAN_FRACTIONS
+    best = optimize.best_plan(ctx, n_trials=QUICK_TRIALS)
+    judge = [ctx.patient.seed + config.EVAL_SEED_OFFSET + k for k in range(config.RECHECK_SEEDS)]
+    rows = [{"method": name, "seed": sd, **{f: getattr(r, f) for f in ("J", "D", "recall", "percent_restored")}}
+            for name, plan in {"optimized": best.plan, **optimize.baseline_plans()}.items()
+            for sd in judge for r in [evaluate(ctx, plan, noise_seed=sd)]]
+    return "quick", best.plan, rows
+
+
+def spectrum(r) -> list[float]:
+    keep = r.freqs <= SPEC_MAX_HZ
+    return np.round(np.log10(r.psd_mean[keep] + 1e-12), 4).tolist()
+
+
+def build(job) -> str:
+    pid, quick = job
+    from rewire import policy
+    from rewire.pipeline import build_context, evaluate, healthy_reference
+    t0 = time.time()
+    p = cohort.make_cohort()[pid]
+    C, Dm = brain.load_connectome(conn_noise_sigma=p.conn_noise_sigma, seed=p.seed)
+    hp = brain.healthy_node_params(seed=p.seed)
+    healthy, amp = healthy_reference(C, Dm, hp, p.seed, key=(p.seed, p.conn_noise_sigma))
+    mem = memory.HopfieldMemory(seed=p.seed)
+    years = []
+    for snap in disease.progress(p, C):               # one untreated brain per disease year, 0..30
+        _, x = brain.simulate(snap.W, Dm, disease.snapshot_to_node_params(snap, hp), noise_seed=p.seed)
+        r = readouts.compute_readouts(x, healthy_amplitude=amp)
+        d = memory.memory_damage(snap)
+        years.append({"year": snap.year, "amyloid": np.round(snap.q_beta, 4).tolist(),
+                      "tau": np.round(snap.q_tau, 4).tolist(), "peak_hz": r.peak_freq, "cog_hz": r.cog_freq,
+                      "hyperactivity": np.round(r.hyperactivity, 4).tolist(),
+                      "memory_d": d, "recall": mem.recall_score(d, 1.0, p.seed), "spectrum": spectrum(r)})
+    stages = {}
+    for year in config.COHORT_STAGES:
+        ctx = build_context(p, year)
+        found = find_plan(pid, year) or (quick_plan(ctx) if quick else None)
+        if found is None:
+            continue
+        source, plan, rows = found
+        treated = evaluate(ctx, plan)                  # search seed: for the spectrum picture only
+        stages[str(year)] = {
+            "source": source, "plan": plan.to_dict(), "rows": rows,
+            "memory_d": ctx.memory_d, "recall_untreated": ctx.recall_untreated,
+            "recall_healthy": ctx.recall_healthy, "peak_untreated": ctx.untreated.peak_freq,
+            "peak_treated": treated.readouts.peak_freq,
+            "spectrum_untreated": spectrum(ctx.untreated), "spectrum_treated": spectrum(treated.readouts),
+            "features": np.round(policy.patient_features(ctx), 5).tolist(),
+        }
+    if not stages:
+        return f"p{pid}: no saved plan (run E3 / the cohort first, or --quick for dev)"
+    rec = {"patient_id": pid, "seed": p.seed, "tau_seed_side": p.tau_seed_side,
+           "freqs": np.round(healthy.freqs[healthy.freqs <= SPEC_MAX_HZ], 3).tolist(),
+           "healthy": {"peak_hz": healthy.peak_freq, "cog_hz": healthy.cog_freq, "spectrum": spectrum(healthy),
+                       "recall": mem.recall_score(0.0, 1.0, p.seed)},
+           "years": years, "stages": stages, "seconds": round(time.time() - t0, 1)}
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"p{pid}.json").write_text(json.dumps(rec, separators=(",", ":"), default=float))
+    return f"p{pid}: stages {list(stages)} from {sorted({s['source'] for s in stages.values()})} ({rec['seconds']} s)"
+
+
+def saved_ids() -> list[int]:
+    ids = {int(f.stem.split("_")[0][1:]) for f in E3_DIR.glob("p*_y*.json")}
+    test = set(cohort.split_ids(cohort.make_cohort())["test"])    # cohort: show held-out patients only
+    ids |= {int(f.stem.split("_")[0][1:]) for f in config.PATIENT_DIR.glob("p*_y*.json")} & test
+    return sorted(ids)
+
+
+def make_voice():
+    """Pre-generate the briefings (both audiences) so the demo never waits on the network."""
+    from rewire import voice
+    for f in sorted(OUT.glob("p*.json")):
+        rec = json.loads(f.read_text())
+        for year, st in rec["stages"].items():
+            for audience in voice.AUDIENCES:
+                text = voice.briefing_from_bundle(rec, int(year), audience)
+                try:
+                    print(f"{f.stem} y{year} {audience}: {voice.synthesize(text, audience=audience).name}")
+                except Exception as e:                       # keep going; the app shows the text anyway
+                    print(f"{f.stem} y{year} {audience}: voice failed ({e})")
+                    return
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ids", type=int, nargs="+")
+    ap.add_argument("--quick", action="store_true", help="dev only: light search when no saved plan exists")
+    ap.add_argument("--voice", action="store_true", help="also generate ElevenLabs clips for every bundle")
+    ap.add_argument("--voice-only", action="store_true")
+    ap.add_argument("--workers", type=int, default=4)
+    a = ap.parse_args()
+    if not a.voice_only:
+        ids = a.ids or saved_ids()
+        if not ids:
+            sys.exit("No E3 or cohort results found. Pass --ids (and --quick for a dev-only plan).")
+        with Pool(min(a.workers, len(ids))) as pool:
+            for msg in pool.imap_unordered(build, [(i, a.quick) for i in ids]):
+                print(msg, flush=True)
+    if a.voice or a.voice_only:
+        make_voice()
+
+
+if __name__ == "__main__":
+    main()

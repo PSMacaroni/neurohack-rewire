@@ -127,3 +127,4 @@ SANITY_MIN_D_UNTREATED = 0.5   # 7c: drop a patient-stage whose untreated D is b
 # ---------- Unit 10: voice ----------
 ELEVEN_MODEL_ID = "eleven_multilingual_v2"
 ELEVEN_DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"  # change to any voice in your library
+ELEVEN_PATIENT_VOICE_ID = "EXAVITQu4vr4xnAxKTSf"  # plain-language "patient" briefing voice (premade "Sarah"; our pick)

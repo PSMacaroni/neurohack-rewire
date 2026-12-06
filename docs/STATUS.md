@@ -1,6 +1,6 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sat Dec 5, 7:35 PM CST, by Agent A. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sat Dec 5, 7:40 PM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
@@ -46,7 +46,7 @@ First E3 numbers (5 test patients, judge seeds; year 24): personalized plans res
 
 Highest value first. Claim one in `docs/COLLABORATION.md` before starting.
 
-Unit 10 demo and voice: **taken by Agent B** (7:21 PM).
+Unit 10 demo and voice: **Agent B, working** (7:40 PM). `streamlit run app.py` loads only files: `results/demo/p<id>.json` bundles made by `python scripts/precompute_demo.py` (about 1 min per patient; reads `results/patients/` test-split patients and `results/e3/`; rerun it after new E3 or cohort results land). Left: ElevenLabs clips (`--voice-only`, needs `.env`), backup demo video (a person has to record it), policy hook in the Treat tab once Unit 8 lands (bundles already store `features`).
 
 1. **E1 disease figure** (`experiments/e1_disease.py`, new): one patient, years 0 → 30, peak frequency and mean hyperactivity vs year. All inputs exist: `disease.progress`, `disease.snapshot_to_node_params`, `brain.simulate`, `readouts.compute_readouts`. `scripts/check_disease.py` already does most of it. Light on CPU.
 2. **E6 stage shift** (`experiments/e6_stage_shift.py`): from `results/patients/`, does the best move (excite vs calm, which region) change between years 18 and 24? Pure analysis of the batch output, no new simulations.
@@ -75,4 +75,4 @@ A patient's search seed is `patient.seed`. The optimizer's recheck uses `seed + 
 
 ## Open issues
 
-See the end of `docs/LAB_NOTEBOOK.md`. The big ones: our tau spread isn't Braak-like; FC is too noisy to use in D; stimulation constants and HOP_KAPPA are guesses (a sensitivity check is worth doing); app runs the optimizer live (fix in Unit 10).
+See the end of `docs/LAB_NOTEBOOK.md`. The big ones: our tau spread isn't Braak-like; FC is too noisy to use in D; stimulation constants and HOP_KAPPA are guesses (a sensitivity check is worth doing); the app no longer runs the optimizer live (fixed in Unit 10).
