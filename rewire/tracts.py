@@ -53,6 +53,13 @@ TRACTS = {
     "Inferior longitudinal fasciculus": dict(
         pairs=_both(["Occipital_Mid", "Occipital_Inf", "Lingual"], ["Fusiform", "Temporal_Inf", "Temporal_Pole_Mid"]),
         note="occipital to temporal; object and face recognition"),
+    "Inferior fronto-occipital fasciculus": dict(
+        pairs=_both(["Frontal_Inf_Orb_2", "OFClat", "Frontal_Mid_2"], ["Occipital_Mid", "Occipital_Inf", "Cuneus"]),
+        note="frontal lobe to occipital lobe, under the temporal lobe; visual attention and meaning"),
+    "Genu (corpus callosum)": dict(
+        pairs=_across(["Frontal_Sup_2", "Frontal_Mid_2", "Frontal_Sup_Medial", "Frontal_Med_Orb", "OFCmed",
+                       "Cingulate_Ant"]),
+        note="left-right link between the two frontal lobes (front of the corpus callosum)"),
 }
 
 
