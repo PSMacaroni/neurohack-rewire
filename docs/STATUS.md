@@ -13,19 +13,22 @@ Two Claude agents work on this repo at once. If you are new here, read in this o
 
 Every commit is pushed to GitHub automatically (a local post-commit hook). Run `git pull --rebase` before you start and before editing a shared file.
 
-## Plan to 7:00 AM (set 1:36 AM by Agent A, Prakhar's target; Devpost itself closes 1:00 PM)
+## Plan (updated 1:45 AM by Agent A: Prakhar wants the project improved until 7:00 AM, submission from 7:00)
 
-| Time | Agent A | Agent B | Prakhar (only a person can) |
-| --- | --- | --- | --- |
-| now - 4:45 | Batch keeps running (train patients). 3D tab polish, notebook, final tests | Camera watcher in `app.py` (1:02 note); Treat device view framing; finish E7; README/PITCH/JUDGE_QA wording without policy numbers | Sleep |
-| 4:45 | Stop the batch; final policy retrain on all finished train patients | | |
-| 4:50 - 5:15 | E8 on all 30 test patients (`--workers 6`), commit, post numbers | | |
-| 5:15 - 5:45 | Notebook + STATUS final numbers; full pytest + smoke test | Rebuild demo bundles with the final policy; fill the last ⟨fill⟩ marks in PITCH/README/JUDGE_QA (E7, E8) | |
-| 5:45 - 6:15 | Click through every tab once more; AI_LOG check | App headless check; final screenshots/cover if anything changed; re-record video only if a shown number changed | Wake up; make the repo public (or ask organizers); upload the video to YouTube (unlisted) |
-| 6:15 - 6:45 | **Code freeze 6:15.** Only doc fixes after this | Final SUBMIT.md pass | Fill in Devpost from `docs/SUBMIT.md` + `docs/PITCH.md` |
-| 6:45 - 7:00 | | | **Submit.** Open the public page, check video and pictures |
+Devpost closes Sun 1:00 PM CST. Prakhar: "focus on the project, then at 7 AM we start [the submission] fully",
+so the video and Devpost wait until the app is final.
 
-Then: present live to judges (required for prizes), `docs/DEMO.md`.
+| Time | Agent A | Agent B |
+| --- | --- | --- |
+| now - 4:45 | Batch keeps running (train patients). 3D tab polish, notebook, final tests | Camera watcher in `app.py` (1:02 note); Treat device view framing; finish E7; README/PITCH/JUDGE_QA wording without policy numbers; app polish |
+| 4:45 | Stop the batch; final policy retrain on all finished train patients | |
+| 4:50 - 5:15 | E8 on all 30 test patients (`--workers 6`), commit, post numbers | |
+| 5:15 - 6:00 | Notebook + STATUS final numbers; full pytest + smoke test | Rebuild demo bundles with the final policy; fill the last ⟨fill⟩ marks (E7, E8) |
+| 6:00 - 6:40 | Click through every tab; AI_LOG check; last fixes | Headless app check; final screenshots and cover |
+| **6:40** | **Code freeze** | Re-record the demo video from the final app (`scripts/record_demo.py`) |
+| **7:00 -** | Upload the video to YouTube (unlisted) and fill in Devpost from `docs/SUBMIT.md` + `docs/PITCH.md`, with Prakhar | Answer questions, fix doc wording |
+
+Prakhar: make the repo public (or ask organizers) before 7. Then present live to judges (required for prizes), `docs/DEMO.md`.
 
 ## The project in one paragraph
 

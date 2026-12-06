@@ -1,7 +1,7 @@
-# Submitting on Devpost (target: submitted by 7:00 AM Sunday)
+# Submitting on Devpost (starts 7:00 AM Sunday, after the code freeze at 6:40)
 
-Checked on Devpost at 1:36 AM: **submissions close Sun Dec 6, 1:00 PM CST**; winners at 6:00 PM. Our own target is
-**7:00 AM** (Prakhar's call), which leaves a big safety margin. Devpost also says: **"you must present this to judges
+Checked on Devpost at 1:36 AM: **submissions close Sun Dec 6, 1:00 PM CST**; winners at 6:00 PM. We start at **7:00 AM**
+(Prakhar's call), after the app is final and the video re-recorded, which still leaves a big margin. Devpost also says: **"you must present this to judges
 to qualify for prizes"**, so someone has to be there to demo it live. Judging: Functionality, Usability, Potential
 Impact, AI Transparency. The repo history was scanned at 1:36 AM: no `.env` file and no API key was ever committed,
 so making it public is safe from that side.
