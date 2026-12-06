@@ -578,8 +578,9 @@ with tab_t:
                 try:
                     from rewire import policy as _pol
                     _t = time.strftime("%-I:%M %p", time.localtime(_pol.SURROGATE_PATH.stat().st_mtime))
-                    st.caption(f"Model file `results/policy_surrogate.pt`, trained {_t} on the cohort's training patients "
-                               "finished by then; it is retrained as more patients finish, so treat its numbers as interim.")
+                    st.caption("Model file `results/policy_surrogate.pt`, trained on all 140 training patients. On 30 new "
+                               "patients (E8): at year 24 nearly as good as the full search (median J 0.850 vs 0.839) in "
+                               "milliseconds; at year 18 it doesn't help, so use the full search there.")
                 except Exception:
                     pass
                 key = f"pol_{pid}_{ty}"

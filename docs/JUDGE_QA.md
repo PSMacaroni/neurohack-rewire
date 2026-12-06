@@ -1,7 +1,6 @@
 # Questions judges are likely to ask, and honest answers
 
-For whoever presents. Short answers first; the file and the number to point at follow. Numbers marked
-*(interim)* are from runs still finishing (the learned policy); check `docs/STATUS.md` for the latest.
+For whoever presents. Short answers first; the file and the number to point at follow. All numbers are final.
 
 ## About the science
 
@@ -58,6 +57,13 @@ by area at year 24).
 That's E9. We translate each plan into the nearest scalp-electrode montage (≤ 2 mA) and simulate that instead. It
 keeps 77% of the benefit at year 18 and 98% at year 24; every year-24 plan is reachable from the scalp. The field
 model is simple (point sources, no skull), so this says "plausible", not "this is the montage to use".
+
+**Does the learned policy work?**
+Late in the disease, yes: for 30 new patients at year 24 it gives a plan in 9 ms that is nearly as good as the
+6.4-minute search (median J 0.850 vs 0.839), better than copying the nearest known patient's plan in 18 of 30,
+and about level with one average-brain plan for everyone. Early (year 18) it doesn't help: only the per-patient
+search beats no treatment reliably (26 of 30 vs 5 of 30). So we don't claim it beats the baselines overall.
+→ `results/e8_summary.csv`, notebook section 21
 
 **Why does the model sometimes say "no stimulation"?**
 Because "do nothing" always competes. A plan has to beat no treatment after paying for its dose; with our

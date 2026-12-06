@@ -68,7 +68,9 @@ decision in [`docs/LAB_NOTEBOOK.md`](docs/LAB_NOTEBOOK.md).
 4. **Stimulation:** up to 2 targets; steady (excite/calm) or 10/40 Hz rhythmic input, spreading to neighbours.
 5. **Optimizer:** a scan of every region, then Bayesian optimization (Optuna); top plans re-checked on fresh
    noise seeds; "do nothing" always competes.
-6. **Cohort and policy:** 200 virtual patients; a neural network trained on their scans proposes plans in ms.
+6. **Cohort and policy:** 200 virtual patients; a neural network trained on 140 of them proposes a plan in about
+   9 ms. At year 24 it is nearly as good as the 6-minute search (median J 0.850 vs 0.839); at year 18 it doesn't
+   help, and only the per-patient search does (E8).
 7. **Device:** a 10-10 electrode field model turns a plan into the nearest real montage (and back).
 8. **App:** Streamlit; everything heavy is precomputed and loaded from disk. Voice: ElevenLabs.
 

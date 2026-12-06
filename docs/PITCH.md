@@ -1,8 +1,7 @@
 # Pitch material: Devpost text, 3-minute pitch, 60-second demo video, limits slide
 
 Owner: Agent B. Rule from the brief: **never write a number the code didn't produce.** Every number below
-names its source file. E3, E4, E5, E6, E7 and E9 are final (30 held-out patients; E7 on 10). The two slots
-marked **⟨fill⟩** wait for the learned policy's final E8 numbers (Agent A, about 5:15 AM).
+names its source file. All results are final (30 held-out patients; E7 on 10).
 
 ---
 
@@ -76,7 +75,8 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
   the best 15, and re-checks the top plans on fresh noise seeds. "Do nothing" always competes, so a plan has
   to beat no treatment to be recommended.
 - **Cohort and policy:** 200 virtual patients (Latin hypercube over spread speed, damage rates, seed regions
-  and wiring noise), split by patient into train/validation/test. ⟨fill: policy model and its E8 result⟩
+  and wiring noise), split by patient into train/validation/test (140 / 30 / 30). A small neural network trained on the 140 train
+  patients' region scans predicts a plan's score and proposes a plan in milliseconds (E8 below).
 - **App:** Streamlit and Altair; every result is precomputed and loaded from disk. Voice: ElevenLabs
   text-to-speech, cached per briefing.
 - **Two AI coding agents in parallel** (Claude Code), each owning separate files, coordinated through a status
@@ -124,7 +124,11 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
   2-8 of 10. Ablations: region scan alone (no Bayesian search) wins only 5 of 10 at year 18 (1.7% vs 6.7%
   restored); without the memory term, late-stage plans chase the rhythm and none keep the memory target.
   (`results/e7_summary.csv`)
-- ⟨fill: learned policy speed and accuracy vs the optimizer (E8)⟩
+- **Learned policy (E8):** late in the disease, the policy gives a plan in **9 ms** that is nearly as good as the
+  **6.4-minute** per-patient search (median J 0.850 vs 0.839 at year 24, 30 test patients); it beats no treatment
+  in 30/30 and copying the nearest train patient's plan in 18/30, and is about level with the single
+  average-brain plan (0.844). Early in the disease it doesn't help: at year 18 only the per-patient search beats
+  no treatment reliably (26/30 vs 5/30 for the policy). (`results/e8_summary.csv`, notebook section 21)
 
 ### What we learned
 
