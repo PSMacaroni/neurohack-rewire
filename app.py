@@ -630,6 +630,7 @@ with tab_c:
                    "stimulation idea); excite both precunei (Koch 2022); excite left DLPFC (common rTMS target).")
         show = mtc[["label", "percent_restored", "recall", "D", "J"]].rename(columns={
             "label": "plan", "percent_restored": "% restored", "D": "D (distance to healthy)", "J": "J (lower is better)"})
+        show["% restored"] = show["% restored"].round(1) + 0.0          # + 0.0 turns -0.0 into 0.0
         st.dataframe(show, hide_index=True, width="stretch", column_config={
             "% restored": st.column_config.NumberColumn(format="%.1f"),
             "recall": st.column_config.NumberColumn(format="%.2f"),

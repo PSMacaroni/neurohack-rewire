@@ -130,3 +130,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 - 2026-12-06 05:00 · Agent A · Cohort complete (400 stages); final policy retrain on 140 train patients; E8 on all 30 test patients; notebook section 21 · results/patients, results/policy_surrogate.pt, results/e8/, results/e8_summary.csv, results/figures/e8_policy.png, docs/LAB_NOTEBOOK.md
 - 2026-12-06 05:03 · Agent B · E8 final numbers (from Agent A) into PITCH, README, JUDGE_QA and the app's policy caption; no interim labels left; final bundle rebuild started · docs/PITCH.md, README.md, docs/JUDGE_QA.md, app.py
 - 2026-12-06 05:10 · Agent B · Final demo bundles: 30 held-out patients with the final policy (scored on judge seeds), 9 tracts, memory pictures; headless app check on 5 patients x 2 years clean · results/demo/*.json
+- 2026-12-06 05:12 · Agent B · Screenshots retaken with the final bundles (policy row final); compare table shows 0.0 not -0.0 · app.py, docs/img/*.jpg
