@@ -57,8 +57,9 @@ def main():
         ax.set_yticks(list(y), order, fontsize=8)
         ax.axvline(0, c="k", lw=0.6)
         ax.axvspan(-2 * config.NOISE_FLOOR_D, 2 * config.NOISE_FLOOR_D, color="#eeeeee", zorder=0)
-        top = best.min(axis=1).idxmin()
-        ax.set_title(f"Year {year}: best single target is {top}\n(patient {pid}; left = better)", fontsize=10)
+        top, gain = best.min(axis=1).idxmin(), best.min(axis=1).min() - 1
+        head = f"best single target is {top}" if gain < 0 else "no single target beats no treatment"
+        ax.set_title(f"Year {year}: {head}\n(patient {pid}; left = better)", fontsize=10)
         ax.set_xlabel("change in score J vs no treatment (best of 3 strengths)")
         ax.legend(loc="lower left", fontsize=8)
     fig.suptitle("Where one target helps: top 15 regions; grey band = within 2x noise", fontsize=10)
