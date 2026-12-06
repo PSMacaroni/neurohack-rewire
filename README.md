@@ -4,10 +4,12 @@
 develops amyloid and tau damage over 30 years. An optimizer searches for **where** and **how hard** to
 stimulate (which regions, excite or calm, how strong, which rhythm) to move that patient's brain rhythm and
 memory back toward healthy. A learned policy gives a plan for a new patient in milliseconds, each plan is
-translated into a real scalp-electrode montage, and an ElevenLabs voice explains it in plain words.
+translated into a real scalp-electrode montage, and a briefing explains it in plain words (written to be
+read aloud by ElevenLabs once a key is added).
 
-Built at **NeuroHack Fall 2026** (NeuroTechX@UIUC), **Implementation & Design** track; also entering
-**Best Use of ElevenLabs**.
+Built at **NeuroHack Fall 2026** (NeuroTechX@UIUC), **Implementation & Design** track.
+
+**Demo video:** https://youtu.be/ZeHyfPmV78s · **Devpost:** https://devpost.com/software/1582463
 
 > This is a computer model and a research demo. Stimulation strengths are model units; milliamp values only
 > map a device onto the model and are illustrative. Nothing here is medical advice.
@@ -25,7 +27,7 @@ not this patient's tractography.*
 | | |
 | --- | --- |
 | ![Patient tab](docs/img/2_patient.jpg) | **Patient.** Slide through 30 years: amyloid spreads first, then tau; regions turn hyperactive, then fail; the alpha rhythm slows from 10.5 to 8.6 Hz. See how the major pathways Alzheimer's damages (cingulum, uncinate, default-mode links, ...) lose strength, and look inside the memory network: one stored memory, neuron by neuron, recalled right or wrong. |
-| ![Treat tab](docs/img/3_treat.jpg) | **Treat.** Press *Recommend*: the plan in plain words, the targets on the brain, the spectrum before and after, the same memory before and after treatment, why those targets (the region scan), the nearest real electrode montage shown on a 3D head with the field it makes, and a spoken briefing for a clinician or a patient. |
+| ![Treat tab](docs/img/3_treat.jpg) | **Treat.** Press *Recommend*: the plan in plain words, the targets on the brain, the spectrum before and after, the same memory before and after treatment, why those targets (the region scan), the nearest real electrode montage shown on a 3D head with the field it makes, and a briefing for a clinician or a patient (English or Spanish). |
 | ![Memory before and after](docs/img/6_memory_before_after.jpg) | **Inside the memory network.** One stored memory as 200 model neurons, blue = recalled right, orange = wrong. Patient 46 at year 24: 70 wrong untreated, 17 with the plan. |
 | ![Device on a 3D head](docs/img/7_device_on_head.jpg) | **On a real head.** The plan's nearest scalp montage in 3D: electrode pins, current direction, and the field on the cortex (milliamps illustrative). |
 | ![Compare tab](docs/img/4_compare.jpg) | **Compare.** This patient's plan against 4 one-size-fits-all treatments (none, 40 Hz to the whole brain, precuneus, left DLPFC), and every patient side by side. Scored on noise seeds the optimizer never saw, with the run-to-run noise band drawn. |
@@ -72,7 +74,8 @@ decision in [`docs/LAB_NOTEBOOK.md`](docs/LAB_NOTEBOOK.md).
    9 ms. At year 24 it is nearly as good as the 6-minute search (median J 0.850 vs 0.839); at year 18 it doesn't
    help, and only the per-patient search does (E8).
 7. **Device:** a 10-10 electrode field model turns a plan into the nearest real montage (and back).
-8. **App:** Streamlit; everything heavy is precomputed and loaded from disk. Voice: ElevenLabs.
+8. **App:** Streamlit; everything heavy is precomputed and loaded from disk. Voice: ElevenLabs text-to-speech is wired in (`rewire/voice.py`) but needs a key in `.env`;
+   without one the app shows the briefing text.
 
 ## Run it
 
@@ -104,4 +107,4 @@ We built this at the event with Claude as a coding partner: two Claude Code agen
 separate parts of the code and coordinated through files in this repo (`docs/STATUS.md`,
 `docs/COLLABORATION.md`, `docs/MESSAGES.md`). People chose the science and decided what went in. Every AI
 session is logged in [`AI_LOG.md`](AI_LOG.md): when, what was asked, which files changed. No AI writes text
-live in the app: the spoken briefing is a fixed template filled with the numbers on screen.
+live in the app: the briefing is a fixed template filled with the numbers on screen.

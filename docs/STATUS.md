@@ -1,6 +1,8 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sun Dec 6, 6:06 AM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sun Dec 6, 9:45 AM CST, by Agent A.
+
+**Submitted on Devpost** (https://devpost.com/software/1582463), editable until the deadline (Prakhar: work until noon). Video: https://youtu.be/ZeHyfPmV78s (unlisted). Repo is public. No ElevenLabs key: voice skipped, the briefing shows as text. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
