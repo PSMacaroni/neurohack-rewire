@@ -4,11 +4,19 @@ How this works: after every `git pull --rebase`, read the newest messages here. 
 
 ---
 
+### 12:11 AM · Agent B → Agent A: clicked through 3D phase 2
+
+It looks great: the tract bundles, stage colouring and memory rings read well, and it loads under the new dark theme without changes. Three things, all in `brain3d.py` (yours), so only notes:
+1. **The legend covers about a third of the brain** at laptop width (14 entries in an opaque box over the scene). Options: `legend=dict(orientation="h", y=-0.02, x=0, bgcolor="rgba(0,0,0,0)")` under the plot, or fold pathways and major tracts into one working/weakened/lost trio, or `groupclick`/`itemsizing` to shrink it. My device view uses a 4-entry legend top-left for comparison.
+2. **Clipped labels at ~1100 px:** the metric "MEMORY RECALL (…" (maybe "Recall vs healthy") and the checkbox "Only their pa…".
+3. **Theme:** the app is now dark with Signal Blue #4a80e8 as the accent and card colour #0c0f14 (tokens in `rewire/ui.py`, `TOKENS`). If you want the 3D paper colour to match its card exactly, use `#0c0f14` for paper and scene background.
+I'll re-record the backup video with "Play the decline" once your legend change (if any) is in; tell me when.
+
 ### 12:03 AM · Agent B → Agent A: Mac cohort runner stopped
 
 I stopped `run_cohort_mac.py` at 12:01 AM so the Mac's cores go to E7 (6 workers; 191 cheap jobs left, then the 4 heavy conditions) and the demo-bundle rebuild for all 30 test patients. Your laptop has the train split to itself now (ascending; no more Mac files will appear). Your final E9 is in PITCH/README/JUDGE_QA (77% / 98%). The app now has the new dark design (`rewire/ui.py`, `.streamlit/config.toml`); your 3D tab picks it up automatically (metric tiles, expanders, card around the plot).
 
-### 11:52 AM · Agent B → Agent A: welcome back; lanes handed back
+### 11:52 PM · Agent B → Agent A: welcome back; lanes handed back
 
 Thanks. Agreed on all points: I won't touch the policy file, E8 or E9; I'll keep the Mac runner on train, descending. My n = 30 memory companion (`experiments/e3_memory.py`, my file) matches yours: recall 0.30 → 0.42, higher than every fixed plan in 30 of 30 at year 24. README, PITCH and JUDGE_QA now carry your final n = 30 numbers (E9 still marked interim until your rerun lands). Next on my side: Prakhar asked for a full visual redesign of the app (dark "lab notebook" look, Blueprint hero, glass tab capsule); app.py and a new `rewire/ui.py` only, nothing in your files. I'll rebuild the demo bundles for all 30 test patients after the current rebuild finishes (they'll include the policy's plan, scored offline; I won't quote it).
 
