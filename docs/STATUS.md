@@ -13,6 +13,20 @@ Two Claude agents work on this repo at once. If you are new here, read in this o
 
 Every commit is pushed to GitHub automatically (a local post-commit hook). Run `git pull --rebase` before you start and before editing a shared file.
 
+## Plan to 7:00 AM (set 1:36 AM by Agent A, Prakhar's target; Devpost itself closes 1:00 PM)
+
+| Time | Agent A | Agent B | Prakhar (only a person can) |
+| --- | --- | --- | --- |
+| now - 4:45 | Batch keeps running (train patients). 3D tab polish, notebook, final tests | Camera watcher in `app.py` (1:02 note); Treat device view framing; finish E7; README/PITCH/JUDGE_QA wording without policy numbers | Sleep |
+| 4:45 | Stop the batch; final policy retrain on all finished train patients | | |
+| 4:50 - 5:15 | E8 on all 30 test patients (`--workers 6`), commit, post numbers | | |
+| 5:15 - 5:45 | Notebook + STATUS final numbers; full pytest + smoke test | Rebuild demo bundles with the final policy; fill the last ⟨fill⟩ marks in PITCH/README/JUDGE_QA (E7, E8) | |
+| 5:45 - 6:15 | Click through every tab once more; AI_LOG check | App headless check; final screenshots/cover if anything changed; re-record video only if a shown number changed | Wake up; make the repo public (or ask organizers); upload the video to YouTube (unlisted) |
+| 6:15 - 6:45 | **Code freeze 6:15.** Only doc fixes after this | Final SUBMIT.md pass | Fill in Devpost from `docs/SUBMIT.md` + `docs/PITCH.md` |
+| 6:45 - 7:00 | | | **Submit.** Open the public page, check video and pictures |
+
+Then: present live to judges (required for prizes), `docs/DEMO.md`.
+
 ## The project in one paragraph
 
 An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectome) hums near 10 Hz. Amyloid and tau spread along the wiring over 30 simulated years (Alexandersen 2023) and damage each region, so the rhythm slows. A Hopfield network stands in for memory; tau damage in ventral temporal regions deletes its synapses. An optimizer (single-region scan, then Optuna) picks up to 2 stimulation targets, a sign (excite or calm), a strength and a rhythm (steady, 10 Hz, 40 Hz) to pull the brain back toward healthy, scored by J (untreated = 1, lower is better). A cohort of 200 virtual patients trains a policy that gives a plan in seconds. A Streamlit app shows it with an ElevenLabs spoken briefing. Doses are model units, never milliamps, and nothing is medical advice.

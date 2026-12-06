@@ -1,4 +1,10 @@
-# Submitting on Devpost (do this by 8:45 AM Sunday)
+# Submitting on Devpost (target: submitted by 7:00 AM Sunday)
+
+Checked on Devpost at 1:36 AM: **submissions close Sun Dec 6, 1:00 PM CST**; winners at 6:00 PM. Our own target is
+**7:00 AM** (Prakhar's call), which leaves a big safety margin. Devpost also says: **"you must present this to judges
+to qualify for prizes"**, so someone has to be there to demo it live. Judging: Functionality, Usability, Potential
+Impact, AI Transparency. The repo history was scanned at 1:36 AM: no `.env` file and no API key was ever committed,
+so making it public is safe from that side.
 
 Simple steps, one at a time. Everything you need to copy is in `docs/PITCH.md`; every picture is in `docs/img/`.
 
@@ -24,13 +30,19 @@ Simple steps, one at a time. Everything you need to copy is in `docs/PITCH.md`; 
    streamlit, altair, plotly, matplotlib, nilearn, elevenlabs, claude-code).
 6. **"Try it out" links:** the GitHub repo URL.
 7. **Video demo link:** the YouTube link from step 2 above.
-8. **Image gallery:** upload, in this order, `docs/img/1_3d_brain.jpg`, `2_patient.jpg`, `3_treat.jpg`,
-   `6_memory_before_after.jpg`, `7_device_on_head.jpg`, `4_compare.jpg`, `5_under_the_hood.jpg`.
+8. **Image gallery:** upload, in this order, `docs/img/8_healthy_vs_year24.jpg`, `1_3d_brain.jpg`, `2_patient.jpg`,
+   `3_treat.jpg`, `6_memory_before_after.jpg`, `7_device_on_head.jpg`, `4_compare.jpg`, `5_under_the_hood.jpg`.
 9. **Track / prizes:** choose **Implementation & Design**, and opt in to **Best Use of ElevenLabs**.
 10. **AI use disclosure** (if Devpost or the organizers ask): copy "AI use disclosure" from `docs/PITCH.md`
     and link `AI_LOG.md` in the repo.
 11. **Team members:** make sure everyone on the team is added.
 12. Press **Submit**. Then open the public project page and check the video and pictures show.
+
+## Live judging (needed for prizes)
+
+1. Laptop plugged in, app already open on tab 1 (`streamlit run app.py`), patient 46, year 24.
+2. Follow `docs/DEMO.md` (about 3 minutes). Video `results/video/rewire_demo.mp4` open in another window as backup.
+3. Hard questions: `docs/JUDGE_QA.md`. Say "model units, not a dose; not medical advice" whenever mA comes up.
 
 ## If something goes wrong
 
