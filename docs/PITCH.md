@@ -1,0 +1,177 @@
+# Pitch material: Devpost text, 3-minute pitch, 60-second demo video, limits slide
+
+Owner: Agent B. Rule from the brief: **never write a number the code didn't produce.** Every number below
+names its source file. Slots marked **⟨fill⟩** wait for the overnight batch (n = 30 held-out patients,
+about 6 AM: `python experiments/e3_vs_baselines.py --from-cohort`, E4 on the cohort, E8 policy).
+Numbers marked *(n = 5)* are from the 5-patient E3 run and get replaced by the n = 30 version.
+
+---
+
+## Devpost
+
+**Tagline (under 60 characters):** A simulated Alzheimer's brain that picks its own stimulation plan
+
+**Track:** Implementation & Design. Also entering Best Use of ElevenLabs.
+
+### Inspiration
+
+Brain stimulation for Alzheimer's keeps coming out "mixed" in trials. Gamma (40 Hz) sensory stimulation and
+precuneus TMS have both shown promise in some patients and not others, and every patient in a trial gets
+the same target and the same dose. Alzheimer's doesn't damage every brain the same way, though. Luppi et al.
+(eNeuro, 2026) built personalized brain models for 10 patients and found the best tDCS montage for most of
+them was not the one the average brain picked. They compared only 6 fixed montages at one dose. We wanted to
+let a model search the whole space instead: which regions, excite or calm, how hard, at what rhythm. Then we
+wanted to learn from many simulated patients, so a new patient gets a plan in milliseconds.
+
+### What it does
+
+- A **simulated patient** develops Alzheimer's-like damage over 30 years. Amyloid and tau spread along the
+  wiring of an 80-region brain model, regions turn hyperactive and then fail, the alpha rhythm slows, and
+  memory recall drops.
+- Press **Recommend** and you get a **stimulation plan for that brain** in plain words, for example
+  *"Excite right inferior temporal gyrus (at 10 Hz, strength 0.81)"*. Strength is in model units, not
+  milliamps. You also see the target on a brain map and the brain's spectrum before and after, against healthy.
+- **Compare** shows how much of the healthy pattern that plan restores next to 4 one-size-fits-all options:
+  no treatment, 40 Hz to the whole brain, precuneus stimulation, and left DLPFC stimulation. Every number is
+  scored on noise seeds the optimizer never saw, with the run-to-run noise band drawn on the chart.
+- **Spoken briefing (ElevenLabs).** One click reads the recommendation aloud in two versions: a technical one
+  for a clinician and a plain-words one for a patient or caregiver. The script comes from a fixed template
+  filled with the numbers on screen. No language model writes it, so every spoken number can be checked.
+- **Under the hood** shows the model pipeline, how to read the numbers, the known limits and our full AI use log.
+
+### How we built it
+
+- **Brain:** 80 cortical regions (AAL2 atlas) wired by the HCP connectome from neurolib, with conduction
+  delays. Each region is a Hopf oscillator in the form Alexandersen et al. (2023) use. We wrote a numba
+  kernel that matches neurolib's Hopf model to 3e-14 and adds per-region parameters. Healthy peak:
+  10.1 ± 0.2 Hz (`docs/LAB_NOTEBOOK.md` §1).
+- **Disease:** Alexandersen et al. 2023 heterodimer amyloid and tau spread on the graph Laplacian, with damage
+  rules that change each region's excitation and inhibition and prune its connections. We used the published
+  constants and checked them against the paper.
+- **Memory:** a 200-neuron Hopfield network storing 20 patterns. Tau in ventral temporal regions deletes its
+  synapses. Recall uses noisy (Glauber) updates so that stimulation reaching those regions can partly
+  compensate.
+- **Stimulation:** steady stimulation shifts a region's excitability (excite or calm); 10 Hz and 40 Hz add a
+  rhythmic input. Up to 2 targets, with a 20 mm Gaussian field spread to neighbours and a total-dose cap.
+- **Optimizer:** score J = distance to healthy + dose and target-count penalties − memory gain (untreated = 1,
+  lower is better). It scans every scalp-reachable region alone, runs Bayesian optimization (Optuna TPE) over
+  the best 15, and re-checks the top plans on fresh noise seeds. "Do nothing" always competes, so a plan has
+  to beat no treatment to be recommended.
+- **Cohort and policy:** 200 virtual patients (Latin hypercube over spread speed, damage rates, seed regions
+  and wiring noise), split by patient into train/validation/test. ⟨fill: policy model and its E8 result⟩
+- **App:** Streamlit and Altair; every result is precomputed and loaded from disk. Voice: ElevenLabs
+  text-to-speech, cached per briefing.
+- **Two AI coding agents in parallel** (Claude Code), each owning separate files, coordinated through a status
+  file, a lane table and a message board in the GitHub repo. See the AI disclosure below.
+
+### Challenges we ran into
+
+- **No hippocampus.** The 80-region connectome is cortex only, with no entorhinal cortex, hippocampus or
+  thalamus. Tau starts in the fusiform gyrus instead (the nearest cortical neighbour of entorhinal cortex), and
+  the memory regions are fusiform and inferior temporal cortex as stand-ins.
+- **Noise vs. small effects.** Two runs of the same brain differ by about 1.7% of the distance-to-healthy
+  score, and the best single plans move it by about 10%. We measured that noise floor, scored every
+  plan on fresh seeds, and draw the ±2× noise band on every chart so small effects aren't oversold.
+- **The Hopfield trap.** With deterministic updates, scaling the surviving synapses changes nothing, so
+  "compensation" was a no-op. Noisy Glauber recall at a measured temperature fixed it.
+- **A score that blew up.** When a patient had no memory deficit yet, dividing by a near-zero deficit turned
+  a 0.01 wobble into J = −165. Now the memory term is off below a measured floor.
+- **Compute.** One simulation takes about 1.3 s, and a patient-stage needs about 200 of them. Two laptops ran
+  the overnight cohort and the sensitivity tests in parallel.
+
+### Accomplishments that we're proud of
+
+- **The disease model behaves like the paper (E1):** the alpha rhythm slows from 10.5 to 8.6 Hz; mean
+  activity rises to ×2.3 at year 21 and then collapses to ×0.3; amyloid comes first (year 15) and tau later
+  (year 24); recall falls from 0.95 to 0.13. (`results/figures/e1_disease.png`)
+- **Personalized plans beat one-size-fits-all (E3).** At year 24, personalized plans restore a median
+  **7.7%** of the healthy pattern vs at most **1.1%** for any fixed plan, and score better (lower J) than
+  every baseline in **5 of 5** patients *(n = 5, `results/e3_summary.csv`)*. ⟨fill: n = 30 numbers and
+  Wilcoxon p⟩
+- **Knowing when not to treat.** At year 18, before memory damage starts, the optimizer recommends **no
+  stimulation** for all 5 patients: nothing pays for its dose. It says so instead of inventing a plan.
+- **Personalization (E4):** against the average brain's plan (excite left inferior temporal at 10 Hz),
+  4 of 5 patients get a different main target. For 3 of them it's the same area on the other side, and for
+  1 it's a different strategy entirely (calm left calcarine + right precuneus) *(n = 5,
+  `results/e4_personalization.csv`)*. ⟨fill: n = 30⟩
+- **Robustness (E7):** ⟨fill from `results/e7_summary.csv`: how often the recommended region survives each
+  guessed constant being halved or doubled, and what each ablation costs⟩
+- ⟨fill: policy speed vs optimizer, E8⟩
+
+### What we learned
+
+- **The best move depends on the stage.** Before tau reaches the memory regions, no plan beats doing nothing.
+  Once it has, the winning plans mostly excite inferior temporal cortex at 10 Hz, the route into the memory
+  layer (*n = 5*; ⟨fill: E6 stage shift on the cohort⟩).
+- **Simulation noise is the enemy of honest results.** Scoring a plan on the seed it was tuned on flatters
+  it. Fresh-seed scoring and the noise band changed which plans we'd have called winners.
+- **Stimulation constants matter.** Several are our guesses, which is why we ran E7.
+
+### What's next
+
+- Real patient connectomes and amyloid/tau PET maps instead of simulated patients.
+- Current-flow modeling (e.g. SimNIBS) to turn model units into a real field and dose for each head.
+- A hippocampal memory circuit instead of a cortical stand-in, and plasticity, so stimulation can have
+  lasting effects.
+- Closed-loop timing: stimulate when the rhythm drifts, not on a fixed schedule.
+- Check predictions against published stimulation trial data.
+
+### Built with
+
+python · numpy · scipy · numba · neurolib · optuna · pytorch · pandas · streamlit · altair · matplotlib ·
+nilearn · elevenlabs · claude-code
+
+### AI use disclosure
+
+We built this at the event with Claude as a coding partner. Literature research and the build plan were
+drafted with Claude (claude.ai); every paper is linked in `docs/BRIEF.md`. Code was written with two Claude
+Code agents (Opus 5.5) working in parallel on separate files. People chose the science, checked every
+number, and decided what went in. Every AI session is in `AI_LOG.md`: time, what was asked, which files
+changed. In the app itself, no AI writes text live: the optimizer is classical (scan + Bayesian search), and
+the spoken briefing is a fixed template that ElevenLabs reads.
+
+---
+
+## 3-minute pitch
+
+| Time | Say | Show |
+| --- | --- | --- |
+| 0:00–0:20 | "Implementation & Design. Every Alzheimer's brain breaks differently, but stimulation trials give everyone the same treatment, and the results come out mixed. We asked: what if a model of *your* brain picked the treatment?" | App title |
+| 0:20–1:00 | "This is a simulated brain: 80 regions wired like a real human connectome. Amyloid and tau spread through it over 30 years using a published model, and it shows the real signature: hyperactive first, then the rhythm slows from 10.5 to 8.6 hertz and memory fails." | **Patient** tab: drag the year slider 0 → 30, point at the maps and the 30-year chart |
+| 1:00–1:40 | "For this patient at year 24, the optimizer tried hundreds of plans: which regions, excite or calm, how strong, which rhythm. Here's its pick, and here's the spectrum moving back toward healthy." | **Treat** tab: press **Recommend**, point at the target and the spectrum. Play ~10 s of the **patient** voice briefing |
+| 1:40–2:20 | "Across ⟨fill n⟩ held-out patients, personalized plans restored ⟨fill⟩% of the healthy pattern vs ⟨fill⟩% for the best fixed plan. And at year 18 the model says *don't stimulate*: it knows when nothing helps." | **Compare** tab: bar chart with the noise band, then the E3 figure |
+| 2:20–2:45 | "We also checked whether this is fragile. Halving or doubling every constant we guessed, ⟨fill from E7⟩." ⟨or, if the policy wins: "A trained model now gives the plan in milliseconds for patients it never saw."⟩ | E7 figure (or E8) |
+| 2:45–3:00 | "Limits: it's a simulation, the memory link is an assumption, and doses are model units, not milliamps. All our AI use is logged in the app. Twenty years from now, we think treatment gets chosen this way." | **Under the hood** tab |
+
+Rehearse with a timer. If it runs long, cut the 2:20 line first.
+
+---
+
+## 60-second backup demo video (record Saturday night)
+
+Screen-record the app (macOS: Cmd+Shift+5 → "Record Selected Portion"; Windows: Win+G). Sound on, so the
+voice briefing is in the recording. Pick **Patient 46** in the sidebar (two-target plan, clear effect).
+
+| Time | Do | Say (or caption) |
+| --- | --- | --- |
+| 0–10 s | Patient tab, drag the slider from 0 to 30 slowly | "A simulated brain develops Alzheimer's over 30 years: amyloid, then tau, hyperactive then failing, rhythm slowing." |
+| 10–25 s | Treat tab, year 24, press **Recommend a plan** | "The optimizer picks where and how hard to stimulate this patient. Here are the targets and the spectrum before and after." |
+| 25–40 s | Scroll to Spoken briefing, choose "Patient or caregiver", press play | (let the voice play) |
+| 40–52 s | Compare tab | "Against four one-size-fits-all treatments, on noise it never saw while searching." |
+| 52–60 s | Under the hood tab, open the AI use log | "Limits and every AI session are listed here. Model units only; not medical advice." |
+
+---
+
+## Limits slide (copy as is)
+
+**What this is:** a hypothesis generator, run on simulated patients.
+
+1. **A model, not a patient.** Patients are simulated variations on one template connectome.
+2. **Cortex only.** No hippocampus or entorhinal cortex. Fusiform and inferior temporal cortex stand in for them.
+3. **The memory link is an assumption.** Whole-brain models reproduce EEG signatures, not memory. Our Hopfield
+   layer connects the two by design.
+4. **Guessed constants.** Stimulation gains, field spread and memory compensation are our estimates. E7 tests
+   how much they matter.
+5. **Small effects.** The best plans restore single-digit to low-double-digit percent of the healthy pattern.
+   We show the noise band on every chart.
+6. **Model units, not milliamps.** Nothing here is a dose, a device setting or medical advice.
