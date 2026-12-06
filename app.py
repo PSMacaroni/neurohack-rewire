@@ -229,6 +229,27 @@ def scan_chart(rows: list[dict], plan: Plan) -> alt.Chart:
     return (bars + text + one).properties(height=26 * len(df) + 50)
 
 
+def fix_3d_camera():
+    # Plotly's first 3D draw inside Streamlit leaves the WebGL camera ~5x too far out (the brain shows tiny
+    # in a corner) although the figure's camera is right. A real resize re-syncs it (measured in the
+    # browser: one width relayout puts the gl camera back on the figure's eye). So: shrink by 1 px, then
+    # back to autosize, after the chart has drawn. Unique text per run, so it re-runs after every rerun.
+    st.html("""<script>  // run %s
+      const norm = v => Math.hypot(v[0], v[1], v[2]);
+      const check = async () => { const P = window.parent.Plotly; if (!P) return;
+        for (const gd of window.parent.document.querySelectorAll('.js-plotly-plot')) {
+          const sc = gd._fullLayout && gd._fullLayout.scene && gd._fullLayout.scene._scene;
+          if (!sc || !sc.glplot || !sc.glplot.camera || gd.__rewireBusy) continue;
+          const want = gd._fullLayout.scene.camera.eye, got = sc.glplot.camera.eye;
+          if (Math.abs(norm(got) / norm([want.x, want.y, want.z]) - 1) < 0.2) continue;   // already right
+          gd.__rewireBusy = true;
+          try { await P.relayout(gd, {width: gd._fullLayout.width - 1});
+                await P.relayout(gd, {width: null, autosize: true}); } finally { gd.__rewireBusy = false; }
+        } };
+      const timer = setInterval(check, 500); setTimeout(() => clearInterval(timer), 20000);
+    </script>""" % time.time_ns(), unsafe_allow_javascript=True)
+
+
 def play_briefing(text: str, audience: str, key: str):
     path = voice.cached_audio(text, audience)
     if path:
@@ -408,6 +429,14 @@ with tab_t:
                         st.metric("Intended targets reached", f"{dev['fraction'] * 100:.0f}%",
                                   help="How much of each target's intended strength this montage delivers with the right sign, "
                                        "averaged over targets. Scalp fields are broad, so other regions get some too.")
+                    if st.toggle("Show the electrodes on the head (3D)", key=f"dev3d_{pid}_{ty}"):
+                        try:
+                            from rewire import device_view
+                            st.plotly_chart(device_view.device_figure([tuple(m) for m in dev["montage"]], plan.targets),
+                                            width="stretch", key=f"devfig_{pid}_{ty}")
+                            fix_3d_camera()
+                        except Exception as e:                 # the device view must never break the Treat tab
+                            st.warning(f"3D device view unavailable ({type(e).__name__}).")
                     st.caption(f"{dev['text']}. The nearest real tDCS montage (pairs and 4x1 rings at up to the device cap) "
                                "whose simulated field reaches the plan's targets, then simulated like any plan. The mA "
                                "values only map a device onto the model's units: illustrative, not a dose or a device "
@@ -563,21 +592,4 @@ with tab_3d:
                     brain3d.streamlit_tab(st)
             except Exception as e:                         # the explorer must never take down the other tabs
                 st.warning(f"3D explorer hit an error ({type(e).__name__}: {e}). The other tabs are unaffected.")
-            # Plotly's first 3D draw inside Streamlit leaves the WebGL camera ~5x too far out (the brain shows tiny
-            # in a corner) although the figure's camera is right. A real resize re-syncs it (measured in the
-            # browser: one width relayout puts the gl camera back on the figure's eye). So: shrink by 1 px, then
-            # back to autosize, after the chart has drawn. Unique text per run, so it re-runs after every rerun.
-            st.html("""<script>  // run %s
-              const norm = v => Math.hypot(v[0], v[1], v[2]);
-              const check = async () => { const P = window.parent.Plotly; if (!P) return;
-                for (const gd of window.parent.document.querySelectorAll('.js-plotly-plot')) {
-                  const sc = gd._fullLayout && gd._fullLayout.scene && gd._fullLayout.scene._scene;
-                  if (!sc || !sc.glplot || !sc.glplot.camera || gd.__rewireBusy) continue;
-                  const want = gd._fullLayout.scene.camera.eye, got = sc.glplot.camera.eye;
-                  if (Math.abs(norm(got) / norm([want.x, want.y, want.z]) - 1) < 0.2) continue;   // already right
-                  gd.__rewireBusy = true;
-                  try { await P.relayout(gd, {width: gd._fullLayout.width - 1});
-                        await P.relayout(gd, {width: null, autosize: true}); } finally { gd.__rewireBusy = false; }
-                } };
-              const timer = setInterval(check, 500); setTimeout(() => clearInterval(timer), 20000);
-            </script>""" % time.time_ns(), unsafe_allow_javascript=True)
+            fix_3d_camera()
