@@ -393,7 +393,7 @@ with tab_t:
                         dt = method_table(S)
                         if "device" in dt.index:
                             st.metric("Rhythm restored (device version, judge seeds)", f"{dt.loc['device', 'percent_restored']:.0f}%",
-                                      f"{dt.loc['device', 'percent_restored'] - opt.percent_restored:+.0f} vs the ideal plan",
+                                      f"{round(dt.loc['device', 'percent_restored'] - opt.percent_restored) or 0:+d} vs the ideal plan",
                                       delta_color="off")
                         st.metric("Intended targets reached", f"{dev['fraction'] * 100:.0f}%",
                                   help="How much of each target's intended strength this montage delivers with the right sign, "
@@ -433,7 +433,7 @@ with tab_t:
                     if scored and plan_of(scored).to_text() == pplan.to_text():
                         pt = method_table(S).loc["policy"]
                         st.metric("Rhythm restored (policy plan, judge seeds)", f"{pt.percent_restored:.0f}%",
-                                  f"{pt.percent_restored - opt.percent_restored:+.0f} vs the full optimizer", delta_color="off")
+                                  f"{round(pt.percent_restored - opt.percent_restored) or 0:+d} vs the full optimizer", delta_color="off")
                     else:
                         st.caption("This plan hasn't been scored by simulation yet; that happens offline "
                                    "(`scripts/precompute_demo.py`), never live in the app.")
