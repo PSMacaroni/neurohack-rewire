@@ -46,7 +46,9 @@ code {{ font-family: {MONO} !important; color: #b9cdf5 !important; background: #
 [data-baseweb="tab-highlight"], [data-baseweb="tab-border"] {{ display: none !important; }}
 
 /* tiles: metrics, expanders, charts */
-[data-testid="stMetric"] {{ background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px 12px; }}
+[data-testid="stMetric"] {{ background: var(--card); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px 12px; height: 100%; box-sizing: border-box; }}
+[data-testid="stColumn"] > div:has(> div > [data-testid="stMetric"]), [data-testid="stColumn"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] > [data-testid="stMetric"]) {{ height: 100%; }}
+[data-testid="stElementContainer"]:has(> [data-testid="stMetric"]) {{ height: 100%; }}
 [data-testid="stMetricLabel"] p, [data-testid="stMetricLabel"] div {{ font-family: {MONO} !important; font-size: 10.5px !important;
   text-transform: uppercase; letter-spacing: .07em !important; color: var(--mist) !important; }}
 [data-testid="stMetricValue"] {{ letter-spacing: -0.03em !important; color: var(--frost); }}

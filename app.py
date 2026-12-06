@@ -152,6 +152,9 @@ def spectrum_chart(freqs, series: dict[str, list], colors: dict[str, str], fmax:
         color=alt.Color("brain:N", scale=alt.Scale(domain=list(colors), range=list(colors.values())),
                         legend=alt.Legend(orient="top", title=None)),
         strokeDash=alt.condition(alt.datum.brain == "healthy", alt.value([5, 3]), alt.value([1, 0])),
+        # untreated is drawn wide and light underneath: treated often lies right on top of it
+        strokeWidth=alt.condition(alt.datum.brain == "untreated", alt.value(5.5), alt.value(2.2)),
+        strokeOpacity=alt.condition(alt.datum.brain == "untreated", alt.value(0.75), alt.value(1.0)),
         tooltip=["brain:N", alt.Tooltip("Hz:Q", format=".1f"), alt.Tooltip("log10 power:Q", format=".2f")],
     ).properties(height=260)
 
@@ -493,15 +496,21 @@ with tab_t:
                 st.altair_chart(spectrum_chart(B["freqs"], {"healthy": B["healthy"]["spectrum"],
                                                             "untreated": S["spectrum_untreated"],
                                                             "treated": S["spectrum_treated"]},
-                                               {"healthy": HEALTHY, "untreated": GREY, "treated": OURS},
+                                               {"healthy": HEALTHY, "untreated": T["mist"], "treated": OURS},
                                                fmax=45 if any(t.waveform == "40hz" for t in plan.targets) else 30),
                                 width="stretch")
                 if plan.targets:
                     st.dataframe(pd.DataFrame([{"#": k + 1, "region": pretty[t.region], "action": "excite" if t.sign > 0 else "calm",
                                                 "rhythm": {"steady": "steady", "10hz": "10 Hz", "40hz": "40 Hz"}[t.waveform],
                                                 "strength (model units)": round(t.amplitude, 2),
-                                                "scalp-reachable": bool(region_table().scalp_reachable[t.region])}
-                                               for k, t in enumerate(plan.targets)]), hide_index=True, width="stretch")
+                                                "scalp": "yes" if bool(region_table().scalp_reachable[t.region]) else "no"}
+                                               for k, t in enumerate(plan.targets)]), hide_index=True, width="stretch",
+                                 column_config={"#": st.column_config.NumberColumn(width=28),
+                                                "action": st.column_config.TextColumn(width=62),
+                                                "rhythm": st.column_config.TextColumn(width=62),
+                                                "strength (model units)": st.column_config.NumberColumn(
+                                                    "strength (model)", width=124, help="Model units, 0-1; not milliamps"),
+                                                "scalp": st.column_config.TextColumn(width=60, help="Can scalp electrodes reach this region? (no = deep, DBS only)")})
 
             dev = S.get("device")
             if dev:
