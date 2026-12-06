@@ -1,0 +1,15 @@
+patient_id,year,target,move,template_target,template_move,different_target,different_area,different_move
+7,18,Rolandic_Oper_R,excite,Occipital_Sup_R,excite,True,True,False
+14,18,Supp_Motor_Area_R,excite,Occipital_Sup_R,excite,True,True,False
+29,18,Temporal_Sup_L,excite,Occipital_Sup_R,excite,True,True,False
+31,18,Paracentral_Lobule_L,excite,Occipital_Sup_R,excite,True,True,False
+32,18,Rolandic_Oper_R,excite,Occipital_Sup_R,excite,True,True,False
+33,18,Frontal_Inf_Orb_2_L,excite,Occipital_Sup_R,excite,True,True,False
+46,18,Frontal_Inf_Orb_2_R,excite,Occipital_Sup_R,excite,True,True,False
+7,24,Temporal_Mid_L,excite,Temporal_Inf_L,excite,True,True,False
+14,24,Temporal_Inf_R,excite,Temporal_Inf_L,excite,True,False,False
+29,24,Temporal_Inf_R,excite,Temporal_Inf_L,excite,True,False,False
+31,24,Temporal_Inf_L,excite,Temporal_Inf_L,excite,False,False,False
+32,24,Temporal_Mid_R,excite,Temporal_Inf_L,excite,True,True,False
+33,24,Temporal_Inf_L,excite,Temporal_Inf_L,excite,False,False,False
+46,24,Temporal_Inf_R,excite,Temporal_Inf_L,excite,True,False,False
