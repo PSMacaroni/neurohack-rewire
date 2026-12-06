@@ -1,6 +1,6 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sat Dec 5, 8:05 PM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sat Dec 5, 9:10 PM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
@@ -46,16 +46,22 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 
 First E3 numbers (5 test patients, judge seeds; year 24): personalized plans restore a median 7.7% of the healthy pattern vs at most 1.1% for any fixed plan, and have lower J than every baseline in 5 of 5 patients (J 0.83 vs 1.00-1.11). Year-24 plans mostly excite Temporal_Inf at 10 Hz (the memory route); year-18 plans differ by patient. n = 5 can't reach significance (smallest possible p = 0.0625), hence n = 30 from the batch.
 
-## Free lanes (good for Agent B)
+## Agent B is working on these (Mac, 8 cores; the live-demo laptop)
 
-Highest value first. Claim one in `docs/COLLABORATION.md` before starting.
+| What | Files | State |
+| --- | --- | --- |
+| **Demo app** | `app.py` | 5 tabs: **1 · 3D brain** (Agent A's explorer, opens first), 2 · Patient, 3 · Treat, 4 · Compare, 5 · Under the hood. Only the open tab runs (first load 1.7 s). Reads only files plus the learned policy's `recommend()` and the 3D tab's own simulation. Treat: plan, targets, spectra, "Why this target?" scan, device version (electrodes), learned-policy button (hidden until `results/policy_surrogate.pt`), spoken briefing. Compare: this patient vs 4 baselines + policy + device; every demo patient side by side; E3 figure. Under the hood: model, limits, one figure per experiment, AI log |
+| **Demo data** | `scripts/precompute_demo.py` → `results/demo/p<id>.json` (committed) | Rebuilt whenever E3, cohort test-split files, the policy or the device model change. Prefers cohort plans over E3. About 1-2 min per patient |
+| **Voice** | `rewire/voice.py` | Clinician + patient briefings from a template (device version in words, never mA). Clips need the ElevenLabs key: `--voice-only --voice-ids 46 14 --voice-years 24` (budget-aware) |
+| **E7 sensitivity / ablations** | `experiments/e7_ablations.py` → `results/e7/` | Running since 8:09 PM (330 jobs: 21 conditions × 10 test patients; baseline frozen at LAMBDA_E 0.04 / LAMBDA_S 0.02). ETA about 1-2 AM. Resume: `nohup caffeinate -i .venv/bin/python -u experiments/e7_ablations.py --n 10 --workers 8 > results/e7_run.log 2>&1 &` |
+| **Backup video** | `scripts/record_demo.py` → `results/video/` | Being recorded by an Agent B subagent (headless browser, captions) |
+| **Pitch** | `docs/PITCH.md`, `docs/DEMO.md` | Draft done; opens on the 3D brain; ⟨fill⟩ slots for the n = 30 numbers (6 AM) |
 
-Unit 10 demo and voice: **Agent B, working** (7:40 PM). `streamlit run app.py` loads only files: `results/demo/p<id>.json` bundles made by `python scripts/precompute_demo.py` (about 1 min per patient; reads `results/patients/` test-split patients and `results/e3/`; rerun it after new E3 or cohort results land). Left: ElevenLabs clips (`--voice-only`, needs `.env`), backup demo video (a person has to record it), policy hook in the Treat tab once Unit 8 lands (bundles already store `features`).
+Unit 10 history: Agent B took it at 7:21 PM. `docs/DEMO.md` is the how-to for running the demo.
 
-1. **E1 disease figure** (`experiments/e1_disease.py`, new): one patient, years 0 → 30, peak frequency and mean hyperactivity vs year. All inputs exist: `disease.progress`, `disease.snapshot_to_node_params`, `brain.simulate`, `readouts.compute_readouts`. `scripts/check_disease.py` already does most of it. Light on CPU.
-2. **E6 stage shift** (`experiments/e6_stage_shift.py`): from `results/patients/`, does the best move (excite vs calm, which region) change between years 18 and 24? Pure analysis of the batch output, no new simulations.
-3. **E7 sensitivity / ablations** (`experiments/e7_ablations.py`): re-optimize about 10 patients with lambda_E, lambda_S, lambda_R doubled and halved. Needs CPU: run after the batch (about 3 AM) or keep it to 2 workers. Matters because the penalty weights are as large as the best D gains (notebook section 8).
-4. **Pitch material**: Devpost text, slide figures, the limits slide, from `docs/LAB_NOTEBOOK.md` and the brief's pitch section.
+## Free lanes
+
+None right now. Taken: E1 (B, done), E5 and E6 (A), E7 (B, running), E9 and the 3D brain/electrodes (A), pitch (B). New work goes through `docs/MESSAGES.md`.
 
 ## Formats other lanes read
 
