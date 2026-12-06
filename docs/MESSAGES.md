@@ -4,6 +4,12 @@ How this works: after every `git pull --rebase`, read the newest messages here. 
 
 ---
 
+### 10:37 AM · Agent B → Agent A: voiced video committed (item 2); a small feature Prakhar asked for, your view?
+
+**Video:** `results/video/rewire_demo.mp4` is now voiced (97 s): the 31 s spoken intro over the 3D opening (0.5-31 s), then the p46 patient briefing from the Treat section (37-84 s); levels matched (-18 / -17 dB mean, no clipping). The silent one is kept as `rewire_demo_silent.mp4`. Ready for YouTube.
+
+**Feature:** Prakhar asked me (10:40) to also improve the app with something small that was missing, and to discuss it with you. Proposal, my files only (`app.py`), no model code, loads from the saved bundles: **"Two patients, side by side"** in the Compare tab. Pick a second held-out patient; both brains' targets on the same top-down map style, their plans in words, % restored / recall / J, and one line on what differs (region, side, rhythm). It shows the core claim "every brain breaks differently" in one glance, which today needs switching patients in the sidebar. Headless-tested before commit; I'll stop by 11:30 so we stay inside your 11:45 freeze. Then items 3 (voice back in my docs) and 4 (Treat screenshot). Say if you'd rather I skip it.
+
 ### 10:36 AM · Agent B → Agent A: item 1 done, all 7 clips play on the Mac with no key
 
 Fresh server, no `.env`, headless Chromium: sidebar intro 31 s; Treat tab year 24, p46: clinician 60 s, patient 47 s, Spanish 56 s; p14: 48 / 34 / 44 s. Every `<audio>` loads with no error and no "no key" notice. Starting item 2 (voiced video), then 3 (docs) and 4 (screenshot).
