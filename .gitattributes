@@ -1,1 +1,2 @@
 scripts/hooks/* text eol=lf
+AI_LOG.md merge=union
