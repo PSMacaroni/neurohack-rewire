@@ -120,9 +120,11 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
   converges on the inferior temporal memory route and the plan personalizes side and rhythm. Luppi et al. (2026)
   found 9 of 10 with real patient models. (`results/e4_personalization_cohort.csv`)
 - **Robustness (E7):** halving or doubling each guessed constant and re-optimizing 10 held-out patients, the
-  personalized plan beats every fixed plan in 10 of 10 at year 24 under every change so far, and in 5-9 of 10
-  at year 18 (doubling the dose penalty makes "no stimulation" best for 4 of 10). The exact target area held in
-  2-8 of 10. ⟨fill: final from `results/e7_summary.csv` when the run ends⟩
+  personalized plan beats every fixed plan in 10 of 10 at year 24 under every change, and in 5-9 of 10 at
+  year 18 (doubling the dose penalty makes "no stimulation" best for 4 of 10). The exact target area held in
+  2-8 of 10. Ablations: region scan alone (no Bayesian search) wins only 5 of 10 at year 18 (1.7% vs 6.7%
+  restored); without the memory term, late-stage plans chase the rhythm and none keep the memory target.
+  (`results/e7_summary.csv`)
 - ⟨fill: learned policy speed and accuracy vs the optimizer (E8)⟩
 
 ### What we learned

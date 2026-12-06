@@ -459,7 +459,7 @@ For each test patient-stage with a stimulation plan (27 of 30 at year 18, 30 of 
 
 The most common year-24 montages put the anode and cathode on the two temporal sides (FT10/T9, AF5/T10), matching the inferior-temporal targets. Limits: point-source head model, not finite-element (SimNIBS); a deliberately rough excite/calm sign for medial regions; the field is smoothed twice (device model, then stim.py's spread). Figure: `results/figures/e9_device.png`.
 
-## 17. E7: sensitivity to the guessed constants (Agent B, interim at 12:55 AM)
+## 17. E7: sensitivity to the guessed constants, and ablations (Agent B, 12:55-2:55 AM)
 
 **Question.** Several constants are our guesses (section "Open issues", item 5). Does "personalized beats one-size-fits-all"
 survive if they are wrong, and does the chosen target move?
@@ -471,24 +471,38 @@ then the full optimizer is re-run and every plan, including the 4 fixed baseline
 Conditions that only change a penalty weight reuse the base region scan (the scan doesn't depend on it).
 Memory-weight-only conditions skip year 18, where memory damage is 0 (item 7). "Same area" ignores left/right.
 
-**Interim result (cheap conditions; 10/10 patients unless noted).**
+**Result (all conditions except the four slow ones; 10 patients each; finished 2:50 AM).** "Win" = lower J than
+all 4 fixed plans on the judge seeds; "same area" = same target regions as the reference, left/right ignored.
 
-| | year 18 wins | year 24 wins | same area (y24) |
-| --- | --- | --- | --- |
-| reference | 8/10 | 10/10 | — |
-| dose penalty x0.5 / x2 | 9/10 / 5/10 (4 "no stimulation") | 10/10 / 10/10 | 8 / 5 |
-| steady gain x0.5 / x2 | running | 10/10 / 10/10 | 6 / 5 |
-| rhythmic gain x0.5 / x2 | running | 10/10 / 10/10 | 6 / 7 |
-| memory compensation x0.5 / x2 | (skipped by design, see above) | 10/10 / 10/10 | 2 / 4 |
-| focal (no spread) | running | 10/10 | 4 |
+| Condition | Year 18 wins | Year 24 wins | Same area (y18 / y24) | Median J y24 |
+| --- | --- | --- | --- | --- |
+| reference | 8/10 | 10/10 | — | 0.84 |
+| dose penalty x0.5 / x2 | 9/10 / 5/10 (4 "no stimulation") | 10/10 / 10/10 | 6, 4 / 8, 5 | 0.82 / 0.86 |
+| target-count penalty x0.5 / x2 | 9/10 / 8/10 (2 "no stimulation") | 10/10 / 10/10 | 6, 8 / 6, 5 | 0.83 / 0.86 |
+| memory weight x0.5 / x2 | not run (no effect at y18) | 10/10 / 10/10 | 4 / 5 | 0.92 / 0.64 |
+| steady stim gain x0.5 / x2 | not run | 10/10 / 10/10 | 6 / 5 | 0.84 / 0.84 |
+| rhythmic stim gain x0.5 / x2 | not run | 10/10 / 10/10 | 6 / 7 | 0.86 / 0.84 |
+| memory compensation x0.5 / x2 | not run | 10/10 / 10/10 | 2 / 4 | 0.92 / 0.71 |
+| focal (no field spread) | not run | 10/10 | 4 | 0.90 |
+| ablation: no memory term | not run | 10/10 | 0 | 0.96 (rhythm-only J) |
+| ablation: no target-count penalty | 8/10 | 10/10 | 4 / 6 | 0.83 |
+| ablation: steady only (no 10/40 Hz) | 8/10 | 10/10 | 4 / 6 | 0.85 |
+| ablation: scan only (no Bayesian search) | 5/10 (3 "no stimulation") | 10/10 | 3 / 7 | 0.96 |
 
-("wins" = lower J than all 4 fixed plans on the judge seeds.)
-
-**Reading.** At year 24 the win is robust to every change finished so far; the win there comes mainly through
-memory (E3 companion), so it is the memory route that is robust. At year 18 the effect is smaller and the
-dose penalty decides whether stimulating is worth it at all: doubled, "no stimulation" is optimal for 4 of 10.
-The exact target area is not robust (2-8 of 10). Conclusion for the pitch: the strategy holds, the exact
-region is a hypothesis. ⟨final numbers and the heavy conditions (spread 10/40 mm, GAMMA_EDGE) when the run ends⟩
+**Reading.**
+1. **The headline is robust at year 24:** personalized beats every fixed plan in 10/10 under every change. The
+   win there comes mainly through memory (E3 companion), so it is the memory route that is robust.
+2. **Year 18 is fragile in one direction:** the effect is small, so the dose penalty decides whether stimulating
+   is worth it at all; doubled, "no stimulation" is optimal for 4 of 10.
+3. **The exact target area is not robust** (2-8 of 10 keep the reference's area). The strategy holds; the
+   region is a hypothesis.
+4. **Ablations show what each part buys.** The Bayesian search matters: scan-only planning wins only 5/10 at
+   year 18 (1.7% vs 6.7% restored) and reaches J 0.96 vs 0.84 at year 24. Rhythmic stimulation matters for the
+   rhythm at year 24 (steady-only restores 0.9% vs 2.3%), not for J. Dropping the memory term makes the plans
+   chase the rhythm (7.6% restored, 0/10 same area): the memory term is what points late-stage plans at the
+   memory regions. The target-count penalty changes little.
+5. Slow conditions (field spread 10 and 40 mm, disease edge loss x0.5 and x2) re-run the region scan; started
+   2:50 AM with 6 workers, cut at 5:10 AM if unfinished and reported with their n.
 
 ## 18. 3D explorer: two more tracts, app checks (Agent A, 12:50-1:05 AM)
 

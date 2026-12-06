@@ -1,0 +1,17 @@
+{
+ "LAMBDA_E": 0.04,
+ "LAMBDA_S": 0.02,
+ "LAMBDA_R": 1.0,
+ "STIM_LAM_GAIN": 0.025,
+ "STIM_OSC_GAIN": 0.04,
+ "STIM_SPREAD_MM": 20.0,
+ "HOP_KAPPA": 1.0,
+ "GAMMA_EDGE": 0.2,
+ "WAVEFORMS": {
+  "steady": 0.0,
+  "10hz": 10.0,
+  "40hz": 40.0
+ },
+ "RECALL_DEFICIT_FLOOR": 0.05,
+ "A_MAX_STIM": 1.0
+}

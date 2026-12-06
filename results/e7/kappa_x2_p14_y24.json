@@ -1,0 +1,188 @@
+{
+ "condition": "kappa_x2",
+ "overrides": {
+  "HOP_KAPPA": 2.0
+ },
+ "base_config": {
+  "LAMBDA_E": 0.04,
+  "LAMBDA_S": 0.02,
+  "LAMBDA_R": 1.0,
+  "STIM_LAM_GAIN": 0.025,
+  "STIM_OSC_GAIN": 0.04,
+  "STIM_SPREAD_MM": 20.0,
+  "HOP_KAPPA": 1.0,
+  "GAMMA_EDGE": 0.2,
+  "WAVEFORMS": {
+   "steady": 0.0,
+   "10hz": 10.0,
+   "40hz": 40.0
+  },
+  "RECALL_DEFICIT_FLOOR": 0.05,
+  "A_MAX_STIM": 1.0
+ },
+ "patient_id": 14,
+ "year": 24,
+ "memory_d": 0.7178939620283127,
+ "D_untreated": 1.0,
+ "plan": "Excite temporal inf l (at 10 hz, strength 0.93).",
+ "plan_targets": [
+  {
+   "region": 78,
+   "sign": 1,
+   "amplitude": 0.931293654994349,
+   "waveform": "10hz",
+   "duty": 1.0
+  }
+ ],
+ "search_J": 0.6770495092779351,
+ "scan_top5": [
+  {
+   "region": 79,
+   "name": "Temporal_Inf_R",
+   "J": 0.8651625030480621
+  },
+  {
+   "region": 78,
+   "name": "Temporal_Inf_L",
+   "J": 0.8674271698199241
+  },
+  {
+   "region": 74,
+   "name": "Temporal_Mid_L",
+   "J": 0.8718401986251841
+  },
+  {
+   "region": 75,
+   "name": "Temporal_Mid_R",
+   "J": 0.9011888904517628
+  },
+  {
+   "region": 41,
+   "name": "Calcarine_R",
+   "J": 0.9498803292233428
+  }
+ ],
+ "rows": [
+  {
+   "method": "optimized",
+   "seed": 817699439,
+   "J": 0.6755750575823232,
+   "D": 0.9830199919093628,
+   "recall": 0.5271666666666667,
+   "percent_restored": 1.6980008090637155
+  },
+  {
+   "method": "optimized",
+   "seed": 817699440,
+   "J": 0.6684086424218978,
+   "D": 0.9758535767489374,
+   "recall": 0.5271666666666667,
+   "percent_restored": 2.4146423251062643
+  },
+  {
+   "method": "optimized",
+   "seed": 817699441,
+   "J": 0.6708765046514844,
+   "D": 0.978321438978524,
+   "recall": 0.5271666666666667,
+   "percent_restored": 2.167856102147603
+  },
+  {
+   "method": "no_treatment",
+   "seed": 817699439,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.3253333333333333,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "no_treatment",
+   "seed": 817699440,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.3253333333333333,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "no_treatment",
+   "seed": 817699441,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.3253333333333333,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "global_40hz",
+   "seed": 817699439,
+   "J": 1.0005815791036003,
+   "D": 1.0000815791036004,
+   "recall": 0.3253333333333333,
+   "percent_restored": -0.008157910360040432
+  },
+  {
+   "method": "global_40hz",
+   "seed": 817699440,
+   "J": 1.0006349043426004,
+   "D": 1.0001349043426004,
+   "recall": 0.3253333333333333,
+   "percent_restored": -0.013490434260043926
+  },
+  {
+   "method": "global_40hz",
+   "seed": 817699441,
+   "J": 1.0006154368272855,
+   "D": 1.0001154368272855,
+   "recall": 0.3253333333333333,
+   "percent_restored": -0.011543682728554217
+  },
+  {
+   "method": "precuneus",
+   "seed": 817699439,
+   "J": 0.988341023637807,
+   "D": 0.9878874033993658,
+   "recall": 0.34800000000000003,
+   "percent_restored": 1.211259660063424
+  },
+  {
+   "method": "precuneus",
+   "seed": 817699440,
+   "J": 0.988749245108623,
+   "D": 0.9882956248701817,
+   "recall": 0.34800000000000003,
+   "percent_restored": 1.1704375129818256
+  },
+  {
+   "method": "precuneus",
+   "seed": 817699441,
+   "J": 0.9900221964454474,
+   "D": 0.9895685762070062,
+   "recall": 0.34800000000000003,
+   "percent_restored": 1.0431423792993777
+  },
+  {
+   "method": "dlpfc",
+   "seed": 817699439,
+   "J": 0.9837690202891696,
+   "D": 0.9922162433191202,
+   "recall": 0.35883333333333334,
+   "percent_restored": 0.7783756680879828
+  },
+  {
+   "method": "dlpfc",
+   "seed": 817699440,
+   "J": 0.9831253845429799,
+   "D": 0.9915726075729305,
+   "recall": 0.35883333333333334,
+   "percent_restored": 0.8427392427069469
+  },
+  {
+   "method": "dlpfc",
+   "seed": 817699441,
+   "J": 0.9829602350867035,
+   "D": 0.9914074581166542,
+   "recall": 0.35883333333333334,
+   "percent_restored": 0.8592541883345794
+  }
+ ],
+ "seconds": 555.8
+}

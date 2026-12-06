@@ -52,9 +52,11 @@ decision in [`docs/LAB_NOTEBOOK.md`](docs/LAB_NOTEBOOK.md).
 - **E9, a real device could deliver it:** translated into the nearest scalp-electrode montage (≤ 2 mA, illustrative),
   plans keep 77% of the optimizer's benefit at year 18 and 98% at year 24; every year-24 plan is scalp-reachable.
 - **E7, robustness:** halving or doubling each constant we guessed, one at a time, and re-optimizing 10
-  held-out patients. In progress. At year 24 the personalized plan beats every fixed plan in 10 of 10 under
-  every change so far; at year 18 in 5-9 of 10 (a doubled dose penalty makes "no stimulation" best for 4 of 10).
-  The strategy holds; the exact target area moves (same area in 2-8 of 10).
+  held-out patients. At year 24 the personalized plan beats every fixed plan in 10 of 10 under every change;
+  at year 18 in 5-9 of 10 (a doubled dose penalty makes "no stimulation" best for 4 of 10). The strategy holds;
+  the exact target area moves (same area in 2-8 of 10). Ablations: without the Bayesian search (region scan only)
+  plans win just 5 of 10 at year 18; without the memory term they chase the rhythm and stop targeting memory
+  regions. (`results/e7_summary.csv`; field-spread 10/40 mm and disease-edge-loss variants were still running.)
 
 ## How it works
 

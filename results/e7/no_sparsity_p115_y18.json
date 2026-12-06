@@ -1,0 +1,195 @@
+{
+ "condition": "no_sparsity",
+ "overrides": {
+  "LAMBDA_S": 0.0
+ },
+ "base_config": {
+  "LAMBDA_E": 0.04,
+  "LAMBDA_S": 0.02,
+  "LAMBDA_R": 1.0,
+  "STIM_LAM_GAIN": 0.025,
+  "STIM_OSC_GAIN": 0.04,
+  "STIM_SPREAD_MM": 20.0,
+  "HOP_KAPPA": 1.0,
+  "GAMMA_EDGE": 0.2,
+  "WAVEFORMS": {
+   "steady": 0.0,
+   "10hz": 10.0,
+   "40hz": 40.0
+  },
+  "RECALL_DEFICIT_FLOOR": 0.05,
+  "A_MAX_STIM": 1.0
+ },
+ "patient_id": 115,
+ "year": 18,
+ "memory_d": 0.003146435342870357,
+ "D_untreated": 1.0,
+ "plan": "Excite supp motor area r (steady, strength 0.48); calm frontal mid 2 r (steady, strength 0.52).",
+ "plan_targets": [
+  {
+   "region": 15,
+   "sign": 1,
+   "amplitude": 0.47547888569718527,
+   "waveform": "steady",
+   "duty": 1.0
+  },
+  {
+   "region": 5,
+   "sign": -1,
+   "amplitude": 0.5245211143028147,
+   "waveform": "steady",
+   "duty": 1.0
+  }
+ ],
+ "search_J": 0.9555353014650603,
+ "scan_top5": [
+  {
+   "region": 15,
+   "name": "Supp_Motor_Area_R",
+   "J": 0.9841399999999999
+  },
+  {
+   "region": 14,
+   "name": "Supp_Motor_Area_L",
+   "J": 0.9850099999999999
+  },
+  {
+   "region": 5,
+   "name": "Frontal_Mid_2_R",
+   "J": 0.989
+  },
+  {
+   "region": 66,
+   "name": "Paracentral_Lobule_L",
+   "J": 0.9892399999999999
+  },
+  {
+   "region": 3,
+   "name": "Frontal_Sup_2_R",
+   "J": 0.98971
+  }
+ ],
+ "rows": [
+  {
+   "method": "optimized",
+   "seed": 1926731858,
+   "J": 0.947938383786261,
+   "D": 0.9278902809825289,
+   "recall": 0.855,
+   "percent_restored": 7.21097190174711
+  },
+  {
+   "method": "optimized",
+   "seed": 1926731859,
+   "J": 0.9470228975289131,
+   "D": 0.926974794725181,
+   "recall": 0.855,
+   "percent_restored": 7.302520527481904
+  },
+  {
+   "method": "optimized",
+   "seed": 1926731860,
+   "J": 0.9690770862033037,
+   "D": 0.9490289833995715,
+   "recall": 0.855,
+   "percent_restored": 5.0971016600428465
+  },
+  {
+   "method": "no_treatment",
+   "seed": 1926731858,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.855,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "no_treatment",
+   "seed": 1926731859,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.855,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "no_treatment",
+   "seed": 1926731860,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.855,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "global_40hz",
+   "seed": 1926731858,
+   "J": 1.0005916553678575,
+   "D": 1.0000916553678576,
+   "recall": 0.855,
+   "percent_restored": -0.009165536785760153
+  },
+  {
+   "method": "global_40hz",
+   "seed": 1926731859,
+   "J": 1.0004295931723175,
+   "D": 0.9999295931723176,
+   "recall": 0.855,
+   "percent_restored": 0.007040682768244544
+  },
+  {
+   "method": "global_40hz",
+   "seed": 1926731860,
+   "J": 1.0006069133979685,
+   "D": 1.0001069133979685,
+   "recall": 0.855,
+   "percent_restored": -0.010691339796853327
+  },
+  {
+   "method": "precuneus",
+   "seed": 1926731858,
+   "J": 0.9997494258901184,
+   "D": 0.9797494258901184,
+   "recall": 0.855,
+   "percent_restored": 2.0250574109881625
+  },
+  {
+   "method": "precuneus",
+   "seed": 1926731859,
+   "J": 1.0030666333954041,
+   "D": 0.9830666333954041,
+   "recall": 0.855,
+   "percent_restored": 1.6933366604595879
+  },
+  {
+   "method": "precuneus",
+   "seed": 1926731860,
+   "J": 0.9850587863251387,
+   "D": 0.9650587863251386,
+   "recall": 0.855,
+   "percent_restored": 3.494121367486136
+  },
+  {
+   "method": "dlpfc",
+   "seed": 1926731858,
+   "J": 1.020516903237896,
+   "D": 0.980516903237896,
+   "recall": 0.855,
+   "percent_restored": 1.9483096762104024
+  },
+  {
+   "method": "dlpfc",
+   "seed": 1926731859,
+   "J": 1.026263629124421,
+   "D": 0.9862636291244209,
+   "recall": 0.855,
+   "percent_restored": 1.3736370875579107
+  },
+  {
+   "method": "dlpfc",
+   "seed": 1926731860,
+   "J": 1.0112299008548973,
+   "D": 0.9712299008548974,
+   "recall": 0.855,
+   "percent_restored": 2.8770099145102646
+  }
+ ],
+ "seconds": 250.3
+}

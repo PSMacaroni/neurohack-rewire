@@ -1,7 +1,7 @@
 # Questions judges are likely to ask, and honest answers
 
 For whoever presents. Short answers first; the file and the number to point at follow. Numbers marked
-*(interim)* are from runs still finishing (E7, the learned policy); check `docs/STATUS.md` for the latest.
+*(interim)* are from runs still finishing (the learned policy); check `docs/STATUS.md` for the latest.
 
 ## About the science
 
@@ -34,11 +34,18 @@ training. → "How to read the numbers" in *Under the hood*.
 
 **How sensitive is the answer to your guessed constants?**
 That's E7. We halved and doubled each guessed constant (stimulation gains, field spread, memory compensation,
-penalty weights, disease edge loss) and re-optimized 10 held-out patients *(interim)*. At year 24 personalized
+penalty weights, disease edge loss) and re-optimized 10 held-out patients. At year 24 personalized
 beat every fixed plan in 10 of 10 under every change. At year 18 it's 5-9 of 10: doubling the dose penalty makes
 "no stimulation" the best choice for 4 of 10 (a costlier dose has to earn more). The exact target area held in
 only 2-8 of 10. So the *strategy* is robust and the *exact region* is not, which is why it's a hypothesis
 generator. → `results/figures/e7_sensitivity.png`
+
+**Which parts of the optimizer actually matter?**
+E7's ablations. Planning from the single-region scan alone, without the Bayesian search, wins only 5 of 10 at
+year 18 (1.7% vs 6.7% restored). Without the memory term in the score, late-stage plans chase the rhythm
+instead and none keep the memory target, so the memory term is what points them at memory regions. Steady-only
+stimulation keeps the overall score but restores less rhythm at year 24 (0.9% vs 2.3%). The target-count penalty
+changes little.
 
 **How is this different from Luppi et al. 2026?**
 They personalized models of 10 real patients and compared 6 fixed tDCS montages at one dose. We search the

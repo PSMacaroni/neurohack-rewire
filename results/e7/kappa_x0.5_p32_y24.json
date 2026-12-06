@@ -1,0 +1,188 @@
+{
+ "condition": "kappa_x0.5",
+ "overrides": {
+  "HOP_KAPPA": 0.5
+ },
+ "base_config": {
+  "LAMBDA_E": 0.04,
+  "LAMBDA_S": 0.02,
+  "LAMBDA_R": 1.0,
+  "STIM_LAM_GAIN": 0.025,
+  "STIM_OSC_GAIN": 0.04,
+  "STIM_SPREAD_MM": 20.0,
+  "HOP_KAPPA": 1.0,
+  "GAMMA_EDGE": 0.2,
+  "WAVEFORMS": {
+   "steady": 0.0,
+   "10hz": 10.0,
+   "40hz": 40.0
+  },
+  "RECALL_DEFICIT_FLOOR": 0.05,
+  "A_MAX_STIM": 1.0
+ },
+ "patient_id": 32,
+ "year": 24,
+ "memory_d": 0.6763366812287531,
+ "D_untreated": 1.0,
+ "plan": "Calm frontal inf orb 2 r (at 10 hz, strength 0.42).",
+ "plan_targets": [
+  {
+   "region": 11,
+   "sign": -1,
+   "amplitude": 0.4186240255383068,
+   "waveform": "10hz",
+   "duty": 1.0
+  }
+ ],
+ "search_J": 0.9546255601417547,
+ "scan_top5": [
+  {
+   "region": 75,
+   "name": "Temporal_Mid_R",
+   "J": 0.9886610095678854
+  },
+  {
+   "region": 74,
+   "name": "Temporal_Mid_L",
+   "J": 0.9940792369458484
+  },
+  {
+   "region": 79,
+   "name": "Temporal_Inf_R",
+   "J": 1.0000924759487728
+  },
+  {
+   "region": 19,
+   "name": "Frontal_Sup_Medial_R",
+   "J": 1.0085462125056852
+  },
+  {
+   "region": 15,
+   "name": "Supp_Motor_Area_R",
+   "J": 1.0095729067929755
+  }
+ ],
+ "rows": [
+  {
+   "method": "optimized",
+   "seed": 1628301042,
+   "J": 0.9593583896761827,
+   "D": 0.9423485466858668,
+   "recall": 0.3758333333333333,
+   "percent_restored": 5.765145331413324
+  },
+  {
+   "method": "optimized",
+   "seed": 1628301043,
+   "J": 0.9549433892695608,
+   "D": 0.9379335462792449,
+   "recall": 0.3758333333333333,
+   "percent_restored": 6.206645372075514
+  },
+  {
+   "method": "optimized",
+   "seed": 1628301044,
+   "J": 0.9487165632443736,
+   "D": 0.9317067202540577,
+   "recall": 0.3758333333333333,
+   "percent_restored": 6.829327974594235
+  },
+  {
+   "method": "no_treatment",
+   "seed": 1628301042,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.3758333333333333,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "no_treatment",
+   "seed": 1628301043,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.3758333333333333,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "no_treatment",
+   "seed": 1628301044,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.3758333333333333,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "global_40hz",
+   "seed": 1628301042,
+   "J": 1.000639314316762,
+   "D": 1.000139314316762,
+   "recall": 0.3758333333333333,
+   "percent_restored": -0.013931431676206252
+  },
+  {
+   "method": "global_40hz",
+   "seed": 1628301043,
+   "J": 1.0005070503940683,
+   "D": 1.0000070503940683,
+   "recall": 0.3758333333333333,
+   "percent_restored": -0.0007050394068341959
+  },
+  {
+   "method": "global_40hz",
+   "seed": 1628301044,
+   "J": 1.0006797339220872,
+   "D": 1.0001797339220873,
+   "recall": 0.3758333333333333,
+   "percent_restored": -0.017973392208725514
+  },
+  {
+   "method": "precuneus",
+   "seed": 1628301042,
+   "J": 1.0445625016358517,
+   "D": 0.9821511541181212,
+   "recall": 0.3626666666666666,
+   "percent_restored": 1.784884588187885
+  },
+  {
+   "method": "precuneus",
+   "seed": 1628301043,
+   "J": 1.045633361051112,
+   "D": 0.9832220135333813,
+   "recall": 0.3626666666666666,
+   "percent_restored": 1.6777986466618655
+  },
+  {
+   "method": "precuneus",
+   "seed": 1628301044,
+   "J": 1.0486299095707639,
+   "D": 0.9862185620530333,
+   "recall": 0.3626666666666666,
+   "percent_restored": 1.3781437946966735
+  },
+  {
+   "method": "dlpfc",
+   "seed": 1628301042,
+   "J": 1.0567413924632434,
+   "D": 0.9829116052292008,
+   "recall": 0.36183333333333334,
+   "percent_restored": 1.7088394770799153
+  },
+  {
+   "method": "dlpfc",
+   "seed": 1628301043,
+   "J": 1.0590295620853494,
+   "D": 0.9851997748513068,
+   "recall": 0.36183333333333334,
+   "percent_restored": 1.480022514869317
+  },
+  {
+   "method": "dlpfc",
+   "seed": 1628301044,
+   "J": 1.057844995245914,
+   "D": 0.9840152080118714,
+   "recall": 0.36183333333333334,
+   "percent_restored": 1.5984791988128633
+  }
+ ],
+ "seconds": 543.3
+}

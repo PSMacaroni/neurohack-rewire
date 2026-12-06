@@ -251,7 +251,9 @@ def plot(summ: pd.DataFrame) -> Path:
     head = ("E7: one guessed constant changed at a time; personalized vs every fixed plan, " + "; ".join(parts)
             + (f".  {partial} row(s) still running, shown with their n" if partial else ""))
     fig.suptitle(head + "\n'win' = lower J than all 4 fixed plans; 'same area' = same target regions as the reference, "
-                 "left/right ignored; grey band: within 2x run-to-run noise", fontsize=9.5)
+                 "left/right ignored; grey band: within 2x run-to-run noise\nBlank year-18 rows: not run (stimulation-physics and "
+                 "memory constants were tested at year 24 only, for time; the memory weight has no effect at year 18)",
+                 fontsize=9.5)
     fig.legend(h, l, loc="lower center", fontsize=8, ncol=2, bbox_to_anchor=(0.5, 0.0), frameon=False)
     fig.tight_layout(rect=(0, 0.05, 0.93, 0.93))
     out = config.FIG_DIR / "e7_sensitivity.png"

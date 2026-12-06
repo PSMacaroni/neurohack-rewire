@@ -1,0 +1,195 @@
+{
+ "condition": "lamR_x2",
+ "overrides": {
+  "LAMBDA_R": 2.0
+ },
+ "base_config": {
+  "LAMBDA_E": 0.04,
+  "LAMBDA_S": 0.02,
+  "LAMBDA_R": 1.0,
+  "STIM_LAM_GAIN": 0.025,
+  "STIM_OSC_GAIN": 0.04,
+  "STIM_SPREAD_MM": 20.0,
+  "HOP_KAPPA": 1.0,
+  "GAMMA_EDGE": 0.2,
+  "WAVEFORMS": {
+   "steady": 0.0,
+   "10hz": 10.0,
+   "40hz": 40.0
+  },
+  "RECALL_DEFICIT_FLOOR": 0.05,
+  "A_MAX_STIM": 1.0
+ },
+ "patient_id": 190,
+ "year": 24,
+ "memory_d": 0.6484448694492064,
+ "D_untreated": 1.0,
+ "plan": "Excite temporal inf r (steady, strength 0.90); calm occipital sup l (steady, strength 0.02).",
+ "plan_targets": [
+  {
+   "region": 79,
+   "sign": 1,
+   "amplitude": 0.9009782563409167,
+   "waveform": "steady",
+   "duty": 1.0
+  },
+  {
+   "region": 46,
+   "sign": -1,
+   "amplitude": 0.015550793486223055,
+   "waveform": "steady",
+   "duty": 1.0
+  }
+ ],
+ "search_J": 0.6070374056184035,
+ "scan_top5": [
+  {
+   "region": 78,
+   "name": "Temporal_Inf_L",
+   "J": 0.8836104942736589
+  },
+  {
+   "region": 79,
+   "name": "Temporal_Inf_R",
+   "J": 0.9243718143459914
+  },
+  {
+   "region": 75,
+   "name": "Temporal_Mid_R",
+   "J": 0.9340999156118143
+  },
+  {
+   "region": 74,
+   "name": "Temporal_Mid_L",
+   "J": 0.9411415069318866
+  },
+  {
+   "region": 51,
+   "name": "Occipital_Inf_R",
+   "J": 0.9873579987944543
+  }
+ ],
+ "rows": [
+  {
+   "method": "optimized",
+   "seed": 802885941,
+   "J": 0.610270321720505,
+   "D": 0.9929921047702329,
+   "recall": 0.498,
+   "percent_restored": 0.700789522976708
+  },
+  {
+   "method": "optimized",
+   "seed": 802885942,
+   "J": 0.6131481921217867,
+   "D": 0.9958699751715148,
+   "recall": 0.498,
+   "percent_restored": 0.4130024828485235
+  },
+  {
+   "method": "optimized",
+   "seed": 802885943,
+   "J": 0.6069075142038745,
+   "D": 0.9896292972536025,
+   "recall": 0.498,
+   "percent_restored": 1.0370702746397509
+  },
+  {
+   "method": "no_treatment",
+   "seed": 802885941,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.37766666666666665,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "no_treatment",
+   "seed": 802885942,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.37766666666666665,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "no_treatment",
+   "seed": 802885943,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.37766666666666665,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "global_40hz",
+   "seed": 802885941,
+   "J": 1.0006498419871668,
+   "D": 1.0001498419871668,
+   "recall": 0.37766666666666665,
+   "percent_restored": -0.014984198716683217
+  },
+  {
+   "method": "global_40hz",
+   "seed": 802885942,
+   "J": 1.0005637705897525,
+   "D": 1.0000637705897526,
+   "recall": 0.37766666666666665,
+   "percent_restored": -0.006377058975259864
+  },
+  {
+   "method": "global_40hz",
+   "seed": 802885943,
+   "J": 1.000549173556004,
+   "D": 1.000049173556004,
+   "recall": 0.37766666666666665,
+   "percent_restored": -0.004917355600397855
+  },
+  {
+   "method": "precuneus",
+   "seed": 802885941,
+   "J": 1.050510266697927,
+   "D": 0.9912215385484391,
+   "recall": 0.3723333333333333,
+   "percent_restored": 0.8778461451560915
+  },
+  {
+   "method": "precuneus",
+   "seed": 802885942,
+   "J": 1.0511367249160555,
+   "D": 0.9918479967665677,
+   "recall": 0.3723333333333333,
+   "percent_restored": 0.8152003233432348
+  },
+  {
+   "method": "precuneus",
+   "seed": 802885943,
+   "J": 1.0438785981957615,
+   "D": 0.9845898700462736,
+   "recall": 0.3723333333333333,
+   "percent_restored": 1.541012995372637
+  },
+  {
+   "method": "dlpfc",
+   "seed": 802885941,
+   "J": 1.0453017499608201,
+   "D": 0.9832462948673903,
+   "recall": 0.37433333333333335,
+   "percent_restored": 1.6753705132609653
+  },
+  {
+   "method": "dlpfc",
+   "seed": 802885942,
+   "J": 1.0414704692219217,
+   "D": 0.9794150141284919,
+   "recall": 0.37433333333333335,
+   "percent_restored": 2.0584985871508144
+  },
+  {
+   "method": "dlpfc",
+   "seed": 802885943,
+   "J": 1.0433473191789815,
+   "D": 0.9812918640855517,
+   "recall": 0.37433333333333335,
+   "percent_restored": 1.870813591444831
+  }
+ ],
+ "seconds": 446.9
+}
