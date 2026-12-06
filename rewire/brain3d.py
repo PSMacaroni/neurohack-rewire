@@ -28,7 +28,7 @@ import plotly.graph_objects as go
 from . import brain, config, disease, pipeline, regions
 from .types import PatientParams, Plan, Target
 
-BG = "#04060c"
+BG = "#0c0f14"                     # matches the app card colour (rewire/ui.py TOKENS["card"])
 STATUS_COLORS = {"working": "#2ee6d6", "weakened": "#ffb020", "lost": "#ff4040",
                  "reactivated": config.BRAIN3D_COLOR_REACTIVATED}
 STATUS_WORDS = {"working": "Working (80%+ of healthy)", "weakened": "Weakened (40-80%)",
@@ -1500,7 +1500,7 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
     m1.metric("Pathways working", cnt["working"])
     m2.metric("Weakened", cnt["weakened"])
     m3.metric("Lost", cnt["lost"])
-    m4.metric("Memory recall (model)", f"{100 * mem['recall']:.0f}%",
+    m4.metric("Recall (model)", f"{100 * mem['recall']:.0f}%",
               f"{100 * (mem['recall'] - mem['recall_healthy']):+.0f} pts vs healthy")
 
     with st.expander("Background pathways and looks", expanded=False):
@@ -1523,7 +1523,7 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
 
     h1, h2, h3 = st.columns([3, 1, 1])
     hl = h1.multiselect("Highlight regions", list(range(len(names))), key="b3d_hl", format_func=lambda i: names[i])
-    only = h2.checkbox("Only their pathways", False, key="b3d_only")
+    only = h2.checkbox("Only theirs", False, key="b3d_only", help="Show only the highlighted regions' pathways")
     focus = h3.checkbox("Focus camera", False, key="b3d_focus")
 
     stim, stim_region, field, reactivation, extra, device_note = None, None, None, None, [], None
