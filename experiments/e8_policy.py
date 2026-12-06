@@ -40,8 +40,8 @@ def template_plan(year: int) -> Plan:
 
 
 def run_one(job):
-    rec, plans, ms = job
-    out = OUT / f"p{rec['patient_id']}_y{rec['year']}.json"
+    rec, plans, ms, out_dir = job
+    out = Path(out_dir) / f"p{rec['patient_id']}_y{rec['year']}.json"
     if out.exists():
         return
     from rewire.pipeline import build_context, evaluate
@@ -68,7 +68,12 @@ def main_region(d: dict) -> int | None:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--limit", type=int, default=None, help="only the first N test patient-stages (a quick check)")
+    ap.add_argument("--out", default=None, help="folder for per-patient files (default results/e8)")
     a = ap.parse_args()
+    global OUT
+    if a.out:
+        OUT = Path(a.out)
     OUT.mkdir(parents=True, exist_ok=True)
     train, test = policy.load_cohort("train"), policy.load_cohort("test")
     sur = policy.SurrogatePolicy.load()
@@ -76,7 +81,7 @@ def main():
                                                 [r["best"] for r in train if r["year"] == y])
           for y in {r["year"] for r in test}}
     jobs, hits = [], []
-    for r in test:
+    for r in test[:a.limit]:
         f = np.array(r["features"], np.float32)
         t0 = time.perf_counter()
         pol = sur.recommend(f)
@@ -87,7 +92,7 @@ def main():
             hits.append(opt_region in top3)
         plans = {"policy": pol.to_dict(), "nearest": nn[r["year"]].recommend(f),
                  "average_brain": template_plan(r["year"]).to_dict()}
-        jobs.append((r, plans, ms))
+        jobs.append((r, plans, ms, str(OUT)))
     with Pool(a.workers) as pool:
         pool.map(run_one, jobs)
 
