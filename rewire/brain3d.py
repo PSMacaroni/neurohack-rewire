@@ -1538,7 +1538,7 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
         sign = e2.radio("Action", [1, -1], key="b3d_sign", format_func=lambda s: "excite" if s > 0 else "calm")
         amp = e3.slider("Strength", 0.0, 1.0, 0.5, 0.05, key="b3d_amp")
         wave = e4.selectbox("Waveform", list(config.WAVEFORMS), key="b3d_wave")
-        if st.checkbox("Show this region's field on the brain", True, key="b3d_preview"):
+        if st.checkbox("Show this region's field on the brain", False, key="b3d_preview"):   # off: the expander body runs even when closed
             stim_region = region
         pre = precomputed_stage(patient, year)
         if pre is not None:
