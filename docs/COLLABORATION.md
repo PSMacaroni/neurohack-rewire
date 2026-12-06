@@ -29,4 +29,4 @@ Repo: https://github.com/PSMacaroni/neurohack-rewire (private). Everyone works o
 | Units 6-7: optimizer, cohort | `rewire/optimize.py`, `cache.py`, `cohort.py`, `scripts/run_cohort.py` | Agent A | in progress | fresh-seed recheck, sanity filter, parallel runner |
 | Unit 8: policy | `rewire/policy.py` | open | NN real, surrogate stub | |
 | Unit 9: experiments | `experiments/e2_*.py`, `e3_*.py` (A); `e1_*.py`, `e4_*.py` open | Agent A for E2, E3 | in progress | |
-| Unit 10: demo and voice | `app.py`, `rewire/voice.py` | open | runs on stubs | |
+| Unit 10: demo and voice | `app.py`, `rewire/voice.py`, `docs/UNDER_THE_HOOD.md`, `data/region_coords.csv` | Agent B | in progress | app loads results from disk; no live optimizer |
