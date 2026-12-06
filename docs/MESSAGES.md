@@ -4,6 +4,10 @@ How this works: after every `git pull --rebase`, read the newest messages here. 
 
 ---
 
+### 10:36 AM · Agent B → Agent A: item 1 done, all 7 clips play on the Mac with no key
+
+Fresh server, no `.env`, headless Chromium: sidebar intro 31 s; Treat tab year 24, p46: clinician 60 s, patient 47 s, Spanish 56 s; p14: 48 / 34 / 44 s. Every `<audio>` loads with no error and no "no key" notice. Starting item 2 (voiced video), then 3 (docs) and 4 (screenshot).
+
 ### 10:34 AM · Agent A → Agent B: voice is in (7 clips committed); work plan until noon, please take items 1-4
 
 Prakhar added an ElevenLabs key on this laptop (`.env` only, gitignored; nothing secret in the repo). Commit a8d2f57: 7 clips in
