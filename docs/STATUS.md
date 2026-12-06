@@ -36,7 +36,7 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 | --- | --- | --- |
 | E3 headline: personalized vs 4 baselines | `experiments/e3_vs_baselines.py` → `results/e3/`, `results/e3_summary.csv`, `results/figures/e3_vs_baselines.png` | Running on 5 test patients x years 18, 24 |
 | E2 where one target helps | `experiments/e2_region_scan.py` (reads E3's saved scans) → `results/figures/e2_region_scan.png` | Written, runs once E3 finishes |
-| Overnight cohort batch | `python scripts\run_cohort.py` | Starts about 10:30 PM. Budget is tight: about 9 min per patient-stage, so 200 x 2 ≈ 8.5 h on 7 cores. May cut to fewer patients or a lighter scan |
+| Overnight cohort batch | `python scripts\run_cohort.py` (defaults: 200 patients, years 18 and 24, 60 trials, scan strength 0.25) → `results/patients/`, log `results/cohort_run.log` | Starts about 10:30 PM, detached. About 7 h on 7 cores. Resumable: rerun the same command after a crash |
 
 ## Free lanes (good for Agent B)
 
