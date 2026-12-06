@@ -403,7 +403,7 @@ with tab_p:
 
         TR = B.get("tracts")
         if TR:
-            st.subheader("The major pathways Alzheimer's damages")
+            ui.section(st, "02 · pathways", "The major pathways Alzheimer's damages")
             tdf = pd.concat([pd.DataFrame({"year": TR["years"], "integrity": v, "pathway": k})
                              for k, v in TR["integrity"].items()])
             now_tr = tdf[tdf.year == min(TR["years"], key=lambda y_: abs(y_ - year))]
@@ -426,7 +426,7 @@ with tab_p:
 
         MP = B.get("memory_picture")
         if MP:
-            st.subheader("Inside the memory network")
+            ui.section(st, "03 · memory", "Inside the memory network")
             yi = min(range(len(MP["years"])), key=lambda i_: abs(MP["years"][i_]["year"] - year))
             Y0, Yy = MP["years"][0], MP["years"][yi]
             g1, g2, g3 = st.columns([1, 1, 1.2])
@@ -550,7 +550,7 @@ with tab_t:
             recommend = get_policy()
             if recommend is not None:
                 st.divider()
-                st.subheader("Instant plan from the learned policy")
+                ui.section(st, "policy · surrogate MLP", "Instant plan from the learned policy")
                 st.caption("A neural network trained on the cohort's region scans predicts the score of every single-target "
                            "plan for this brain and returns the best. It takes milliseconds instead of minutes, "
                            "and it only proposes one steady target.")
@@ -577,7 +577,7 @@ with tab_t:
                                "Both say: no stimulation.")
 
             st.divider()
-            st.subheader("Spoken briefing")
+            ui.section(st, "voice · ElevenLabs", "Spoken briefing")
             audience = st.radio("Who is listening?", voice.AUDIENCES, horizontal=True,
                                 format_func=lambda a: {"clinician": "Clinician (technical)",
                                                        "patient": "Patient or caregiver (plain words)",
@@ -594,7 +594,7 @@ with tab_c:
         cy = st.radio("Stage", stage_years, horizontal=True, format_func=lambda y: f"year {y}",
                       index=len(stage_years) - 1, key="cmp_year")
         mtc = method_table(B["stages"][str(cy)])
-        st.subheader(f"Patient {pid}, year {cy}: personalized plan vs one-size-fits-all")
+        ui.section(st, f"01 · patient {pid:03d} · year {cy}", "Personalized plan vs one-size-fits-all")
         st.altair_chart(method_bars(mtc), width="stretch")
         st.caption(f"Bars: mean over fresh noise seeds; lines: lowest to highest seed. Grey band: ±{NOISE_PCT:.1f}%, "
                    "within 2x run-to-run noise. Baselines: no treatment; 40 Hz to every region (gamma sensory "
@@ -605,7 +605,7 @@ with tab_c:
 
         ct = cohort_table(bundles, cy)
         if len(ct) > 1:
-            st.subheader(f"Every patient in this demo, year {cy}")
+            ui.section(st, f"02 · cohort · year {cy}", "Every patient in this demo")
             st.altair_chart(cohort_chart(ct), width="stretch")
             n_beat = int(ct["beats every fixed plan (J)"].sum())
             n_none = int((ct["first target"] == "none").sum())
@@ -620,7 +620,7 @@ with tab_c:
                 st.dataframe(ct[["patient", "plan", "personalized", "best fixed plan", "best fixed", "source"]].round(1),
                              hide_index=True, width="stretch")
 
-        st.subheader("Across patients (E3)")
+        ui.section(st, "03 · E3 · held-out patients", "Across patients")
         shown = False
         for tag, label in (("_cohort", "held-out cohort patients"), ("", "E3 test patients")):
             fig = config.FIG_DIR / f"e3_vs_baselines{tag}.png"
@@ -647,7 +647,7 @@ with tab_c:
 # ---------- 4. Under the hood ----------
 with tab_h:
     if is_open(tab_h):
-        st.subheader("How it works")
+        ui.section(st, "01 · pipeline", "How it works")
         st.graphviz_chart("""
         digraph {
           bgcolor="transparent"; rankdir=LR; pad=0.25; nodesep=0.35; ranksep=0.45;
@@ -664,7 +664,7 @@ with tab_h:
         doc = config.ROOT / "docs" / "UNDER_THE_HOOD.md"
         st.markdown(doc.read_text(encoding="utf-8") if doc.exists() else "_docs/UNDER_THE_HOOD.md is missing._")
 
-        st.subheader("The evidence, one experiment at a time")
+        ui.section(st, "02 · experiments", "The evidence, one experiment at a time")
         st.caption("Each figure's title states what it found. Figures are made by `experiments/e*.py` and loaded from "
                    "`results/figures/`; the full record of every number and decision is in `docs/LAB_NOTEBOOK.md`.")
         for prefix, question in EVIDENCE:
@@ -680,7 +680,7 @@ with tab_h:
         except Exception:
             log_rows = []
         if log_rows:
-            st.subheader("Who built what, when")
+            ui.section(st, "03 · AI transparency", "Who built what, when")
             ldf = pd.DataFrame(log_rows)
             ldf["ask_short"] = ldf["ask"].str.slice(0, 120)
             order = ["Planning (claude.ai)", "Agent A", "Agent B"]
@@ -720,3 +720,6 @@ with tab_3d:
             except Exception as e:                         # the explorer must never take down the other tabs
                 st.warning(f"3D explorer hit an error ({type(e).__name__}: {e}). The other tabs are unaffected.")
             fix_3d_camera()
+
+ui.status_line(st, [f"source results/demo/p{pid:03d}.json", f"{len(bundles)} held-out patients",
+                    "3 judge seeds per plan", "noise floor ±3.4% restored", "model units · not medical advice"])

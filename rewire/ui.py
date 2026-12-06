@@ -84,6 +84,16 @@ code {{ font-family: {MONO} !important; color: #b9cdf5 !important; background: #
 [data-testid="stMarkdownContainer"] td {{ border: none !important; border-top: 1px solid var(--hair) !important; color: #c9d6ec; }}
 [data-testid="stMarkdownContainer"] tr:first-child td {{ border-top: none !important; }}
 
+/* section headings, status line */
+.rw-section {{ margin: 1.4rem 0 .55rem; }}
+.rw-section .rw-label {{ color: #6f86b3; margin-bottom: 3px; }}
+.rw-h {{ font-size: 1.32rem; font-weight: 560; letter-spacing: -0.025em; color: var(--frost); }}
+.rw-status {{ margin: 2.2rem 0 .5rem; padding: 10px 14px; border: 1px solid var(--hair); border-radius: 999px;
+  background: var(--card); font-family: {MONO}; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--mist); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }}
+.rw-sep {{ color: #3a4256; }}
+.rw-dot {{ width: 7px; height: 7px; border-radius: 50%; background: #7fd1b9; box-shadow: 0 0 8px #7fd1b9; margin-right: 4px; }}
+
 /* plan card */
 .rw-plan {{ border-radius: 12px; padding: 14px 18px 15px; margin: 4px 0 10px;
   background: linear-gradient(180deg, rgba(74,128,232,.13), rgba(74,128,232,.04)); border: 1px solid rgba(74,128,232,.45);
@@ -128,6 +138,19 @@ code {{ font-family: {MONO} !important; color: #b9cdf5 !important; background: #
 
 def inject_css(st) -> None:
     st.html(CSS)
+
+
+def section(st, eyebrow: str, title: str) -> None:
+    """A section heading with a monospace eyebrow label above it (lab-notebook style)."""
+    import html
+    st.html(f'<div class="rw-section"><div class="rw-label">{html.escape(eyebrow)}</div>'
+            f'<div class="rw-h">{html.escape(title)}</div></div>')
+
+
+def status_line(st, parts: list[str]) -> None:
+    import html
+    st.html('<div class="rw-status">' + '<span class="rw-dot"></span>' +
+            ' <span class="rw-sep">/</span> '.join(html.escape(p) for p in parts) + '</div>')
 
 
 def plan_card(st, label: str, text: str, accent: str | None = None) -> None:
