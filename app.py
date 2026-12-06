@@ -133,7 +133,7 @@ def brain_map(values: np.ndarray, title: str, scheme: str, domain=(0, 1), target
         layers.append(alt.Chart(tt).mark_text(fontWeight="bold", fontSize=14, color="white").encode(
             x="x:Q", y="y:Q", text="num:N", tooltip=[alt.Tooltip("label:N", title="target"), "action:N"]))
     return alt.layer(*layers).resolve_scale(color="independent").properties(
-        title=alt.TitleParams(title, subtitle="seen from above, front at top, left on left"),
+        title=alt.TitleParams(title, subtitle="seen from above, front at top, left on left", subtitleColor="#8a8f98"),
         width=w, height=int(w * yr / xr), padding={"left": 14, "right": 6, "top": 6, "bottom": 6})
 
 
