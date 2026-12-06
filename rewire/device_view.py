@@ -54,12 +54,12 @@ def device_figure(montage, targets=(), mode: str = "tdcs", height: int = 560):
     lo, hi = allp.min(0) - 8, allp.max(0) + 8                                  # surface, regions and pins all inside
     fig = go.Figure(traces)
     fig.update_layout(
-        height=height, margin=dict(l=0, r=0, t=30, b=0), paper_bgcolor="#05070d",
+        height=height, margin=dict(l=0, r=0, t=30, b=0), paper_bgcolor="#0c0f14",
         font=dict(color="#e6e6e6"),
         title=dict(text=f"{electrodes.montage_text(montage, mode)}: where the current goes",
                    font=dict(size=13, color="#e6e6e6")),
         legend=dict(x=0.01, y=0.95, bgcolor="rgba(0,0,0,0.35)", font=dict(size=11, color="#e6e6e6")),
         scene=dict(xaxis=dict(axis, range=[lo[0], hi[0]]), yaxis=dict(axis, range=[lo[1], hi[1]]),
-                   zaxis=dict(axis, range=[lo[2], hi[2]]), aspectmode="data", bgcolor="#05070d",
+                   zaxis=dict(axis, range=[lo[2], hi[2]]), aspectmode="data", bgcolor="#0c0f14",
                    camera=dict(eye=dict(x=-0.75, y=1.05, z=0.45))))   # front-left: both temporal sides, forehead
     return fig

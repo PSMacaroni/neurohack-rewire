@@ -311,8 +311,14 @@ pid = st.sidebar.selectbox("Simulated patient", ids, format_func=lambda i: f"Pat
 B = bundles[pid]
 stage_years = [int(y) for y in B["stages"]]
 side = {"both": "both sides", "left": "left side", "right": "right side"}.get(B["tau_seed_side"], B["tau_seed_side"])
-st.sidebar.markdown(f"**Tau starts:** {side}  \n**Stages with a plan:** "
-                    + ", ".join(f"year {y}" for y in stage_years))
+src = sorted({st_["source"] for st_ in B["stages"].values()})
+st.sidebar.html(
+    '<div class="rw-side">'
+    f'<div><div class="rw-label">Patient</div><div class="rw-v">{pid:03d}</div></div>'
+    f'<div><div class="rw-label">Tau starts</div><div class="rw-v">{side}</div></div>'
+    f'<div><div class="rw-label">Plans at</div><div class="rw-v">yr {" / ".join(str(y) for y in stage_years)}</div></div>'
+    f'<div><div class="rw-label">Source</div><div class="rw-v">{", ".join(src)}</div></div>'
+    '</div>')
 intro_clip = voice.cached_audio(voice.INTRO, "clinician")
 if intro_clip:
     st.sidebar.caption("Hear a 30-second introduction (ElevenLabs):")

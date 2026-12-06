@@ -71,6 +71,9 @@ code {{ font-family: {MONO} !important; color: #b9cdf5 !important; background: #
 /* sidebar */
 [data-testid="stSidebar"] {{ border-right: 1px solid var(--hair); }}
 [data-testid="stSidebar"] h1 {{ font-size: 1.35rem !important; }}
+.rw-side {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding: 12px 14px; margin: 4px 0 8px;
+  background: var(--card); border: 1px solid var(--hair); border-radius: 12px; }}
+.rw-v {{ font-size: 14px; font-weight: 510; color: var(--frost); margin-top: 2px; letter-spacing: -0.01em; }}
 .rw-label {{ font-family: {MONO}; font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--mist); }}
 
 /* markdown tables (Under the hood) */
