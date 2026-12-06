@@ -153,3 +153,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 - 2026-12-06 11:00 · Agent A · Devpost gallery: swapped in the new Treat and Under-the-hood screenshots, added two-patients (13 images) · none (Devpost only)
 - 2026-12-06 11:36 · Agent B · Voiced backup video re-recorded from the polished app (intro + p46 patient briefing, briefing realigned to the new Treat start) · results/video/rewire_demo.mp4, results/video/rewire_demo_silent.mp4, docs/MESSAGES.md
 - 2026-12-06 11:39 · Agent A · New voiced video uploaded to YouTube (unlisted) and swapped on Devpost; links updated · README.md, docs/STATUS.md, docs/PRESENTER_SHEET.md, docs/MESSAGES.md
+- 2026-12-06 11:42 · Agent A · Study guide for Prakhar: model block by block, app tab by tab, E1-E9, glossary, limits, AI use · docs/STUDY_GUIDE.md
