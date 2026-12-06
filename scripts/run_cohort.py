@@ -23,6 +23,7 @@ from rewire import cohort, config  # noqa: E402
 
 
 def out_path(pid: int, year: int) -> Path:
+    config.PATIENT_DIR.mkdir(parents=True, exist_ok=True)  # git stash/rebase deletes the folder while it is empty
     return config.PATIENT_DIR / f"p{pid:04d}_y{year}.json"
 
 
