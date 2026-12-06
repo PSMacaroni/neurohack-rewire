@@ -1670,6 +1670,10 @@ def _device_panel(st, el, patient, year, pid):
     if not modes:
         st.info("The device model has no presets or 10-20 sites yet.")
         return None, None, [], None
+    # Streamlit runs a collapsed expander's body too, so without this the default preset's field and pins were
+    # drawn on every view (the amber slab over the frontal lobe). Off until the user asks for it.
+    if not st.toggle("Show a device on the brain", False, key="b3d_dev_show"):
+        return None, None, [], None
     choice = st.radio("Montage", modes, horizontal=True, key="b3d_dev_mode",
                       format_func=lambda m: "preset from studies" if m == "preset" else "place anode and cathode")
     if choice == "preset":
