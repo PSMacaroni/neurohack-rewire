@@ -1,0 +1,74 @@
+{
+ "patient_id": 33,
+ "year": 18,
+ "optimizer_plan": "Excite frontal inf orb 2 l (steady, strength 0.99).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "F5",
+     2.0
+    ],
+    [
+     "FT8",
+     -2.0
+    ]
+   ],
+   "text": "anode F5, cathode FT8, 2.0 mA",
+   "kind": "pair",
+   "fraction": 0.9478986490872646,
+   "spill": 0.0,
+   "plan_text": "Excite frontal inf orb 2 l (steady, strength 0.94)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 1023466841,
+   "J": 0.9869908868099033,
+   "D": 0.9376543146334008,
+   "recall": 0.8933333333333333,
+   "percent_restored": 6.234568536659923,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1023466842,
+   "J": 1.004785858854805,
+   "D": 0.9554492866783026,
+   "recall": 0.8933333333333333,
+   "percent_restored": 4.4550713321697355,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1023466843,
+   "J": 0.9921793763583361,
+   "D": 0.9428428041818335,
+   "recall": 0.8933333333333333,
+   "percent_restored": 5.715719581816647,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 1023466841,
+   "J": 0.9874243778016764,
+   "D": 0.9420800016043478,
+   "recall": 0.8933333333333333,
+   "percent_restored": 5.791999839565221
+  },
+  {
+   "method": "tdcs",
+   "seed": 1023466842,
+   "J": 1.0025892603061615,
+   "D": 0.9572448841088329,
+   "recall": 0.8933333333333333,
+   "percent_restored": 4.275511589116709
+  },
+  {
+   "method": "tdcs",
+   "seed": 1023466843,
+   "J": 0.9923891731973985,
+   "D": 0.9470447970000699,
+   "recall": 0.8933333333333333,
+   "percent_restored": 5.295520299993006
+  }
+ ]
+}

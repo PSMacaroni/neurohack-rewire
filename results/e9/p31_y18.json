@@ -1,0 +1,74 @@
+{
+ "patient_id": 31,
+ "year": 18,
+ "optimizer_plan": "Excite paracentral lobule l (steady, strength 1.00).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "CPz",
+     2.0
+    ],
+    [
+     "AF6",
+     -2.0
+    ]
+   ],
+   "text": "anode CPz, cathode AF6, 2.0 mA",
+   "kind": "pair",
+   "fraction": 0.6031220562959737,
+   "spill": 0.0,
+   "plan_text": "Excite paracentral lobule l (steady, strength 0.60)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 289188332,
+   "J": 0.9570276447350053,
+   "D": 0.9072130244994145,
+   "recall": 0.8454999999999999,
+   "percent_restored": 9.278697550058546,
+   "method": "optimizer"
+  },
+  {
+   "seed": 289188333,
+   "J": 0.9362192939987336,
+   "D": 0.8864046737631428,
+   "recall": 0.8454999999999999,
+   "percent_restored": 11.35953262368572,
+   "method": "optimizer"
+  },
+  {
+   "seed": 289188334,
+   "J": 0.9416344531445765,
+   "D": 0.8918198329089857,
+   "recall": 0.8454999999999999,
+   "percent_restored": 10.81801670910143,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 289188332,
+   "J": 0.9716940607134222,
+   "D": 0.9472112451631951,
+   "recall": 0.8454999999999999,
+   "percent_restored": 5.27887548368049
+  },
+  {
+   "method": "tdcs",
+   "seed": 289188333,
+   "J": 0.9615877143901811,
+   "D": 0.937104898839954,
+   "recall": 0.8454999999999999,
+   "percent_restored": 6.289510116004604
+  },
+  {
+   "method": "tdcs",
+   "seed": 289188334,
+   "J": 0.9658754947324376,
+   "D": 0.9413926791822105,
+   "recall": 0.8454999999999999,
+   "percent_restored": 5.860732081778952
+  }
+ ]
+}

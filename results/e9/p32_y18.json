@@ -1,0 +1,74 @@
+{
+ "patient_id": 32,
+ "year": 18,
+ "optimizer_plan": "Excite rolandic oper r (steady, strength 0.87).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "C6",
+     2.0
+    ],
+    [
+     "FT8",
+     -2.0
+    ]
+   ],
+   "text": "anode C6, cathode FT8, 2.0 mA",
+   "kind": "pair",
+   "fraction": 0.7558550963271545,
+   "spill": 0.5099829420370425,
+   "plan_text": "Excite rolandic oper r (steady, strength 0.66); excite frontal inf oper r (steady, strength 0.51)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 1628301042,
+   "J": 0.981634700545756,
+   "D": 0.9415293063452144,
+   "recall": 0.9375000000000001,
+   "percent_restored": 5.847069365478563,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1628301043,
+   "J": 0.9764754182482458,
+   "D": 0.9363700240477042,
+   "recall": 0.9375000000000001,
+   "percent_restored": 6.36299759522958,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1628301044,
+   "J": 0.9870364188109084,
+   "D": 0.9469310246103668,
+   "recall": 0.9375000000000001,
+   "percent_restored": 5.306897538963318,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 1628301042,
+   "J": 0.9803814916187248,
+   "D": 0.9400688182586245,
+   "recall": 0.9375000000000001,
+   "percent_restored": 5.993118174137546
+  },
+  {
+   "method": "tdcs",
+   "seed": 1628301043,
+   "J": 0.9748617499570985,
+   "D": 0.9345490765969983,
+   "recall": 0.9375000000000001,
+   "percent_restored": 6.545092340300174
+  },
+  {
+   "method": "tdcs",
+   "seed": 1628301044,
+   "J": 0.9865499491004985,
+   "D": 0.9462372757403983,
+   "recall": 0.9375000000000001,
+   "percent_restored": 5.376272425960171
+  }
+ ]
+}
