@@ -5,6 +5,7 @@ Four tabs, matching the pitch:
     Treat          the recommended stimulation plan, the regions it targets, before/after spectra, spoken briefing
     Compare        this patient's plan vs the 4 baselines, plus the E3 result across patients
     Under the hood model pipeline, assumptions and limits, AI use log (judges score AI transparency)
+    3D brain       Agent A's explorer (rewire/brain3d.py, brain3d.streamlit_tab(st)); hidden until it exists
 
 Rule 4: nothing heavy runs here. The app only reads files:
     results/demo/p<id>.json   one bundle per patient, made by scripts/precompute_demo.py
@@ -191,7 +192,8 @@ st.markdown("An 80-region simulated brain develops Alzheimer's-like damage over 
             "An optimizer searches for **where** and **how hard** to stimulate to move its rhythm and memory back "
             "toward healthy. Everything here was computed ahead of time and is loaded from disk.")
 
-tab_p, tab_t, tab_c, tab_h = st.tabs(["1 · Patient", "2 · Treat", "3 · Compare", "4 · Under the hood"])
+tab_p, tab_t, tab_c, tab_h, tab_3d = st.tabs(["1 · Patient", "2 · Treat", "3 · Compare", "4 · Under the hood",
+                                              "5 · 3D brain"])
 
 # ---------- 1. Patient ----------
 with tab_p:
@@ -379,3 +381,18 @@ with tab_h:
     st.markdown(doc.read_text(encoding="utf-8") if doc.exists() else "_docs/UNDER_THE_HOOD.md is missing._")
     with st.expander("AI use log (AI_LOG.md): every Claude session, what it was asked, which files changed"):
         st.markdown((config.ROOT / "AI_LOG.md").read_text(encoding="utf-8"))
+
+# ---------- 5. 3D brain explorer (Agent A's rewire/brain3d.py; this tab only hosts it) ----------
+with tab_3d:
+    try:
+        from rewire import brain3d
+    except ImportError:
+        brain3d = None
+    if brain3d is None:
+        st.info("The 3D brain explorer (pathways working / weakened / lost by year, region filters, a one-region "
+                "stimulation experiment) is being built and will appear here.")
+    else:
+        try:
+            brain3d.streamlit_tab(st)
+        except Exception as e:                         # the explorer must never take down the other tabs
+            st.warning(f"3D explorer hit an error ({type(e).__name__}: {e}). The other tabs are unaffected.")

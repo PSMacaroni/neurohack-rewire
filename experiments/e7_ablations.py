@@ -81,6 +81,16 @@ for _k, _w in (("lamE", "dose penalty"), ("lamS", "target-count penalty"), ("lam
     LABELS[f"{_k}_x0.5"], LABELS[f"{_k}_x2"] = f"{_w} x0.5", f"{_w} x2"
 
 
+FROZEN = ("LAMBDA_E", "LAMBDA_S", "LAMBDA_R", "STIM_LAM_GAIN", "STIM_OSC_GAIN", "STIM_SPREAD_MM", "HOP_KAPPA",
+          "GAMMA_EDGE", "WAVEFORMS", "RECALL_DEFICIT_FLOOR", "A_MAX_STIM")
+
+
+def frozen_base() -> dict:
+    """Every constant E7 touches, read once at launch. Each job sets all of them (then its one change), so a
+    config.py edit during an overnight run can't mix two baselines."""
+    return {k: getattr(config, k) for k in FROZEN}
+
+
 def is_penalty_only(over: dict) -> bool:
     """True if the condition keeps the brain physics: it can reuse the base scan."""
     return bool(over) and set(over) <= SCAN_REUSABLE
@@ -99,11 +109,11 @@ def scan_path(pid: int, year: int) -> Path:
 
 
 def run_job(job) -> str:
-    cond, over, pid, year, trials = job
+    cond, over, pid, year, trials, base = job
     out = out_path(cond, pid, year)
     if out.exists():
         return f"{cond} p{pid} y{year}: done before"
-    for k, v in over.items():                       # this worker process only (maxtasksperchild=1)
+    for k, v in {**base, **over}.items():           # this worker process only (maxtasksperchild=1)
         if not k.startswith("_"):
             setattr(config, k, v)
     config.SCAN_AMPLITUDE_FRACTIONS = config.COHORT_SCAN_FRACTIONS
@@ -134,7 +144,7 @@ def run_job(job) -> str:
             for name, plan in {"optimized": best.plan, **optimize.baseline_plans()}.items()
             for s in judge_seeds(patient.seed) for r in [evaluate(ctx, plan, noise_seed=s)]]
     top = scan.groupby("region")["J"].min().nsmallest(5)
-    rec = {"condition": cond, "overrides": {k: v for k, v in over.items()}, "patient_id": pid, "year": year, "memory_d": ctx.memory_d,
+    rec = {"condition": cond, "overrides": {k: v for k, v in over.items()}, "base_config": base, "patient_id": pid, "year": year, "memory_d": ctx.memory_d,
            "D_untreated": ctx.D_untreated, "plan": best.plan.to_text(regions.names()),
            "plan_targets": [vars(t) for t in best.plan.targets], "search_J": best.J,
            "scan_top5": [{"region": int(r), "name": regions.names()[r], "J": float(j)} for r, j in top.items()],
@@ -233,8 +243,14 @@ def main():
         test = cohort.split_ids(cohort.make_cohort())["test"][:a.n]
         # year 18: the optimizer says "no stimulation" there, so only the objective weights can change that
         years = lambda c, o: (18, 24) if (c == "base" or is_penalty_only(o)) else (24,)  # noqa: E731
-        phase1 = [("base", {}, pid, y, a.trials) for pid in test for y in (18, 24)]
-        phase2 = [(c, o, pid, y, a.trials) for c, o in conds.items() if c != "base"
+        base = frozen_base()
+        (OUT / "base_config.json").write_text(json.dumps(base, indent=1)) if not (OUT / "base_config.json").exists() else None
+        saved = json.loads((OUT / "base_config.json").read_text())
+        if saved != json.loads(json.dumps(base)):
+            sys.exit(f"config.py changed since this E7 run started ({OUT / 'base_config.json'}). Finish it with the "
+                     "saved values (restore them in config.py) or move results/e7 aside and start over.")
+        phase1 = [("base", {}, pid, y, a.trials, base) for pid in test for y in (18, 24)]
+        phase2 = [(c, o, pid, y, a.trials, base) for c, o in conds.items() if c != "base"
                   for pid in test for y in years(c, o)]
         phase2.sort(key=lambda j: is_penalty_only(j[1]))          # physics jobs first: they're the long ones
         todo = [j for j in phase1 + phase2 if not out_path(j[0], j[2], j[3]).exists()]
