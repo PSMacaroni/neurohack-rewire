@@ -25,6 +25,11 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
 
 ### What it does
 
+- **A 3D brain you can explore.** A glass cortex with its wiring drawn as fibre bundles: pathways turn from
+  working to weakened to lost as the disease advances. Filter them, highlight a region and only its
+  pathways, colour regions by damage or activity, and stimulate a region to see which others react.
+  ⟨fill: named Alzheimer's tracts (cingulum, fornix, uncinate, ...) and electrode pins, once Agent A's
+  versions are in⟩
 - A **simulated patient** develops Alzheimer's-like damage over 30 years. Amyloid and tau spread along the
   wiring of an 80-region brain model, regions turn hyperactive and then fail, the alpha rhythm slows, and
   memory recall drops.
@@ -137,11 +142,12 @@ the spoken briefing is a fixed template that ElevenLabs reads.
 | Time | Say | Show |
 | --- | --- | --- |
 | 0:00–0:20 | "Implementation & Design. Every Alzheimer's brain breaks differently, but stimulation trials give everyone the same treatment, and the results come out mixed. We asked: what if a model of *your* brain picked the treatment?" | App title |
-| 0:20–1:00 | "This is a simulated brain: 80 regions wired like a real human connectome. Amyloid and tau spread through it over 30 years using a published model, and it shows the real signature: hyperactive first, then the rhythm slows from 10.5 to 8.6 hertz and memory fails." | **Patient** tab: drag the year slider 0 → 30, point at the maps and the 30-year chart |
-| 1:00–1:40 | "For this patient at year 24, the optimizer tried hundreds of plans: which regions, excite or calm, how strong, which rhythm. Here's its pick, and here's the spectrum moving back toward healthy." | **Treat** tab: press **Recommend**, point at the target and the spectrum. Play ~10 s of the **patient** voice briefing |
-| 1:40–2:20 | "Across ⟨fill n⟩ held-out patients, personalized plans restored ⟨fill⟩% of the healthy pattern vs ⟨fill⟩% for the best fixed plan. And at year 18 the model says *don't stimulate*: it knows when nothing helps." | **Compare** tab: bar chart with the noise band, then the E3 figure |
+| 0:20–0:50 | "This is a simulated brain: 80 regions wired like a real human connectome. Watch the pathways as Alzheimer's spreads over 30 years: green is working, orange weakened, red lost." | **1 · 3D brain** (opens first): drag the year slider; highlight a memory region with "Only their pathways" |
+| 0:50–1:00 | "Amyloid and tau follow a published model, and the brain shows the real signature: hyperactive first, then the rhythm slows from 10.5 to 8.6 hertz and memory fails." | **2 · Patient**: drag the year slider 0 → 30 |
+| 1:00–1:40 | "For this patient at year 24, the optimizer tried hundreds of plans: which regions, excite or calm, how strong, which rhythm. Here's its pick, and here's the spectrum moving back toward healthy." | **3 · Treat**: press **Recommend**, point at the target and the spectrum. Play ~10 s of the **patient** voice briefing |
+| 1:40–2:20 | "Across ⟨fill n⟩ held-out patients, personalized plans restored ⟨fill⟩% of the healthy pattern vs ⟨fill⟩% for the best fixed plan. And at year 18 the model says *don't stimulate*: it knows when nothing helps." | **4 · Compare**: every patient side by side, then the E3 figure |
 | 2:20–2:45 | "We also checked whether this is fragile. Halving or doubling every constant we guessed, ⟨fill from E7⟩." ⟨or, if the policy wins: "A trained model now gives the plan in milliseconds for patients it never saw."⟩ | E7 figure (or E8) |
-| 2:45–3:00 | "Limits: it's a simulation, the memory link is an assumption, and doses are model units, not milliamps. All our AI use is logged in the app. Twenty years from now, we think treatment gets chosen this way." | **Under the hood** tab |
+| 2:45–3:00 | "Limits: it's a simulation, the memory link is an assumption, and doses are model units, not milliamps. All our AI use is logged in the app. Twenty years from now, we think treatment gets chosen this way." | **5 · Under the hood** |
 
 Rehearse with a timer. If it runs long, cut the 2:20 line first.
 
@@ -154,7 +160,8 @@ voice briefing is in the recording. Pick **Patient 46** in the sidebar (two-targ
 
 | Time | Do | Say (or caption) |
 | --- | --- | --- |
-| 0–10 s | Patient tab, drag the slider from 0 to 30 slowly | "A simulated brain develops Alzheimer's over 30 years: amyloid, then tau, hyperactive then failing, rhythm slowing." |
+| 0–12 s | 3D brain tab: let it draw, drag the year slider, rotate a little | "A simulated brain: its pathways go from working to weakened to lost as Alzheimer's spreads." |
+| 12–20 s | Patient tab, drag the slider from 0 to 30 | "Amyloid, then tau; hyperactive, then failing; the rhythm slows." |
 | 10–25 s | Treat tab, year 24, press **Recommend a plan** | "The optimizer picks where and how hard to stimulate this patient. Here are the targets and the spectrum before and after." |
 | 25–40 s | Scroll to Spoken briefing, choose "Patient or caregiver", press play | (let the voice play) |
 | 40–52 s | Compare tab | "Against four one-size-fits-all treatments, on noise it never saw while searching." |

@@ -19,13 +19,14 @@ no internet. The one exception is the voice: the first play of a briefing that w
 
 ## Click path for judges (about 60 seconds)
 
-1. **Sidebar:** pick a patient. Patient 46 has a clear two-target plan.
-2. **1 · Patient:** drag the year slider from 0 to 30. Amyloid spreads, then tau; activity rises, then fails; the rhythm slows.
-3. **2 · Treat:** keep year 24, press **Recommend a plan**. Then **Ask the learned policy** (once the policy is trained).
-4. Scroll to **Spoken briefing**, pick *Patient or caregiver*, press play.
-5. **3 · Compare:** this patient's plan vs the 4 one-size-fits-all options, then the result across patients.
-6. **4 · Under the hood:** limits, the evidence (one figure per experiment), and the AI use log.
-7. **5 · 3D brain:** the explorer from Agent A.
+1. **1 · 3D brain** (opens first): the glass brain with its pathways. Drag the year slider: pathways turn
+   from working to weakened to lost. Highlight a region, try "Only their pathways", stimulate a region.
+2. **Sidebar:** pick a patient for the other tabs. Patient 46 has a clear two-target plan.
+3. **2 · Patient:** drag the year slider from 0 to 30. Amyloid spreads, then tau; activity rises, then fails; the rhythm slows.
+4. **3 · Treat:** keep year 24, press **Recommend a plan**. Open **Why this target?**. Then **Ask the learned policy** (once the policy is trained).
+5. Scroll to **Spoken briefing**, pick *Patient or caregiver*, press play.
+6. **4 · Compare:** this patient's plan vs the 4 one-size-fits-all options, every patient side by side, then the result across patients.
+7. **5 · Under the hood:** limits, the evidence (one figure per experiment), and the AI use log.
 
 ## Add the ElevenLabs key (once)
 

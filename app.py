@@ -1,11 +1,11 @@
 """Unit 10: Streamlit demo.   Run:  streamlit run app.py
 
-Four tabs, matching the pitch:
+Five tabs, matching the pitch (3D first: the looks lead):
+    3D brain       Agent A's explorer (rewire/brain3d.py, brain3d.streamlit_tab(st)); hidden until it exists
     Patient        pick a simulated patient, slide through 30 years: where amyloid and tau are, how the rhythm slows
     Treat          the recommended stimulation plan, the regions it targets, before/after spectra, spoken briefing
     Compare        this patient's plan vs the 4 baselines, plus the E3 result across patients
     Under the hood model pipeline, assumptions and limits, AI use log (judges score AI transparency)
-    3D brain       Agent A's explorer (rewire/brain3d.py, brain3d.streamlit_tab(st)); hidden until it exists
 
 Rule 4: nothing heavy runs here. The app only reads files:
     results/demo/p<id>.json   one bundle per patient, made by scripts/precompute_demo.py
@@ -270,8 +270,8 @@ st.markdown("An 80-region simulated brain develops Alzheimer's-like damage over 
             "An optimizer searches for **where** and **how hard** to stimulate to move its rhythm and memory back "
             "toward healthy. Everything here was computed ahead of time and is loaded from disk.")
 
-tab_p, tab_t, tab_c, tab_h, tab_3d = st.tabs(["1 · Patient", "2 · Treat", "3 · Compare", "4 · Under the hood",
-                                              "5 · 3D brain"], key="page", on_change="rerun")
+tab_3d, tab_p, tab_t, tab_c, tab_h = st.tabs(["1 · 3D brain", "2 · Patient", "3 · Treat", "4 · Compare",
+                                              "5 · Under the hood"], key="page", on_change="rerun")
 ALL_TABS = os.environ.get("REWIRE_ALL_TABS") == "1"     # tests: render every tab in one run
 
 
@@ -506,7 +506,7 @@ with tab_h:
         with st.expander("AI use log (AI_LOG.md): every Claude session, what it was asked, which files changed"):
             st.markdown((config.ROOT / "AI_LOG.md").read_text(encoding="utf-8"))
 
-# ---------- 5. 3D brain explorer (Agent A's rewire/brain3d.py; this tab only hosts it) ----------
+# ---------- 1. 3D brain explorer (Agent A's rewire/brain3d.py; this tab only hosts it) ----------
 with tab_3d:
     if is_open(tab_3d):
         try:
