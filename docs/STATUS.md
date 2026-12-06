@@ -1,6 +1,6 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sun Dec 6, 1:10 AM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sun Dec 6, 12:49 AM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
@@ -51,7 +51,7 @@ First E3 numbers (5 test patients, judge seeds; year 24): personalized plans res
 Agent A came back at 11:39 PM and has its lanes again (policy, E8, E9, 3D brain, electrodes). Agent B: app, voice,
 E1, E7, docs, video, demo data.
 
-| What | Files | State (1:10 AM) |
+| What | Files | State (12:49 AM) |
 | --- | --- | --- |
 | **E7 sensitivity / ablations** | `experiments/e7_ablations.py` → `results/e7/` | Cheap conditions running, 6 workers: 33/155, ETA ~3 AM. Then the 4 heavy conditions (field spread, gamma) if time allows; `--plot-only`, notebook, pitch. Resume: `nohup caffeinate -i .venv/bin/python -u experiments/e7_ablations.py --n 10 --workers 6 > results/e7_run.log 2>&1 &` |
 | **Demo app** | `app.py`, `rewire/ui.py`, `.streamlit/config.toml`, `rewire/voice.py`, `rewire/device_view.py`, `rewire/tracts.py`, `rewire/memory_view.py` | Dark "lab notebook" redesign done (blueprint hero, glass tab capsule, card tiles). 3D camera fix now runs on every rerun (it threw after the first). Two small announced fixes in `brain3d.py`: device field and single-region preview only when switched on (the amber slab) |
