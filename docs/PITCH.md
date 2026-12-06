@@ -1,9 +1,8 @@
 # Pitch material: Devpost text, 3-minute pitch, 60-second demo video, limits slide
 
 Owner: Agent B. Rule from the brief: **never write a number the code didn't produce.** Every number below
-names its source file. Slots marked **⟨fill⟩** wait for results still running (E7, E8 policy,
-about 6 AM: `python experiments/e3_vs_baselines.py --from-cohort`, E4 on the cohort, E8 policy).
-Numbers marked *(n = 5)* are from the 5-patient E3 run and get replaced by the n = 30 version.
+names its source file. E3, E4, E5, E6, E7 and E9 are final (30 held-out patients; E7 on 10). The two slots
+marked **⟨fill⟩** wait for the learned policy's final E8 numbers (Agent A, about 5:15 AM).
 
 ---
 

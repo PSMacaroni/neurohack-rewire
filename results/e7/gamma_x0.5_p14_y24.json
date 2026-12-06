@@ -1,0 +1,195 @@
+{
+ "condition": "gamma_x0.5",
+ "overrides": {
+  "GAMMA_EDGE": 0.1
+ },
+ "base_config": {
+  "LAMBDA_E": 0.04,
+  "LAMBDA_S": 0.02,
+  "LAMBDA_R": 1.0,
+  "STIM_LAM_GAIN": 0.025,
+  "STIM_OSC_GAIN": 0.04,
+  "STIM_SPREAD_MM": 20.0,
+  "HOP_KAPPA": 1.0,
+  "GAMMA_EDGE": 0.2,
+  "WAVEFORMS": {
+   "steady": 0.0,
+   "10hz": 10.0,
+   "40hz": 40.0
+  },
+  "RECALL_DEFICIT_FLOOR": 0.05,
+  "A_MAX_STIM": 1.0
+ },
+ "patient_id": 14,
+ "year": 24,
+ "memory_d": 0.7184015462770358,
+ "D_untreated": 1.0,
+ "plan": "Excite temporal inf r (at 10 hz, strength 0.66); excite temporal mid r (at 40 hz, strength 0.34).",
+ "plan_targets": [
+  {
+   "region": 79,
+   "sign": 1,
+   "amplitude": 0.655318756203766,
+   "waveform": "10hz",
+   "duty": 1.0
+  },
+  {
+   "region": 75,
+   "sign": 1,
+   "amplitude": 0.34468124379623416,
+   "waveform": "40hz",
+   "duty": 1.0
+  }
+ ],
+ "search_J": 0.7497818778636972,
+ "scan_top5": [
+  {
+   "region": 78,
+   "name": "Temporal_Inf_L",
+   "J": 0.9127147250588897
+  },
+  {
+   "region": 79,
+   "name": "Temporal_Inf_R",
+   "J": 0.9163126012538041
+  },
+  {
+   "region": 75,
+   "name": "Temporal_Mid_R",
+   "J": 0.9374393399617751
+  },
+  {
+   "region": 74,
+   "name": "Temporal_Mid_L",
+   "J": 0.9668190056549157
+  },
+  {
+   "region": 55,
+   "name": "Postcentral_R",
+   "J": 0.9987161907681565
+  }
+ ],
+ "rows": [
+  {
+   "method": "optimized",
+   "seed": 817699439,
+   "J": 0.7526060975947171,
+   "D": 0.975287050685403,
+   "recall": 0.48116666666666663,
+   "percent_restored": 2.4712949314597
+  },
+  {
+   "method": "optimized",
+   "seed": 817699440,
+   "J": 0.7500653361041805,
+   "D": 0.9727462891948664,
+   "recall": 0.48116666666666663,
+   "percent_restored": 2.7253710805133613
+  },
+  {
+   "method": "optimized",
+   "seed": 817699441,
+   "J": 0.7535553066562328,
+   "D": 0.9762362597469189,
+   "recall": 0.48116666666666663,
+   "percent_restored": 2.3763740253081145
+  },
+  {
+   "method": "no_treatment",
+   "seed": 817699439,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.331,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "no_treatment",
+   "seed": 817699440,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.331,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "no_treatment",
+   "seed": 817699441,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.331,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "global_40hz",
+   "seed": 817699439,
+   "J": 1.000585484889368,
+   "D": 1.000085484889368,
+   "recall": 0.331,
+   "percent_restored": -0.008548488936810372
+  },
+  {
+   "method": "global_40hz",
+   "seed": 817699440,
+   "J": 1.0006331851241803,
+   "D": 1.0001331851241804,
+   "recall": 0.331,
+   "percent_restored": -0.013318512418036832
+  },
+  {
+   "method": "global_40hz",
+   "seed": 817699441,
+   "J": 1.0005969930235727,
+   "D": 1.0000969930235728,
+   "recall": 0.331,
+   "percent_restored": -0.009699302357280004
+  },
+  {
+   "method": "precuneus",
+   "seed": 817699439,
+   "J": 1.0434430222957047,
+   "D": 0.9878776772149415,
+   "recall": 0.32216666666666677,
+   "percent_restored": 1.2122322785058537
+  },
+  {
+   "method": "precuneus",
+   "seed": 817699440,
+   "J": 1.0439101735636676,
+   "D": 0.9883448284829042,
+   "recall": 0.32216666666666677,
+   "percent_restored": 1.165517151709583
+  },
+  {
+   "method": "precuneus",
+   "seed": 817699441,
+   "J": 1.0451542406603052,
+   "D": 0.9895888955795419,
+   "recall": 0.32216666666666677,
+   "percent_restored": 1.0411104420458117
+  },
+  {
+   "method": "dlpfc",
+   "seed": 817699439,
+   "J": 1.052808451951517,
+   "D": 0.9922357647268474,
+   "recall": 0.325,
+   "percent_restored": 0.776423527315262
+  },
+  {
+   "method": "dlpfc",
+   "seed": 817699440,
+   "J": 1.0525455350626367,
+   "D": 0.991972847837967,
+   "recall": 0.325,
+   "percent_restored": 0.802715216203298
+  },
+  {
+   "method": "dlpfc",
+   "seed": 817699441,
+   "J": 1.052081541321344,
+   "D": 0.9915088540966743,
+   "recall": 0.325,
+   "percent_restored": 0.849114590332567
+  }
+ ],
+ "seconds": 466.1
+}

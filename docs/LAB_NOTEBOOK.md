@@ -471,7 +471,7 @@ then the full optimizer is re-run and every plan, including the 4 fixed baseline
 Conditions that only change a penalty weight reuse the base region scan (the scan doesn't depend on it).
 Memory-weight-only conditions skip year 18, where memory damage is 0 (item 7). "Same area" ignores left/right.
 
-**Result (all conditions except the four slow ones; 10 patients each; finished 2:50 AM).** "Win" = lower J than
+**Result (all 26 conditions, 10 patients each; finished 3:05 AM).** "Win" = lower J than
 all 4 fixed plans on the judge seeds; "same area" = same target regions as the reference, left/right ignored.
 
 | Condition | Year 18 wins | Year 24 wins | Same area (y18 / y24) | Median J y24 |
@@ -483,7 +483,8 @@ all 4 fixed plans on the judge seeds; "same area" = same target regions as the r
 | steady stim gain x0.5 / x2 | not run | 10/10 / 10/10 | 6 / 5 | 0.84 / 0.84 |
 | rhythmic stim gain x0.5 / x2 | not run | 10/10 / 10/10 | 6 / 7 | 0.86 / 0.84 |
 | memory compensation x0.5 / x2 | not run | 10/10 / 10/10 | 2 / 4 | 0.92 / 0.71 |
-| focal (no field spread) | not run | 10/10 | 4 | 0.90 |
+| field spread 0 (focal) / 10 / 40 mm (reference 20) | not run | 10/10 / 10/10 / 10/10 | 4 / 5 / 1 | 0.90 / 0.90 / 0.74 |
+| disease edge loss x0.5 / x2 | not run | 10/10 / 10/10 | 3 / 5 | 0.85 / 0.85 |
 | ablation: no memory term | not run | 10/10 | 0 | 0.96 (rhythm-only J) |
 | ablation: no target-count penalty | 8/10 | 10/10 | 4 / 6 | 0.83 |
 | ablation: steady only (no 10/40 Hz) | 8/10 | 10/10 | 4 / 6 | 0.85 |
@@ -501,8 +502,10 @@ all 4 fixed plans on the judge seeds; "same area" = same target regions as the r
    rhythm at year 24 (steady-only restores 0.9% vs 2.3%), not for J. Dropping the memory term makes the plans
    chase the rhythm (7.6% restored, 0/10 same area): the memory term is what points late-stage plans at the
    memory regions. The target-count penalty changes little.
-5. Slow conditions (field spread 10 and 40 mm, disease edge loss x0.5 and x2) re-run the region scan; started
-   2:50 AM with 6 workers, cut at 5:10 AM if unfinished and reported with their n.
+5. **Field spread changes how much any plan can do, not who wins.** With a broad 40 mm field every plan
+   restores more (personalized 9.0% vs best fixed 5.7%) and the chosen area changes for 9 of 10; with a focal
+   field both fall (1.4% vs 0.5%). Personalized still wins 10/10 at each spread, and at both disease-edge-loss
+   values.
 
 ## 18. 3D explorer: two more tracts, app checks (Agent A, 12:50-1:05 AM)
 

@@ -56,7 +56,7 @@ decision in [`docs/LAB_NOTEBOOK.md`](docs/LAB_NOTEBOOK.md).
   at year 18 in 5-9 of 10 (a doubled dose penalty makes "no stimulation" best for 4 of 10). The strategy holds;
   the exact target area moves (same area in 2-8 of 10). Ablations: without the Bayesian search (region scan only)
   plans win just 5 of 10 at year 18; without the memory term they chase the rhythm and stop targeting memory
-  regions. (`results/e7_summary.csv`; field-spread 10/40 mm and disease-edge-loss variants were still running.)
+  regions. (`results/e7_summary.csv`, 26 conditions)
 
 ## How it works
 

@@ -33,9 +33,9 @@ saw, each paired with an untreated run on the same seed. Patients in E3 are held
 training. → "How to read the numbers" in *Under the hood*.
 
 **How sensitive is the answer to your guessed constants?**
-That's E7. We halved and doubled each guessed constant (stimulation gains, field spread, memory compensation,
-penalty weights, disease edge loss) and re-optimized 10 held-out patients. At year 24 personalized
-beat every fixed plan in 10 of 10 under every change. At year 18 it's 5-9 of 10: doubling the dose penalty makes
+That's E7. We halved and doubled each guessed constant (stimulation gains, field spread 0-40 mm, memory
+compensation, penalty weights, disease edge loss; 26 conditions) and re-optimized 10 held-out patients. At year 24
+personalized beat every fixed plan in 10 of 10 under every change. At year 18 it's 5-9 of 10: doubling the dose penalty makes
 "no stimulation" the best choice for 4 of 10 (a costlier dose has to earn more). The exact target area held in
 only 2-8 of 10. So the *strategy* is robust and the *exact region* is not, which is why it's a hypothesis
 generator. → `results/figures/e7_sensitivity.png`
