@@ -19,12 +19,17 @@ OUT = ROOT / "docs" / "img"
 
 
 def settle(page, extra: float = 1.5):
-    """Wait until Streamlit says it's done running, then a little longer for charts to draw."""
+    """Wait until Streamlit is done running and every visible chart has drawn, then a little longer."""
     page.wait_for_load_state("networkidle")
     for _ in range(120):
         if not page.locator("[data-testid='stStatusWidget']").count():
             break
         time.sleep(0.5)
+    try:                                   # every Vega chart has its canvas/svg (empty cards otherwise)
+        page.wait_for_function("""() => [...document.querySelectorAll('[data-testid="stVegaLiteChart"]')]
+            .every(c => c.querySelector('canvas, svg'))""", timeout=30000)
+    except Exception:
+        pass
     time.sleep(extra)
 
 

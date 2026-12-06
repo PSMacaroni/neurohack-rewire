@@ -121,16 +121,16 @@ code {{ font-family: {MONO} !important; color: #b9cdf5 !important; background: #
 .rw-hud.tl {{ top: 14px; left: 18px; }} .rw-hud.tr {{ top: 14px; right: 18px; text-align: right; }}
 .rw-hud.bl {{ bottom: 14px; left: 18px; }} .rw-hud.br {{ bottom: 14px; right: 18px; text-align: right; }}
 .rw-glass {{ position: absolute; z-index: 2; left: 50%; top: 46%; transform: translate(-50%, -50%);
-  padding: 22px 40px 18px; border-radius: 18px; text-align: center; min-width: 470px;
+  padding: 22px 40px 18px; border-radius: 18px; text-align: center; min-width: 560px;
   background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04));
   border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 18px 50px rgba(0,20,70,.45); }}
 .rw-logo {{ font-family: {SANS}; font-weight: 600; font-size: 54px; letter-spacing: -0.045em; color: #fff; line-height: 1; }}
-.rw-sub {{ margin-top: 8px; font-family: {SANS}; font-weight: 500; font-size: 14.5px; letter-spacing: -0.01em; color: rgba(224,235,253,.88); }}
+.rw-sub {{ white-space: nowrap; margin-top: 8px; font-family: {SANS}; font-weight: 500; font-size: 14.5px; letter-spacing: -0.01em; color: rgba(224,235,253,.88); }}
 .rw-cross {{ position: absolute; z-index: 3; width: 14px; height: 14px; opacity: .55; }}
 .rw-cross::before, .rw-cross::after {{ content: ""; position: absolute; background: #cfe0ff; }}
 .rw-cross::before {{ left: 6px; top: 0; width: 1px; height: 14px; }} .rw-cross::after {{ top: 6px; left: 0; height: 1px; width: 14px; }}
-@media (max-width: 720px) {{ .rw-hero {{ height: 250px; }} .rw-glass {{ min-width: 0; width: 82%; }} .rw-logo {{ font-size: 40px; }}
+@media (max-width: 900px) {{ .rw-hero {{ height: 250px; }} .rw-glass {{ min-width: 0; width: 86%; }} .rw-sub {{ white-space: normal; }} .rw-logo {{ font-size: 40px; }}
   .rw-hud.tr, .rw-hud.br {{ display: none; }} }}
 </style>
 """
