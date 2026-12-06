@@ -1,0 +1,109 @@
+{
+ "patient_id": 33,
+ "year": 18,
+ "rows": [
+  {
+   "method": "optimizer",
+   "seed": 1023466841,
+   "J": 0.9869908868099033,
+   "D": 0.9376543146334008,
+   "recall": 0.8933333333333333,
+   "percent_restored": 6.234568536659923
+  },
+  {
+   "method": "optimizer",
+   "seed": 1023466842,
+   "J": 1.004785858854805,
+   "D": 0.9554492866783026,
+   "recall": 0.8933333333333333,
+   "percent_restored": 4.4550713321697355
+  },
+  {
+   "method": "optimizer",
+   "seed": 1023466843,
+   "J": 0.9921793763583361,
+   "D": 0.9428428041818335,
+   "recall": 0.8933333333333333,
+   "percent_restored": 5.715719581816647
+  },
+  {
+   "method": "policy",
+   "seed": 1023466841,
+   "J": 1.0219052254923084,
+   "D": 0.9763754207288278,
+   "recall": 0.8936666666666666,
+   "percent_restored": 2.362457927117223
+  },
+  {
+   "method": "policy",
+   "seed": 1023466842,
+   "J": 1.02934242557359,
+   "D": 0.9838126208101092,
+   "recall": 0.8936666666666666,
+   "percent_restored": 1.6187379189890772
+  },
+  {
+   "method": "policy",
+   "seed": 1023466843,
+   "J": 1.023779953166065,
+   "D": 0.9782501484025843,
+   "recall": 0.8936666666666666,
+   "percent_restored": 2.1749851597415715
+  },
+  {
+   "method": "nearest",
+   "seed": 1023466841,
+   "J": 1.0248240721559227,
+   "D": 1.0063258954050216,
+   "recall": 0.8936666666666666,
+   "percent_restored": -0.6325895405021598
+  },
+  {
+   "method": "nearest",
+   "seed": 1023466842,
+   "J": 1.0216729925548247,
+   "D": 1.0031748158039235,
+   "recall": 0.8936666666666666,
+   "percent_restored": -0.31748158039235364
+  },
+  {
+   "method": "nearest",
+   "seed": 1023466843,
+   "J": 1.0244657503811854,
+   "D": 1.0059675736302842,
+   "recall": 0.8936666666666666,
+   "percent_restored": -0.5967573630284218
+  },
+  {
+   "method": "average_brain",
+   "seed": 1023466841,
+   "J": 1.0623597884286844,
+   "D": 1.012762458654667,
+   "recall": 0.8933333333333333,
+   "percent_restored": -1.2762458654667075
+  },
+  {
+   "method": "average_brain",
+   "seed": 1023466842,
+   "J": 1.047350409419279,
+   "D": 0.9977530796452616,
+   "recall": 0.8933333333333333,
+   "percent_restored": 0.2246920354738391
+  },
+  {
+   "method": "average_brain",
+   "seed": 1023466843,
+   "J": 1.0491295013911273,
+   "D": 0.9995321716171099,
+   "recall": 0.8933333333333333,
+   "percent_restored": 0.046782838289005646
+  }
+ ],
+ "plans": {
+  "policy": "Excite paracentral lobule r (steady, strength 0.94).",
+  "nearest": "Calm frontal sup medial l (steady, strength 0.46).",
+  "average_brain": "Excite occipital sup r (steady, strength 0.99)."
+ },
+ "policy_ms": 10.891800047829747,
+ "optimizer_s": 416.3
+}

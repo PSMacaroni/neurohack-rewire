@@ -1,0 +1,109 @@
+{
+ "patient_id": 32,
+ "year": 24,
+ "rows": [
+  {
+   "method": "optimizer",
+   "seed": 1628301042,
+   "J": 0.9320479237050311,
+   "D": 0.9869887142769421,
+   "recall": 0.43116666666666664,
+   "percent_restored": 1.3011285723057875
+  },
+  {
+   "method": "optimizer",
+   "seed": 1628301043,
+   "J": 0.9301178898902748,
+   "D": 0.9850586804621859,
+   "recall": 0.43116666666666664,
+   "percent_restored": 1.494131953781408
+  },
+  {
+   "method": "optimizer",
+   "seed": 1628301044,
+   "J": 0.9320036569169158,
+   "D": 0.9869444474888269,
+   "recall": 0.43116666666666664,
+   "percent_restored": 1.3055552511173074
+  },
+  {
+   "method": "policy",
+   "seed": 1628301042,
+   "J": 0.8725837723316129,
+   "D": 0.9846405099202653,
+   "recall": 0.4651666666666666,
+   "percent_restored": 1.5359490079734694
+  },
+  {
+   "method": "policy",
+   "seed": 1628301043,
+   "J": 0.870296557125192,
+   "D": 0.9823532947138445,
+   "recall": 0.4651666666666666,
+   "percent_restored": 1.7646705286155528
+  },
+  {
+   "method": "policy",
+   "seed": 1628301044,
+   "J": 0.8695906157897718,
+   "D": 0.9816473533784242,
+   "recall": 0.4651666666666666,
+   "percent_restored": 1.8352646621575763
+  },
+  {
+   "method": "nearest",
+   "seed": 1628301042,
+   "J": 0.9503525008231382,
+   "D": 0.9908927454691991,
+   "recall": 0.42550000000000004,
+   "percent_restored": 0.9107254530800857
+  },
+  {
+   "method": "nearest",
+   "seed": 1628301043,
+   "J": 0.943125647871349,
+   "D": 0.98366589251741,
+   "recall": 0.42550000000000004,
+   "percent_restored": 1.633410748259001
+  },
+  {
+   "method": "nearest",
+   "seed": 1628301044,
+   "J": 0.9460190036503628,
+   "D": 0.9865592482964238,
+   "recall": 0.42550000000000004,
+   "percent_restored": 1.344075170357617
+  },
+  {
+   "method": "average_brain",
+   "seed": 1628301042,
+   "J": 0.9263893546206261,
+   "D": 0.9853879738026301,
+   "recall": 0.4391666666666667,
+   "percent_restored": 1.4612026197369898
+  },
+  {
+   "method": "average_brain",
+   "seed": 1628301043,
+   "J": 0.9200678232205717,
+   "D": 0.9790664424025757,
+   "recall": 0.4391666666666667,
+   "percent_restored": 2.0933557597424324
+  },
+  {
+   "method": "average_brain",
+   "seed": 1628301044,
+   "J": 0.9282112491327661,
+   "D": 0.9872098683147701,
+   "recall": 0.4391666666666667,
+   "percent_restored": 1.279013168522991
+  }
+ ],
+ "plans": {
+  "policy": "Excite temporal inf l (steady, strength 0.67); excite temporal inf r (steady, strength 0.67).",
+  "nearest": "Excite temporal inf l (steady, strength 0.92).",
+  "average_brain": "Excite temporal inf l (at 10 hz, strength 0.98)."
+ },
+ "policy_ms": 8.366900030523539,
+ "optimizer_s": 416.4
+}

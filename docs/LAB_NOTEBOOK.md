@@ -631,3 +631,37 @@ strength. Median J (share of the optimizer's benefit where it beats 2x noise, n 
 So `POLICY_TARGETS_BY_YEAR = {18: 1, 24: 2}`. At year 18 the policy now beats nearest neighbour and the average
 brain on J; at year 24 the 2-target policy beats nearest neighbour on J but not the average-brain plan, which
 is already a strong one-size plan at that stage (E4). Test patients were not used for this choice.
+
+## 21. E8 final: the learned policy on 30 new patients (Agent A, 4:50-5:00 AM)
+
+**Setup.** Cohort complete at 4:52 AM: 400 patient-stages, 0 dropped. Final policy trained on all 140 train
+patients (280 patient-stages; val RMSE of J 0.0095 vs SD 0.0109), plan size 1 target at year 18, 2 at year 24
+(section 20). `experiments/e8_policy.py --workers 7` on the 30 test patients; every plan scored on the optimizer's
+own 3 judge seeds, paired with untreated runs.
+
+| | year 18 median J | year 24 median J | time per plan |
+| --- | --- | --- | --- |
+| optimizer (per-patient search) | 0.980 | 0.839 | 6.4 min |
+| learned policy | 1.037 | 0.850 | 9 ms |
+| nearest neighbour (copy closest train patient's plan) | 1.015 | 0.886 | < 1 ms |
+| average brain (one plan for everyone, E4) | 1.027 | 0.844 | none |
+
+Per patient (n = 30 each year):
+
+| | beats no treatment, yr 18 | beats no treatment, yr 24 | policy better than it, yr 24 |
+| --- | --- | --- | --- |
+| optimizer | 26 | 30 | — |
+| learned policy | 5 | 30 | — |
+| nearest neighbour | 7 | 30 | 18 of 30 |
+| average brain | 1 | 30 | 11 of 30 |
+
+Top-3 hit rate (optimizer's main region among the policy's 3 best): 53% of 57. Median regret at year 24: policy
+0.030, nearest 0.034, average brain 0.006.
+
+**Reading.** Late in the disease (year 24) a millisecond policy gets most of the way: median J 0.850 against the
+optimizer's 0.839, better than every untreated run, and better than nearest neighbour in 18 of 30; a single
+well-chosen plan for everyone (average brain) is about as good there. Early (year 18) none of the fast methods
+work: only the per-patient search beats no treatment for most patients (26 of 30 vs 5, 7 and 1). So the instant
+policy is a fast first suggestion late in the disease, and early-stage plans need the search. Limits: the
+policy learns from single-strength scans only, so its strength is a typical value per stage, not personal.
+Figure: `results/figures/e8_policy.png`; table: `results/e8_summary.csv`; per patient: `results/e8/`.
