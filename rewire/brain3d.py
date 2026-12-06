@@ -701,13 +701,13 @@ def _ramp_bar(at, top=False):
 
 
 def _status_legend(e: pd.DataFrame | None, tracts_shown: bool, react: bool, color_mode: str):
-    """One legend set shared by pathways and tracts (counts are background pathways)."""
+    """One legend set shared by pathways and tracts. No counts here: the tiles above the plot give the counts for
+    all pathways, and the drawn subset's counts disagreed with them."""
     out = []
     for s in STATUS_WORDS:
-        n = f" {int((e['status'] == s).sum())}" if e is not None and len(e) else ""
         col = ramp_color({"working": 1.0, "weakened": 0.6, "lost": 0.2}[s]) if color_mode == "ramp" \
             else STATUS_COLORS[s]
-        out.append(_legend_line(f"{STATUS_WORDS[s]}{' ·' + n + ' pathways' if n else ''}", col,
+        out.append(_legend_line(STATUS_WORDS[s], col,
                                 "dash" if s == "lost" and tracts_shown else "solid"))
     if react:
         out.append(_legend_line("Reactivated by stimulation", STATUS_COLORS["reactivated"]))
