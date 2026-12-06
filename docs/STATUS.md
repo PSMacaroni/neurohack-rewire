@@ -53,7 +53,7 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 
 | What | Files | State |
 | --- | --- | --- |
-| **Overnight cohort batch** | `scriptsun_cohort.py` | **Done 4:52 AM: 400 patient-stages, 0 dropped.** Final policy trained on all 140 train patients; E8 on 30 test patients done 5:00 AM (notebook section 21). |
+| **Overnight cohort batch** | `scripts\run_cohort.py` | **Done 4:52 AM: 400 patient-stages, 0 dropped.** Final policy trained on all 140 train patients; E8 on 30 test patients done 5:00 AM (notebook section 21). |
 | E3 headline: personalized vs 4 baselines | `experiments/e3_vs_baselines.py --from-cohort` → `results/e3_summary_cohort.csv`, `results/figures/e3_vs_baselines_cohort.png` | **Final, n = 30 (notebook section 15).** Year 18: 5.9% restored vs 1.7% best fixed plan. Year 24: 2.7% vs 1.2%, J 0.84, lower J than every baseline in 30/30; recall 0.30 → 0.42. Wilcoxon p < 0.001 per baseline after Bonferroni |
 | E4 personalization count | `experiments/e4_personalization.py --from-cohort` → `results/e4_personalization_cohort.csv` | **Final, n = 30.** Year 18: 30/30 differ from the average brain. Year 24: 19/30 by region, 5/30 ignoring side |
 | 3D brain explorer (Prakhar's request) | `rewire/brain3d.py`, `scripts/preview_brain3d.py`, `tests/test_brain3d.py`; Agent B adds the app tab | Being built by a subagent, about 9:30 PM |
