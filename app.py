@@ -129,7 +129,7 @@ def brain_map(values: np.ndarray, title: str, scheme: str, domain=(0, 1), target
             x="x:Q", y="y:Q", text="num:N", tooltip=[alt.Tooltip("label:N", title="target"), "action:N"]))
     return alt.layer(*layers).resolve_scale(color="independent").properties(
         title=alt.TitleParams(title, subtitle="seen from above, front at top, left on left"),
-        width=w, height=int(w * yr / xr))
+        width=w, height=int(w * yr / xr), padding={"left": 14, "right": 6, "top": 6, "bottom": 6})
 
 
 def spectrum_chart(freqs, series: dict[str, list], colors: dict[str, str], fmax: float = 30.0) -> alt.Chart:
@@ -347,7 +347,7 @@ with tab_t:
         else:
             st.success(f"**{plan.to_text(pretty).replace(' hz', ' Hz')}**")
             st.caption(f"Source: {SOURCE_LABELS.get(S['source'], S['source'])}. Outcomes are means over "
-                       f"{len(S['rows']) // max(len(mt), 1)} fresh noise seeds the optimizer never saw.")
+                       f"{len({r['seed'] for r in S['rows']})} fresh noise seeds the optimizer never saw.")
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Rhythm restored", f"{opt.percent_restored:.0f}%",
                       help=f"How far D (distance to healthy) moved from untreated (0%) to healthy (100%). "
