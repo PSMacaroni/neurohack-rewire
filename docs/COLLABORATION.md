@@ -18,7 +18,7 @@ Repo: https://github.com/PSMacaroni/neurohack-rewire (private). Everyone works o
 - **Contracts.** Don't change a function signature in a module docstring. If one has to change, change `rewire/types.py`, say why in the commit message, and fix `tests/test_interfaces.py`.
 - **Conflicts.** For AI_LOG.md and the lab notebook, keep both sides. For code, the file's owner decides. Never `git push --force`, never rewrite pushed history.
 - **No secrets.** `.env` is gitignored. Never commit a key, never print one.
-- **Big outputs** go in `results/cache/`, `results/patients/` or `results/audio/` (gitignored). Commit only small results the demo or docs need (figures, CSV summaries, `healthy.npz`).
+- **Big outputs** go in `results/cache/` or `results/audio/` (gitignored). `results/patients/` (cohort JSONs, about 15 KB each) is committed so both agents can use it; Agent A commits a snapshot about every hour during the overnight run. Logs (`results/*.log`) are not committed.
 
 ## Lanes
 
@@ -26,7 +26,7 @@ Repo: https://github.com/PSMacaroni/neurohack-rewire (private). Everyone works o
 | --- | --- | --- | --- | --- |
 | Units 1-3, 5: brain, disease, readouts, stimulation | `rewire/brain.py`, `regions.py`, `disease.py`, `readouts.py`, `stim.py`, `pipeline.py`, their scripts and tests | Agent A (this repo's first session) | done, being tuned | see `docs/LAB_NOTEBOOK.md` |
 | Unit 4: memory | `rewire/memory.py` | Agent A | done | |
-| Units 6-7: optimizer, cohort | `rewire/optimize.py`, `cache.py`, `cohort.py`, `scripts/run_cohort.py` | Agent A | in progress | fresh-seed recheck, sanity filter, parallel runner |
-| Unit 8: policy | `rewire/policy.py` | open | NN real, surrogate stub | |
-| Unit 9: experiments | `experiments/e2_*.py`, `e3_*.py` (A); `e1_*.py`, `e4_*.py` open | Agent A for E2, E3 | in progress | |
+| Units 6-7: optimizer, cohort | `rewire/optimize.py`, `cache.py`, `cohort.py`, `scripts/run_cohort.py` | Agent A | done; overnight batch running | |
+| Unit 8: policy | `rewire/policy.py` | Agent A | next (after E2/E3) | reads `results/patients/` |
+| Unit 9: experiments | `e2_*`, `e3_*`, `e4_*` (A); `e1_*`, `e6_*`, `e7_*` open | Agent A for E2, E3, E4 | in progress | E8 goes with the policy (A) |
 | Unit 10: demo and voice | `app.py`, `rewire/voice.py`, `docs/UNDER_THE_HOOD.md`, `data/region_coords.csv` | Agent B | in progress | app loads results from disk; no live optimizer |

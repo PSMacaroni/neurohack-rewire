@@ -1,6 +1,6 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sat Dec 5, 6:55 PM CST, by Agent A. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sat Dec 5, 7:25 PM CST, by Agent A. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
@@ -25,31 +25,37 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 | 3 Readouts (`rewire/readouts.py`) | Parabolic peak, alpha centre of gravity, alpha-envelope FC, D with noise-floored normalizers | Untreated D = 1 by construction; healthy ≈ 0.09; noise floor of D = 0.017 (effects under 0.034 are noise) |
 | 4 Memory (`rewire/memory.py`) | Hebbian Hopfield, 200 neurons, 20 patterns, Glauber recall at T = 0.2; compensation from stimulation that reaches the memory regions | Recall 0.95 healthy, 0.57 at d = 0.5; compensation gets d = 0.5 back to 0.77. 0.05 s per call |
 | 5 Stimulation (`rewire/stim.py`) | Steady = excitability shift, 10/40 Hz = sine input, Gaussian field spread (20 mm) | At strength 1: excite x1.57 amplitude, calm x0.58; best single plans move D by about 10% at yr 24 |
-| 6-7 Optimizer, cohort (`rewire/optimize.py`, `scripts/run_cohort.py`) | Scan + Optuna + fresh-seed recheck of top 3 plans and "no treatment"; parallel resumable runner with sanity filter | One run 2.5 s with 7 workers; cohort job 177 runs (scan at strength 0.25 only) ≈ 7 min |
-| Repo | GitHub PSMacaroni/neurohack-rewire (private), README map, lane table, auto-push | 21 tests pass; `scripts/smoke_test.py` prints SMOKE TEST OK |
+| 6-7 Optimizer, cohort (`rewire/optimize.py`, `scripts/run_cohort.py`) | Scan + Optuna + fresh-seed recheck of top 3 plans and "no treatment"; parallel resumable runner with sanity filter | One run 2.5 s with 7 workers; cohort job about 190 runs (scan at strength 0.25 only, plus judge seeds) ≈ 7 min |
+| Repo | GitHub PSMacaroni/neurohack-rewire (private), README map, lane table, auto-push | 23 tests pass; `scripts/smoke_test.py` prints SMOKE TEST OK |
 
 **Cohort stages are years 18 and 24** (`config.COHORT_STAGES`), not 12/18 as in the brief: at year 12 nothing has changed yet. **Memory damage is 0 until year 18** in every patient and 0.6-0.8 at year 24, so the recall term only matters at year 24.
 
-## In progress (Agent A)
+## Agent A is working on these right now (don't take them)
 
 | What | Files | State |
 | --- | --- | --- |
-| E3 headline: personalized vs 4 baselines | `experiments/e3_vs_baselines.py` → `results/e3/`, `results/e3_summary.csv`, `results/figures/e3_vs_baselines.png` | Running on 5 test patients x years 18, 24 |
-| E2 where one target helps | `experiments/e2_region_scan.py` (reads E3's saved scans) → `results/figures/e2_region_scan.png` | Written, runs once E3 finishes |
-| Overnight cohort batch | `python scripts\run_cohort.py` (defaults: 200 patients, years 18 and 24, 60 trials, scan strength 0.25) → `results/patients/`, log `results/cohort_run.log` | Starts about 10:30 PM, detached. About 7 h on 7 cores. Resumable: rerun the same command after a crash |
+| **Overnight cohort batch** | `scripts\run_cohort.py --workers 6` → `results/patients/p####_y##.json`, log `results/cohort_run.log` (not committed) | **Running since 7:21 PM** (Windows PID 43624, detached). 200 patients x years 18 and 24 = 400 jobs, about 7-8 h → done about 3 AM. Resumable: if it dies, rerun `.venv\Scripts\python.exe -u scripts\run_cohort.py --workers 6`. Agent A commits a snapshot of `results/patients/` about every hour. **It uses 6 of 8 cores: expect slow tests.** |
+| E3 headline: personalized vs 4 baselines | `experiments/e3_vs_baselines.py` → `results/e3/`, `results/e3_summary.csv`, `results/figures/e3_vs_baselines.png` | Year 24 done (5 patients). Year 18 rerunning after the J fix, about 7:30 PM. Final n = 30 comes from the batch: `--from-cohort`, Sunday morning |
+| E2 where one target helps | `experiments/e2_region_scan.py` (reads E3's saved scans) | Runs when E3 year 18 finishes |
+| E4 personalization count | `experiments/e4_personalization.py` (new) | Next, from E3 and the cohort |
+| Unit 8 policy (nearest neighbor + surrogate) and E8 | `rewire/policy.py`, `experiments/e8_policy.py` | After E4. Code against the cohort JSON now, train when the batch is done |
+
+First E3 numbers (5 test patients, judge seeds; year 24): personalized plans restore a median 7.7% of the healthy pattern vs at most 1.1% for any fixed plan, and have lower J than every baseline in 5 of 5 patients (J 0.83 vs 1.00-1.11). Year-24 plans mostly excite Temporal_Inf at 10 Hz (the memory route); year-18 plans differ by patient. n = 5 can't reach significance (smallest possible p = 0.0625), hence n = 30 from the batch.
 
 ## Free lanes (good for Agent B)
 
 Highest value first. Claim one in `docs/COLLABORATION.md` before starting.
 
-1. **Unit 10 demo (`app.py`) and voice (`rewire/voice.py`).** The app must load precomputed results from disk. It currently calls `optimize.best_plan` live behind a button, which breaks rule 4: change it to read `results/e3/*.json` and `results/patients/*.json`. Four tabs per brief Unit 10. Voice: ElevenLabs reading `Plan.to_text()` plus the numbers, cached to `results/audio/` (gitignored). Key only in `.env`.
-2. **E1 disease figure** (`experiments/e1_disease.py`, new): one patient, years 0 → 30, peak frequency and mean hyperactivity vs year. All inputs exist: `disease.progress`, `disease.snapshot_to_node_params`, `brain.simulate`, `readouts.compute_readouts`. `scripts/check_disease.py` already does most of it.
-3. **E4 personalization count** (`experiments/e4_personalization.py`, new): from `results/e3/p*_y*.json`, how many patients' best region differs from the average-brain plan. Needs E3 output (format below).
-4. **Unit 8 policy surrogate** (`rewire/policy.py`): needs the overnight cohort, so it's a Sunday-morning job; the code can be written now against the JSON format below.
+Unit 10 demo and voice: **taken by Agent B** (7:21 PM).
+
+1. **E1 disease figure** (`experiments/e1_disease.py`, new): one patient, years 0 → 30, peak frequency and mean hyperactivity vs year. All inputs exist: `disease.progress`, `disease.snapshot_to_node_params`, `brain.simulate`, `readouts.compute_readouts`. `scripts/check_disease.py` already does most of it. Light on CPU.
+2. **E6 stage shift** (`experiments/e6_stage_shift.py`): from `results/patients/`, does the best move (excite vs calm, which region) change between years 18 and 24? Pure analysis of the batch output, no new simulations.
+3. **E7 sensitivity / ablations** (`experiments/e7_ablations.py`): re-optimize about 10 patients with lambda_E, lambda_S, lambda_R doubled and halved. Needs CPU: run after the batch (about 3 AM) or keep it to 2 workers. Matters because the penalty weights are as large as the best D gains (notebook section 8).
+4. **Pitch material**: Devpost text, slide figures, the limits slide, from `docs/LAB_NOTEBOOK.md` and the brief's pitch section.
 
 ## Formats other lanes read
 
-- `results/patients/p<id:04d>_y<year>.json` (cohort runner): `patient_id, year, best (Plan dict), plan_text, J, D, recall, percent_restored, memory_d, D_untreated, recall_untreated, recall_healthy, baselines{name: {J, D, recall, percent_restored}}, scan_top[30], seconds`. A dropped patient-stage has only `patient_id, year, dropped (reason), seconds`: **filter those out.** The best plan's numbers are averaged over 3 fresh noise seeds.
+- `results/patients/p<id:04d>_y<year>.json` (cohort runner): `patient_id, year, best (Plan dict), plan_text, J, D, recall, percent_restored, memory_d, D_untreated, recall_untreated, recall_healthy, baselines{name: {J, D, recall, percent_restored}}, scan_top[30], rows[{method, seed, J, D, recall, percent_restored}] (E3 format, judge seeds), seconds`. A dropped patient-stage has only `patient_id, year, dropped (reason), seconds`: **filter those out.** The best plan's numbers are averaged over 3 fresh noise seeds.
 - `results/cohort.parquet`: one row per patient, all knobs (`PatientParams`).
 - `results/e3/p<id>_y<year>.json`: `patient_id, year, memory_d, recall_untreated, recall_healthy, search_J, plan (text), plan_targets, rows[{method, seed, J, D, recall, percent_restored}], seconds`. Methods: optimized, no_treatment, global_40hz, precuneus, dlpfc. Rows are on judge seeds the optimizer never saw.
 - `results/e3/scan_p<id>_y<year>.csv`: the single-region scan (region, name, sign, amplitude, J, D, recall).
@@ -63,7 +69,7 @@ A patient's search seed is `patient.seed`. The optimizer's recheck uses `seed + 
 | When | What |
 | --- | --- |
 | 9:30 PM Sat | E2 and E3 on 5 patients (minimum viable result). Record a backup demo video |
-| 10:30 PM Sat | Start the overnight cohort batch, laptop plugged in, sleep off |
+| 7:21 PM Sat | Overnight cohort batch started (ahead of the 10:30 PM plan). Laptop plugged in, lid open, sleep off |
 | 6:00 AM Sun | Check batch, train policy, final figures, ElevenLabs clips |
 | 8:45 AM Sun | Submit on Devpost (deadline 9:00 AM) |
 
