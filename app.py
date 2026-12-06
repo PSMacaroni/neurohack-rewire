@@ -47,12 +47,17 @@ EVIDENCE = [("e1", "E1 · Does the simulated disease behave like the published m
 
 # ---------- loading (files only) ----------
 @st.cache_data
-def load_bundles() -> dict[int, dict]:
+def _load_bundles(signature: tuple) -> dict[int, dict]:
     out = {}
     for f in sorted(DEMO_DIR.glob("p*.json")):
         b = json.loads(f.read_text())
         out[b["patient_id"]] = b
     return out
+
+
+def load_bundles() -> dict[int, dict]:
+    """Cached, but keyed on the files' names and modification times, so rebuilt bundles show up without a restart."""
+    return _load_bundles(tuple((f.name, f.stat().st_mtime) for f in sorted(DEMO_DIR.glob("p*.json"))))
 
 
 @st.cache_resource
@@ -154,6 +159,34 @@ def method_bars(mt: pd.DataFrame) -> alt.Chart:
     err = alt.Chart(df).mark_rule(strokeWidth=1.5).encode(x=x, y="lo:Q", y2="hi:Q")
     zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="black").encode(y="y:Q")
     return (band + bars + err + zero).properties(height=320)
+
+
+def scan_chart(rows: list[dict], plan: Plan) -> alt.Chart:
+    chosen = {t.region for t in plan.targets}
+    df = pd.DataFrame(rows).sort_values("J").assign(
+        region_name=lambda d: [voice.pretty_region(names[r]) for r in d.region],
+        action=lambda d: ["excite" if x > 0 else "calm" for x in d.sign],
+        chosen=lambda d: [r in chosen for r in d.region])
+    df["label"] = [f"{'★ ' if c else ''}{n} ({a}, {amp:.2f})"
+                   for n, a, amp, c in zip(df.region_name, df.action, df.amplitude, df.chosen)]
+    df["gain"] = 1.0 - df.J                          # > 0: better than no treatment
+    df["x0"] = 0.0
+    y = alt.Y("label:N", sort=list(df.label), axis=None)
+    xs = alt.Scale(domain=[min(df.gain.min(), 0.0) - 0.005, max(df.gain.max(), 0.0) * 1.05 + 0.005])
+    bars = alt.Chart(df).mark_bar(height=20).encode(
+        y=y, x=alt.X("x0:Q", scale=xs, title="improvement over no treatment (1 − J, higher is better)"),
+        x2="gain:Q",
+        color=alt.Color("action:N", scale=alt.Scale(domain=["excite", "calm"], range=[OURS, "#1f78b4"]),
+                        legend=alt.Legend(orient="top", title=None)),
+        opacity=alt.condition(alt.datum.chosen, alt.value(1.0), alt.value(0.55)),
+        tooltip=[alt.Tooltip("region_name:N", title="region"), "action:N",
+                 alt.Tooltip("amplitude:Q", title="strength (model units)", format=".2f"),
+                 alt.Tooltip("J:Q", format=".3f"), alt.Tooltip("percent_restored:Q", title="% restored", format=".1f"),
+                 alt.Tooltip("recall:Q", format=".2f")])
+    text = alt.Chart(df).mark_text(align="left", dx=6, fontSize=12, color="white", fontWeight="bold").encode(
+        y=y, x=alt.X("x0:Q", scale=xs), text="label:N")
+    one = alt.Chart(pd.DataFrame({"x": [0.0]})).mark_rule(color="#888", size=1.5).encode(x=alt.X("x:Q", scale=xs))
+    return (bars + text + one).properties(height=26 * len(df) + 50)
 
 
 def play_briefing(text: str, audience: str, key: str):
@@ -299,6 +332,14 @@ with tab_t:
                                             "strength (model units)": round(t.amplitude, 2),
                                             "scalp-reachable": bool(region_table().scalp_reachable[t.region])}
                                            for t in plan.targets]), hide_index=True, width="stretch")
+
+        if S.get("scan_top"):
+            with st.expander("Why this target? The single-region scan the search started from"):
+                st.altair_chart(scan_chart(S["scan_top"], plan), width="stretch")
+                st.caption("Every scalp-reachable region was first tried alone (excite and calm, steady). Bars show "
+                           "how much each region's best single plan beats no treatment on the score J (dose and "
+                           "target-count costs included; a bar left of 0 would mean worse than doing nothing). ★ and solid colour = regions in the final plan. The "
+                           "Bayesian search then combined the best 15 regions with strengths and rhythms.")
 
         recommend = get_policy()
         if recommend is not None:

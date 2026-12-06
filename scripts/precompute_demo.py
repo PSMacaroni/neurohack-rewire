@@ -66,6 +66,31 @@ def quick_plan(ctx) -> tuple[str, Plan, list[dict]]:
     return "quick", best.plan, rows
 
 
+def load_scan(pid: int, year: int):
+    """The single-region scan behind the plan (cohort file's `scan`, else E3's scan CSV), or None."""
+    import pandas as pd
+    p = config.PATIENT_DIR / f"p{pid:04d}_y{year}.json"
+    if p.exists():
+        r = json.loads(p.read_text())
+        if "scan" in r:
+            return pd.DataFrame(r["scan"])
+    p = E3_DIR / f"scan_p{pid}_y{year}.csv"
+    return pd.read_csv(p) if p.exists() else None
+
+
+def scan_top(scan, ctx, k: int = 12) -> list[dict]:
+    """Best strength per region and sign, J recomputed under today's weights (D and recall don't depend on
+    them), top k regions. This is the 'why this target?' view: the evidence the search started from."""
+    from rewire.pipeline import objective_J
+    scan = scan.copy()
+    scan["J"] = [objective_J(r.D, Plan([Target(int(r.region), int(r.sign), float(r.amplitude))]), r.recall, ctx)
+                 for r in scan.itertuples()]
+    best = scan.sort_values("J").groupby("region", as_index=False).first().nsmallest(k, "J")
+    return [{"region": int(r.region), "sign": int(r.sign), "amplitude": float(r.amplitude), "J": float(r.J),
+             "D": float(r.D), "recall": float(r.recall),
+             "percent_restored": float(readouts.percent_restored(ctx.D_untreated, r.D))} for r in best.itertuples()]
+
+
 def spectrum(r) -> list[float]:
     keep = r.freqs <= SPEC_MAX_HZ
     return np.round(np.log10(r.psd_mean[keep] + 1e-12), 4).tolist()
@@ -106,6 +131,9 @@ def build(job) -> str:
             "spectrum_untreated": spectrum(ctx.untreated), "spectrum_treated": spectrum(treated.readouts),
             "features": np.round(policy.patient_features(ctx), 5).tolist(),
         }
+        scan = load_scan(pid, year)
+        if scan is not None:
+            stages[str(year)]["scan_top"] = scan_top(scan, ctx)
         if policy.SURROGATE_PATH.exists():             # learned policy's plan, scored on the same judge seeds
             pplan = policy.recommend(np.asarray(stages[str(year)]["features"], np.float32))
             judge = [p.seed + config.EVAL_SEED_OFFSET + k for k in range(config.RECHECK_SEEDS)]
