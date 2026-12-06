@@ -345,6 +345,36 @@ Year-18 full-strength single targets improve D by 0.07 to 0.10, which is 2 to 3x
 
 ---
 
+## 12. E1: disease course (Agent B, commit 668dbab, ~8 PM)
+
+**Goal.** Brief E1: does our disease model behave like Alexandersen et al. 2023? One patient, years 0 → 30, readouts every 3 years.
+
+**What we did.** `experiments/e1_disease.py`: the template patient (`PatientParams(0, 0)`, no variation) with 3 noise seeds, plus 8 held-out cohort patients (1 seed each) as a spread check. Each simulates its own healthy brain for the activity reference, then the untreated brain at all 11 snapshots. 121 simulations, 2 workers, about 8 min. Output `results/e1_disease.csv`, `results/figures/e1_disease.png`.
+
+**Numbers (template, mean of 3 seeds).**
+
+| Year | 0 | 21 | 24 | 30 |
+| --- | --- | --- | --- | --- |
+| Alpha centre of gravity (Hz) | 10.45 | 9.33 | 8.74 | 8.63 |
+| Mean activity / healthy | 1.00 | 2.28 | 1.14 | 0.27 |
+| Mean amyloid damage | 0.00 | 0.79 | 0.92 | 0.99 |
+| Mean tau damage | 0.00 | 0.13 | 0.71 | 0.98 |
+| Connection weight left | 1.00 | 0.98 | 0.59 | 0.07 |
+| Recall | 0.95 | 0.94 | 0.32 | 0.13 |
+
+- The alpha centre is very stable across seeds (largest SD 0.04 Hz). The spectral *peak* isn't: from year 27 it drops to theta (about 5 Hz, SD 0.8 Hz between seeds) because the alpha peak fades. This is why D uses the centre of gravity.
+- The 8 held-out patients follow the same course: activity peaks at x2.0-2.5, always at year 21; alpha centre 8.5-8.8 Hz at year 30; tau passes 0.2 at year 24 in all of them; recall 0.83-0.98 at year 21 and 0.28-0.38 at year 24.
+
+**Decisions and why.**
+
+| Decision | Alternatives | Why |
+| --- | --- | --- |
+| Plot the alpha centre of gravity and the peak together | Peak only (brief) | The peak jumps to theta late and is noisy; showing both makes that visible instead of hiding it |
+| Healthy reference per patient and seed | `results/healthy.npz` (template only) | Cohort patients have their own wiring noise; their activity ratio needs their own healthy brain |
+| 3 seeds for the template, 1 for cohort patients | More seeds | The disease course is deterministic; seeds only move the brain readouts, and the alpha centre SD is 0.04 Hz |
+
+**Matches the paper:** amyloid first, then tau; hyperactivity then hypoactivity; alpha slowing with a shift toward theta. **Differs:** see Open issues 1-2 (tau ignites near amyloid seeds, not Braak-like; gamma has no effect on slowing).
+
 ## Deviations from the paper and brief
 
 | Item | Paper or brief | What we did | Reason |
