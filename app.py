@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from pathlib import Path
 
 import altair as alt
 import numpy as np
@@ -29,12 +30,13 @@ from rewire.types import Plan, Target
 st.set_page_config(page_title="Rewire: simulated stimulation planning for Alzheimer's", page_icon="🧠",
                    layout="wide")
 
-DEMO_DIR = config.RESULTS_DIR / "demo"
-METHOD_LABELS = {"optimized": "Personalized (ours)", "policy": "Learned policy (instant)", "no_treatment": "No treatment",
+DEMO_DIR = Path(os.environ.get("REWIRE_DEMO_DIR", config.RESULTS_DIR / "demo"))   # override: tests only
+METHOD_LABELS = {"optimized": "Personalized (ours)", "policy": "Learned policy (instant)",
+                 "device": "Device version (scalp electrodes)", "no_treatment": "No treatment",
                  "global_40hz": "40 Hz, whole brain", "precuneus": "Precuneus", "dlpfc": "Left DLPFC"}
 SOURCE_LABELS = {"cohort": "overnight cohort run (60 search trials)", "e3": "E3 experiment (150 search trials)",
                  "quick": "QUICK DEV RUN (12 trials): replace before the demo"}
-OURS, POLICY, GREY, HEALTHY = "#d95f02", "#fdae6b", "#9e9e9e", "#1b9e77"
+OURS, POLICY, DEVICE, GREY, HEALTHY = "#d95f02", "#fdae6b", "#7570b3", "#9e9e9e", "#1b9e77"
 NOISE_PCT = 200 * config.NOISE_FLOOR_D          # % restored within 2x the run-to-run noise of D
 EVIDENCE = [("e1", "E1 · Does the simulated disease behave like the published model?"),
             ("e2", "E2 · Where does stimulating a single region help at all?"),
@@ -89,7 +91,7 @@ def plan_of(stage: dict) -> Plan:
 
 
 def method_table(stage: dict) -> pd.DataFrame:
-    df = pd.DataFrame(stage["rows"] + stage.get("policy", {}).get("rows", []))
+    df = pd.DataFrame(stage["rows"] + stage.get("policy", {}).get("rows", []) + stage.get("device", {}).get("rows", []))
     g = df.groupby("method")
     out = g[["J", "D", "recall", "percent_restored"]].mean().join(
         g["percent_restored"].agg(["min", "max"]).rename(columns={"min": "lo", "max": "hi"}))
@@ -151,7 +153,7 @@ def cohort_table(bundles: dict, year: int) -> pd.DataFrame:
         if not st_:
             continue
         mt_ = method_table(st_)
-        fixed = mt_.drop(index=[m for m in ("optimized", "policy", "no_treatment") if m in mt_.index])
+        fixed = mt_.drop(index=[m for m in ("optimized", "policy", "device", "no_treatment") if m in mt_.index])
         best = fixed.percent_restored.idxmax()
         p_ = plan_of(st_)
         rows.append({"patient": f"Patient {pid_}", "personalized": mt_.loc["optimized", "percent_restored"],
@@ -188,7 +190,7 @@ def method_bars(mt: pd.DataFrame) -> alt.Chart:
     bars = alt.Chart(df).mark_bar(width=46).encode(
         x=x, y=alt.Y("percent_restored:Q", title="% of healthy rhythm pattern restored"),
         color=alt.Color("method:N", legend=None, scale=alt.Scale(
-            domain=list(METHOD_LABELS), range=[OURS, POLICY] + [GREY] * (len(METHOD_LABELS) - 2))),
+            domain=list(METHOD_LABELS), range=[OURS, POLICY, DEVICE] + [GREY] * (len(METHOD_LABELS) - 3))),
         tooltip=["label:N", alt.Tooltip("percent_restored:Q", title="mean %", format=".1f"),
                  alt.Tooltip("lo:Q", title="lowest seed", format=".1f"),
                  alt.Tooltip("hi:Q", title="highest seed", format=".1f"),
@@ -378,6 +380,32 @@ with tab_t:
                                                 "scalp-reachable": bool(region_table().scalp_reachable[t.region])}
                                                for t in plan.targets]), hide_index=True, width="stretch")
 
+            dev = S.get("device")
+            if dev:
+                st.markdown("**Device version of this plan** (scalp electrodes)")
+                if dev["montage"]:
+                    c1, c2 = st.columns([1.2, 1])
+                    with c1:
+                        st.dataframe(pd.DataFrame([{"electrode (10-10)": n, "role": "anode (+)" if mA > 0 else "return (−)",
+                                                    "current (mA, illustrative)": round(mA, 2)} for n, mA in dev["montage"]]),
+                                     hide_index=True, width="stretch")
+                    with c2:
+                        dt = method_table(S)
+                        if "device" in dt.index:
+                            st.metric("Rhythm restored (device version, judge seeds)", f"{dt.loc['device', 'percent_restored']:.0f}%",
+                                      f"{dt.loc['device', 'percent_restored'] - opt.percent_restored:+.0f} vs the ideal plan",
+                                      delta_color="off")
+                        st.metric("Intended targets reached", f"{dev['fraction'] * 100:.0f}%",
+                                  help="How much of each target's intended strength this montage delivers with the right sign, "
+                                       "averaged over targets. Scalp fields are broad, so other regions get some too.")
+                    st.caption(f"{dev['text']}. The nearest real tDCS montage (pairs and 4x1 rings at up to the device cap) "
+                               "whose simulated field reaches the plan's targets, then simulated like any plan. The mA "
+                               "values only map a device onto the model's units: illustrative, not a dose or a device "
+                               "setting, and not medical advice.")
+                else:
+                    st.caption(f"Device version: {dev['text']}. This target is out of scalp reach; it would need "
+                               "deep stimulation (DBS). Illustrative only, not medical advice.")
+
             if S.get("scan_top"):
                 with st.expander("Why this target? The single-region scan the search started from"):
                     st.altair_chart(scan_chart(S["scan_top"], plan), width="stretch")
@@ -525,8 +553,7 @@ with tab_3d:
             # in a corner) although the figure's camera is right. A real resize re-syncs it (measured in the
             # browser: one width relayout puts the gl camera back on the figure's eye). So: shrink by 1 px, then
             # back to autosize, after the chart has drawn. Unique text per run, so it re-runs after every rerun.
-            import streamlit.components.v1 as components
-            components.html("""<script>  // run %s
+            st.html("""<script>  // run %s
               const norm = v => Math.hypot(v[0], v[1], v[2]);
               const check = async () => { const P = window.parent.Plotly; if (!P) return;
                 for (const gd of window.parent.document.querySelectorAll('.js-plotly-plot')) {
@@ -539,4 +566,4 @@ with tab_3d:
                         await P.relayout(gd, {width: null, autosize: true}); } finally { gd.__rewireBusy = false; }
                 } };
               const timer = setInterval(check, 500); setTimeout(() => clearInterval(timer), 20000);
-            </script>""" % time.time_ns(), height=0)
+            </script>""" % time.time_ns(), unsafe_allow_javascript=True)

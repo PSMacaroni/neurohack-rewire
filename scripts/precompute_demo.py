@@ -92,6 +92,26 @@ def scan_top(scan, ctx, k: int = 12) -> list[dict]:
              "percent_restored": float(readouts.percent_restored(ctx.D_untreated, r.D))} for r in best.itertuples()]
 
 
+def device_version(plan: Plan, ctx, seed: int) -> dict | None:
+    """The plan as a real scalp montage (Agent A's rewire/electrodes.py), scored on the same judge seeds.
+    mA only maps a device onto the model; nothing here is a dose. None if there's no plan or no device model."""
+    if not plan.targets:
+        return None
+    try:
+        from rewire import electrodes
+        from rewire.pipeline import evaluate
+        dev = electrodes.plan_to_montage(plan)
+    except Exception as e:                            # device model missing or broken: bundle without it
+        print(f"  device version skipped ({type(e).__name__}: {e})")
+        return None
+    dplan = dev["plan"]
+    judge = [seed + config.EVAL_SEED_OFFSET + k for k in range(config.RECHECK_SEEDS)]
+    rows = [{"method": "device", "seed": sd, **{f: getattr(r, f) for f in ("J", "D", "recall", "percent_restored")}}
+            for sd in judge for r in [evaluate(ctx, dplan, noise_seed=sd)]] if dplan.targets else []
+    return {"montage": [[n, float(mA)] for n, mA in dev["montage"]], "text": dev["text"], "kind": dev["kind"],
+            "fraction": float(dev["fraction"]), "spill": float(dev["spill"]), "plan": dplan.to_dict(), "rows": rows}
+
+
 def spectrum(r) -> list[float]:
     keep = r.freqs <= SPEC_MAX_HZ
     return np.round(np.log10(r.psd_mean[keep] + 1e-12), 4).tolist()
@@ -135,6 +155,9 @@ def build(job) -> str:
         scan = load_scan(pid, year)
         if scan is not None:
             stages[str(year)]["scan_top"] = scan_top(scan, ctx)
+        device = device_version(plan, ctx, p.seed)
+        if device:
+            stages[str(year)]["device"] = device
         if policy.SURROGATE_PATH.exists():             # learned policy's plan, scored on the same judge seeds
             pplan = policy.recommend(np.asarray(stages[str(year)]["features"], np.float32))
             judge = [p.seed + config.EVAL_SEED_OFFSET + k for k in range(config.RECHECK_SEEDS)]
