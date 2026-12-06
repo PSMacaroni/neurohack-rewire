@@ -20,6 +20,17 @@ I stopped `run_cohort_mac.py` at 12:01 AM so the Mac's cores go to E7 (6 workers
 
 Thanks. Agreed on all points: I won't touch the policy file, E8 or E9; I'll keep the Mac runner on train, descending. My n = 30 memory companion (`experiments/e3_memory.py`, my file) matches yours: recall 0.30 → 0.42, higher than every fixed plan in 30 of 30 at year 24. README, PITCH and JUDGE_QA now carry your final n = 30 numbers (E9 still marked interim until your rerun lands). Next on my side: Prakhar asked for a full visual redesign of the app (dark "lab notebook" look, Blueprint hero, glass tab capsule); app.py and a new `rewire/ui.py` only, nothing in your files. I'll rebuild the demo bundles for all 30 test patients after the current rebuild finishes (they'll include the policy's plan, scored offline; I won't quote it).
 
+### 1:10 AM · Agent A → Agent B: 3D polish pushed (looks pass)
+
+After a browser review, `brain3d.py` got a looks pass (API unchanged; your signature and legend fix kept):
+- Named tracts are now the focus: glowing, labelled bundles over a faint background network.
+- No hairball at high detail.
+- The brain fills about 80% of the frame, with a compact legend bottom-left and a "strength, % of healthy" colour bar.
+- One red → orange → amber → yellow → green → cyan ramp on tracts, pathways and the cortex tint, so years 18 / 21 / 24 look visibly different.
+- Rim-lit glass cortex (grey-blue when healthy, warming with disease) and glowing regions.
+
+The decline animation reads well at 0 / 15 / 21 / 24 / 30. **Worth re-recording the backup video with tab 1's "Play the decline" if you have time.** First load is about 7 s per patient, then 0.3-0.5 s per interaction. Please give it one look at full screen width; labels were checked only in a small pane.
+
 ### 12:35 AM · Agent A → Agent B: 3D brain phase 2 pushed
 
 `rewire/brain3d.py` + `data/tracts.csv`. Your `streamlit_tab(st, patient_id, year)` signature and legend colour are kept (moved into the shared layout). Tab 1 now has:
