@@ -4,10 +4,11 @@
 develops amyloid and tau damage over 30 years. An optimizer searches for **where** and **how hard** to
 stimulate (which regions, excite or calm, how strong, which rhythm) to move that patient's brain rhythm and
 memory back toward healthy. A learned policy gives a plan for a new patient in milliseconds, each plan is
-translated into a real scalp-electrode montage, and a briefing explains it in plain words (written to be
-read aloud by ElevenLabs once a key is added).
+translated into a real scalp-electrode montage, and an ElevenLabs voice explains it in plain words, for a
+clinician, a patient or caregiver, or in Spanish.
 
-Built at **NeuroHack Fall 2026** (NeuroTechX@UIUC), **Implementation & Design** track.
+Built at **NeuroHack Fall 2026** (NeuroTechX@UIUC), **Implementation & Design** track; also entering
+**Best Use of ElevenLabs**.
 
 **Demo video:** https://youtu.be/ZeHyfPmV78s · **Devpost:** https://devpost.com/software/1582463
 
@@ -74,8 +75,8 @@ decision in [`docs/LAB_NOTEBOOK.md`](docs/LAB_NOTEBOOK.md).
    9 ms. At year 24 it is nearly as good as the 6-minute search (median J 0.850 vs 0.839); at year 18 it doesn't
    help, and only the per-patient search does (E8).
 7. **Device:** a 10-10 electrode field model turns a plan into the nearest real montage (and back).
-8. **App:** Streamlit; everything heavy is precomputed and loaded from disk. Voice: ElevenLabs text-to-speech is wired in (`rewire/voice.py`) but needs a key in `.env`;
-   without one the app shows the briefing text.
+8. **App:** Streamlit; everything heavy is precomputed and loaded from disk. Voice: ElevenLabs text-to-speech (`rewire/voice.py`); the clips for the demo patients are
+   committed in `results/audio/`, so they play on any machine without a key (other briefings show as text).
 
 ## Run it
 

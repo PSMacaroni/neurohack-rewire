@@ -78,7 +78,7 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
   and wiring noise), split by patient into train/validation/test (140 / 30 / 30). A small neural network trained on the 140 train
   patients' region scans predicts a plan's score and proposes a plan in milliseconds (E8 below).
 - **App:** Streamlit and Altair; every result is precomputed and loaded from disk. Voice: ElevenLabs
-  text-to-speech, cached per briefing.
+  text-to-speech (multilingual v2), cached per briefing; the demo clips ship in the repo, so they play without a key.
 - **Two AI coding agents in parallel** (Claude Code), each owning separate files, coordinated through a status
   file, a lane table and a message board in the GitHub repo. See the AI disclosure below.
 

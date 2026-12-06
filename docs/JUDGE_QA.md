@@ -89,7 +89,8 @@ fixed template filled with the on-screen numbers.
 **Why ElevenLabs?**
 Stimulation clinics serve older patients and caregivers. A spoken briefing in plain words, in two voices
 (clinician and patient) and in Spanish, makes the result accessible to people who won't read a chart. The text
-is a template, so every spoken number can be checked.
+is a template, so every spoken number can be checked. Saved clips (play without a key): the sidebar introduction,
+and patients 46 and 14 at year 24 in all three versions; the backup video carries the intro and patient 46's briefing.
 
 **What would you do next?**
 Real connectomes and amyloid/tau PET per patient; current-flow modelling for real doses; a hippocampal

@@ -1,8 +1,10 @@
 # Running the demo (Mac, Agent B's laptop)
 
 The demo reads precomputed files: it never runs an optimization, so it starts in seconds and needs no internet.
-Two exceptions: the 3D tab's optional "Stimulate" buttons run one simulation each (a few seconds), and the voice
-makes a briefing the first time it is played if it wasn't made in advance (needs internet and the key).
+Two exceptions: the 3D tab's optional "Stimulate" buttons run one simulation each (a few seconds), and a briefing
+that has no saved clip shows as text (or, with a key, is made on the spot). **Saved voice clips (no key needed):** the
+sidebar introduction, and patients 46 and 14 at year 24 in all three versions (clinician, patient or caregiver,
+Spanish), in `results/audio/`.
 
 ## Start it
 
@@ -38,7 +40,9 @@ After starting the app, click through every tab once on **Patient 46** (the defa
 6. **4 · Compare:** this patient's plan vs the 4 one-size-fits-all options, every patient side by side, then the result across patients.
 7. **5 · Under the hood:** limits, the evidence (one figure per experiment), and the AI use log.
 
-## Add the ElevenLabs key (once)
+## Add the ElevenLabs key (only to make new clips)
+
+Not needed for the demo: the clips above are already committed. Only for briefings of other patients or stages:
 
 1. In Terminal, in the project folder, run:
    ```bash
@@ -63,7 +67,8 @@ After starting the app, click through every tab once on **Patient 46** (the defa
 
 ## If something goes wrong
 
-- **No sound:** the full briefing text is always on screen. Read it out or skip it.
+- **No sound:** check the laptop volume and that you're on patient 46 or 14 at year 24 (the stages with saved
+  clips). The full briefing text is always on screen; read it out if needed.
 - **The app won't start or freezes:** play the backup video (script in `docs/PITCH.md`).
 - **"No demo data yet":** run `.venv/bin/python scripts/precompute_demo.py` (about 1 minute per patient).
 
