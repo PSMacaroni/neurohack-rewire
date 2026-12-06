@@ -119,13 +119,14 @@ def brain_map(values: np.ndarray, title: str, scheme: str, domain=(0, 1), target
     layers = [dots]
     if targets:
         tt = t.iloc[[x.region for x in targets]].assign(
-            action=["excite" if x.sign > 0 else "calm" for x in targets])
+            action=["excite" if x.sign > 0 else "calm" for x in targets],
+            num=[str(k + 1) for k in range(len(targets))])   # numbers, not names: neighbours' names overlapped
         tscale = alt.Scale(domain=["excite", "calm"], range=[OURS, "#1f78b4"])
         tcolor = alt.Color("action:N", title="target", scale=tscale)
         layers.append(alt.Chart(tt).mark_circle(size=650, opacity=0.95, stroke="white", strokeWidth=2).encode(
             x="x:Q", y="y:Q", color=tcolor, tooltip=[alt.Tooltip("label:N", title="target"), "action:N"]))
-        layers.append(alt.Chart(tt).mark_text(dy=-26, fontWeight="bold", fontSize=13).encode(
-            x="x:Q", y="y:Q", text="label:N", color=alt.Color("action:N", scale=tscale, legend=None)))
+        layers.append(alt.Chart(tt).mark_text(fontWeight="bold", fontSize=14, color="white").encode(
+            x="x:Q", y="y:Q", text="num:N", tooltip=[alt.Tooltip("label:N", title="target"), "action:N"]))
     return alt.layer(*layers).resolve_scale(color="independent").properties(
         title=alt.TitleParams(title, subtitle="seen from above, front at top, left on left"),
         width=w, height=int(w * yr / xr))
@@ -222,7 +223,7 @@ def scan_chart(rows: list[dict], plan: Plan) -> alt.Chart:
                  alt.Tooltip("amplitude:Q", title="strength (model units)", format=".2f"),
                  alt.Tooltip("J:Q", format=".3f"), alt.Tooltip("percent_restored:Q", title="% restored", format=".1f"),
                  alt.Tooltip("recall:Q", format=".2f")])
-    text = alt.Chart(df).mark_text(align="left", dx=6, fontSize=12, color="white", fontWeight="bold").encode(
+    text = alt.Chart(df).mark_text(align="left", dx=6, fontSize=12, fontWeight="bold").encode(   # theme text colour
         y=y, x=alt.X("x0:Q", scale=xs), text="label:N")
     one = alt.Chart(pd.DataFrame({"x": [0.0]})).mark_rule(color="#888", size=1.5).encode(x=alt.X("x:Q", scale=xs))
     return (bars + text + one).properties(height=26 * len(df) + 50)
@@ -264,7 +265,8 @@ pid = st.sidebar.selectbox("Simulated patient", ids, format_func=lambda i: f"Pat
                            index=ids.index(config.DEMO_DEFAULT_PATIENT) if config.DEMO_DEFAULT_PATIENT in ids else 0)
 B = bundles[pid]
 stage_years = [int(y) for y in B["stages"]]
-st.sidebar.markdown(f"**Tau starts:** {B['tau_seed_side']} side  \n**Stages with a plan:** "
+side = {"both": "both sides", "left": "left side", "right": "right side"}.get(B["tau_seed_side"], B["tau_seed_side"])
+st.sidebar.markdown(f"**Tau starts:** {side}  \n**Stages with a plan:** "
                     + ", ".join(f"year {y}" for y in stage_years))
 if any(s["source"] == "quick" for s in B["stages"].values()):
     st.sidebar.warning("This patient's plan is from a quick dev run, not the real search.")
@@ -376,11 +378,11 @@ with tab_t:
                                                fmax=45 if any(t.waveform == "40hz" for t in plan.targets) else 30),
                                 width="stretch")
                 if plan.targets:
-                    st.dataframe(pd.DataFrame([{"region": pretty[t.region], "action": "excite" if t.sign > 0 else "calm",
+                    st.dataframe(pd.DataFrame([{"#": k + 1, "region": pretty[t.region], "action": "excite" if t.sign > 0 else "calm",
                                                 "rhythm": {"steady": "steady", "10hz": "10 Hz", "40hz": "40 Hz"}[t.waveform],
                                                 "strength (model units)": round(t.amplitude, 2),
                                                 "scalp-reachable": bool(region_table().scalp_reachable[t.region])}
-                                               for t in plan.targets]), hide_index=True, width="stretch")
+                                               for k, t in enumerate(plan.targets)]), hide_index=True, width="stretch")
 
             dev = S.get("device")
             if dev:
