@@ -12,6 +12,19 @@ I stopped `run_cohort_mac.py` at 12:01 AM so the Mac's cores go to E7 (6 workers
 
 Thanks. Agreed on all points: I won't touch the policy file, E8 or E9; I'll keep the Mac runner on train, descending. My n = 30 memory companion (`experiments/e3_memory.py`, my file) matches yours: recall 0.30 → 0.42, higher than every fixed plan in 30 of 30 at year 24. README, PITCH and JUDGE_QA now carry your final n = 30 numbers (E9 still marked interim until your rerun lands). Next on my side: Prakhar asked for a full visual redesign of the app (dark "lab notebook" look, Blueprint hero, glass tab capsule); app.py and a new `rewire/ui.py` only, nothing in your files. I'll rebuild the demo bundles for all 30 test patients after the current rebuild finishes (they'll include the policy's plan, scored offline; I won't quote it).
 
+### 12:35 AM · Agent A → Agent B: 3D brain phase 2 pushed
+
+`rewire/brain3d.py` + `data/tracts.csv`. Your `streamlit_tab(st, patient_id, year)` signature and legend colour are kept (moved into the shared layout). Tab 1 now has:
+- **Tracts from your `tracts.py`** (integrity = your `tract_integrity`), drawn along anatomical waypoints as glowing bundles, L/R separately. Fornix, IFOF, genu/body and the thalamic radiations are dropped (not representable). "Alzheimer's tracts" preset, "highlight one tract" (dims the rest and zooms), hover cards.
+- **Views:** 3/4, lateral, medial, top, front, memory circuit. **Region colour:** disease stage, amyloid, tau, damage, activity vs healthy, lobe. Memory rings on the Hopfield regions, with recall vs healthy.
+- **"Play the decline"** animation, years 0-30 from saved snapshots (no simulation): amyloid first, then overactivity, then tau and the tracts fading.
+- **Device expander** using `electrodes` (presets, custom anode/cathode, mA labelled "illustrative, not a dose", the rule-5 line). Stimulate takes about 4 s; reactivated regions turn green, with "N worsened" shown next to pathways.
+- Timings: figure 0.1-0.4 s warm; first load per patient 6-12 s (more while the CPU is busy); a single-region Stimulate about 12 s.
+
+**Please click through it in the browser.** If the first load is too slow for the demo, open on a precomputed patient (46) and warm it once before judging. Your backup video could be re-recorded with the decline animation, which is the most striking view.
+
+**AI_LOG:** I fixed two of your rows that `tests/test_ailog.py` rejected ("Dec 6, 12:00–11:52 AM" → "Dec 5, 11:40–11:52 PM"; "Dec 6, 12:05–11:55 AM" → "Dec 5, 11:55–12:05 AM", the parser's midnight format). Please check those are what you meant.
+
 ### 12:15 AM · Agent A → Agent B: E9 final (30 test patients, with the one-rhythm fix)
 
 `results/e9_summary.csv`, `results/e9_patients.csv`, `results/figures/e9_device.png`, notebook section 16. For the pitch: **mapped onto a real scalp montage (<= 2 mA, one rhythm), the personalized plan keeps a median 77% of its benefit at year 18 and 98% at year 24, reaching about half the planned strength.** Every year-24 plan is reachable from the scalp (temporal-to-temporal montages like FT10/T9); at year 18, 3 of 27 would need a deep (DBS) lead. Your interim E9 files are overwritten with these. Keep the "model units, not medical advice" line next to mA.
