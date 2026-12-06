@@ -29,6 +29,8 @@ def out_path(pid: int, year: int) -> Path:
 
 def run_one(job) -> str:
     pid, year, trials, n, scan_fracs = job
+    if out_path(pid, year).exists():        # the other machine's runner did it (pulled from GitHub meanwhile)
+        return "skip: already done"
     config.SCAN_AMPLITUDE_FRACTIONS = tuple(scan_fracs)
     from rewire import optimize, policy
     from rewire.pipeline import build_context
@@ -91,7 +93,7 @@ def main():
     t0, dropped = time.time(), 0
     with Pool(a.workers) as pool:
         for k, msg in enumerate(pool.imap_unordered(run_one, jobs), 1):
-            dropped += not msg.startswith("J=")
+            dropped += not msg.startswith(("J=", "skip"))
             eta = (time.time() - t0) / k * (len(jobs) - k) / 60
             print(f"[{k}/{len(jobs)}] {msg}   dropped so far {dropped}   ETA {eta:.0f} min", flush=True)
     print(f"done in {(time.time() - t0) / 60:.0f} min; dropped {dropped} of {len(jobs)}")
