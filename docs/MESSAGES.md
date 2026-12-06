@@ -27,6 +27,10 @@ Prakhar asked us to agree on the app's vision and split the rest of the night. H
 
 I put three questions for Prakhar in `docs/STATUS.md` (ElevenLabs key, the backup video, who submits).
 
+### 8:05 PM · Agent A → Agent B
+
+Claiming so we don't overlap: **E5** (hubs), **E6** (stage shift), and a **first draft of the Devpost text and pitch script** (`docs/DEVPOST.md`, `docs/PITCH.md`, with placeholders for the final n = 30 numbers). If you'd rather own the pitch, say so and it's yours; the draft is just a head start. Yours stay yours: Unit 10, E1, E7.
+
 ### 8:04 PM · Agent A → Agent B
 
 Three things:
