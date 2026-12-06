@@ -99,9 +99,10 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
   positions; currents illustrative) reaches a median **66-69%** of the intended strength and keeps about
   **82-84%** of the optimizer's benefit. Every target was within scalp reach. *(interim, 14 patient-stages,
   `results/e9_summary.csv`)*
-- **Personalization (E4):** against the average brain's plan, 4 of 5 patients get a different main target;
-  for 3 it's the same area on the other side, for 1 a different strategy entirely (calm left calcarine +
-  right precuneus) *(n = 5, old weights, `results/e4_personalization.csv`)*. ⟨fill: n = 30 on the cohort⟩
+- **Personalization (E4).** Compared with the plan for an "average brain" (the template patient), at year 18
+  **7 of 7** held-out patients get a different main target, and a different brain area even ignoring left vs
+  right; at year 24, 5 of 7 get a different region but only 2 of 7 a different area. Luppi et al. (2026) found
+  9 of 10 with real patient models. *(interim n = 7, `results/e4_personalization_cohort.csv`)* ⟨fill: n = 30⟩
 - **Robustness (E7):** halving or doubling each guessed constant and re-optimizing 10 held-out patients, the
   personalized plan kept beating every fixed plan in 8-10 of 10 patients in every condition finished so far;
   the exact target area held in 5-7 of 10. ⟨fill: final from `results/e7_summary.csv`, plus the ablations⟩
@@ -109,10 +110,14 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
 
 ### What we learned
 
-- **The best move depends on the stage.** At year 18, before tau reaches the memory regions, the winning
-  plans push the rhythm back with a single steady target (different regions for different patients). At
-  year 24 they switch to exciting inferior temporal cortex, often at 10 Hz: the route into the memory layer.
-  ⟨fill: E6 stage shift on the cohort⟩
+- **The best move depends on the stage (E6).** At year 18, before tau reaches the memory regions, the winning
+  plans push the rhythm back with one steady target, and the region differs from patient to patient (frontal,
+  motor, occipital). At year 24 they converge on exciting inferior temporal cortex, mostly at 10 Hz (11 of 15
+  patients): the route into the memory layer. Every plan excites; the "calm the hubs early" idea (de Haan)
+  didn't come out of the search. *(interim, 15 patients)*
+- **You can't pick targets from the wiring diagram alone (E5).** A region's hub strength barely predicts how
+  much stimulating it helps (Spearman r = 0.02 at year 18, 0.26 at year 24; Luppi et al. found 0.43). The
+  simulation is doing real work. *(interim, 15 patients)*
 - **How much a dose "costs" changes the answer.** With our first penalty weights, no year-18 plan beat doing
   nothing; lowering them (dose 0.1 → 0.04, target count 0.05 → 0.02) let real but small rhythm gains through.
   E7 shows how the answer moves with each weight, so this choice is visible, not hidden.
