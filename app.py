@@ -562,9 +562,10 @@ with tab_t:
             if recommend is not None:
                 st.divider()
                 ui.section(st, "policy · surrogate MLP", "Instant plan from the learned policy")
-                st.caption("A neural network trained on the cohort's region scans predicts the score of every single-target "
-                           "plan for this brain and returns the best. It takes milliseconds instead of minutes, "
-                           "and it only proposes one steady target.")
+                st.caption("A neural network trained on the cohort's region scans predicts the score of every single-region "
+                           "plan for this brain and keeps the best regions (1 at year 18, 2 at year 24), at the strength "
+                           "the optimizer typically chose for that stage. It takes milliseconds instead of minutes, but "
+                           "it only proposes steady stimulation (no 10 or 40 Hz rhythm).")
                 try:
                     from rewire import policy as _pol
                     _t = time.strftime("%-I:%M %p", time.localtime(_pol.SURROGATE_PATH.stat().st_mtime))
