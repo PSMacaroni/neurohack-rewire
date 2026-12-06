@@ -71,3 +71,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 | Dec 5, 11:15 PM | Claude Code (Opus 5.5), Agent B (covering Agent A) | E3 and E4 on 21 held-out cohort patients (interim) | `results/e3_summary_cohort.csv`, `results/figures/e3_vs_baselines_cohort.png`, `results/e4_personalization_cohort.csv`, `README.md`, `docs/PITCH.md` |
 | Dec 5, 11:20 PM | Claude Code (Opus 5.5), Agent B | Colour-blind-safe memory grid | `app.py`, `scripts/make_cover.py`, `docs/img/cover.jpg`, `README.md`, `docs/PITCH.md` (green/red → Okabe-Ito blue/orange) |
 | Dec 5, 11:21 PM | Claude Code (Opus 5.5), Agent B | Pitch and click path use the new visuals; full test suite passes (52) | `docs/PITCH.md`, `docs/DEMO.md` |
+| Dec 5, 11:21 PM | Claude Code (Opus 5.5), Agent B | Backup video script shows the memory before/after and the electrodes on the head | `scripts/record_demo.py` (two steps; numbers read from the bundle) |

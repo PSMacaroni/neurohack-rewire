@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import json
 import re
 import shutil
 import subprocess
@@ -154,6 +155,24 @@ def capture(frames_dir: Path) -> list[tuple[Path, float]]:
         frame("Press Recommend: the optimizer's plan for this brain, in plain words. Doses are model units.", 5.0)
         frame("Where to stimulate, and the spectrum moving back toward the healthy rhythm", 5.0,
               top=text("Where to stimulate"))
+        mem_caption = "One memory, 200 model neurons: untreated vs with the plan"
+        try:                                            # numbers from the patient's bundle, never hard-coded
+            mp = json.loads((ROOT / "results" / "demo" / f"p{PATIENT}.json").read_text())["memory_picture"]
+            before = min(mp["years"], key=lambda y: abs(y["year"] - 24))
+            mem_caption = (f"One memory, 200 model neurons: {len(before['wrong'])} recalled wrong untreated, "
+                           f"{len(mp['treated']['24']['wrong'])} with the plan")
+        except Exception:
+            pass
+        mem = text("One memory, before and after")
+        if mem.count():
+            frame(mem_caption, 5.0, top=mem)
+        dev = text("Show the electrodes on the head (3D)")
+        if dev.count():
+            dev.click()
+            settle(page, 2.0)
+            page.wait_for_timeout(4000)                 # 3D draw + camera fix
+            frame("The plan as real scalp electrodes: pins, current direction, and the field on the cortex", 5.0,
+                  top=page.locator(".js-plotly-plot").last)
         why = text("Why this target?")
         why.click()
         settle(page, 1.5)
