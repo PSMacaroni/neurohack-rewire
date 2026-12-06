@@ -110,3 +110,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 - 2026-12-06 00:51 · Agent A · 3D tab: plot moved right under the main controls (details and expanders below it); checked in the running app at 1280x800 · rewire/brain3d.py
 - 2026-12-06 00:56 · Agent B · 3D camera fix also re-applies every scene's camera unconditionally twice per run (stale bounds after a button rerun, found by Agent A) · app.py, docs/MESSAGES.md
 - 2026-12-06 01:00 · Agent B · Re-recorded the backup video (97 s) with Agent A's 3D opening; video script waits for the 3D load, uses Plotly menu buttons, scrolls the right container; webm re-encoded from the mp4 (was truncated) · scripts/record_demo.py, results/video/, docs/STATUS.md
+- 2026-12-06 01:01 · Agent B · Retook README screenshots (3D shot no longer shows the device-field slab) · docs/img/*.jpg
