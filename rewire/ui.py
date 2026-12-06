@@ -73,6 +73,21 @@ code {{ font-family: {MONO} !important; color: #b9cdf5 !important; background: #
 [data-testid="stSidebar"] h1 {{ font-size: 1.35rem !important; }}
 .rw-label {{ font-family: {MONO}; font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--mist); }}
 
+/* markdown tables (Under the hood) */
+[data-testid="stMarkdownContainer"] table {{ border-collapse: separate; border-spacing: 0; width: 100%;
+  background: var(--card); border: 1px solid var(--hair); border-radius: 12px; overflow: hidden; }}
+[data-testid="stMarkdownContainer"] th {{ font-family: {MONO}; font-size: 10.5px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: .07em; color: var(--mist); background: #0f131b; border: none !important; border-bottom: 1px solid var(--hair) !important; }}
+[data-testid="stMarkdownContainer"] td {{ border: none !important; border-top: 1px solid var(--hair) !important; color: #c9d6ec; }}
+[data-testid="stMarkdownContainer"] tr:first-child td {{ border-top: none !important; }}
+
+/* plan card */
+.rw-plan {{ border-radius: 12px; padding: 14px 18px 15px; margin: 4px 0 10px;
+  background: linear-gradient(180deg, rgba(74,128,232,.13), rgba(74,128,232,.04)); border: 1px solid rgba(74,128,232,.45);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }}
+.rw-plan .rw-label {{ color: #9db8f2; margin-bottom: 5px; }}
+.rw-plan-text {{ font-size: 17px; font-weight: 560; letter-spacing: -0.015em; color: var(--frost); line-height: 1.4; }}
+
 /* hero */
 .rw-hero {{ position: relative; height: 300px; border-radius: 16px; overflow: hidden; margin: 0 0 1.1rem;
   background: radial-gradient(120% 90% at 50% -10%, #1f74ff 0%, #0b5ad6 26%, var(--blueprint) 52%, #00255f 82%, #04122d 100%);
@@ -110,6 +125,14 @@ code {{ font-family: {MONO} !important; color: #b9cdf5 !important; background: #
 
 def inject_css(st) -> None:
     st.html(CSS)
+
+
+def plan_card(st, label: str, text: str, accent: str | None = None) -> None:
+    """The plan sentence on a Signal Blue tile, with a monospace label above it."""
+    import html
+    style = f' style="border-color:{accent}66"' if accent else ""
+    st.html(f'<div class="rw-plan"{style}><div class="rw-label">{html.escape(label)}</div>'
+            f'<div class="rw-plan-text">{html.escape(text)}</div></div>')
 
 
 def hero(st, readouts: dict[str, str]) -> None:

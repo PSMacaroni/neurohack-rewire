@@ -22,7 +22,7 @@ no internet. The one exception is the voice: the first play of a briefing that w
 1. **1 · 3D brain** (opens first): the glass brain with its pathways. Drag the year slider: pathways turn
    from working to weakened to lost. Highlight a region, try "Only their pathways", stimulate a region.
 2. **Sidebar:** pick a patient for the other tabs. Patient 46 has a clear two-target plan.
-3. **2 · Patient:** drag the year slider from 0 to 30. Amyloid spreads, then tau (memory regions ringed in yellow); activity rises, then fails; the rhythm slows. Scroll down: the major pathways losing strength, and **Inside the memory network** (one memory, neuron by neuron).
+3. **2 · Patient:** drag the year slider from 0 to 30. Amyloid spreads, then tau (memory regions ringed in white); activity rises, then fails; the rhythm slows. Scroll down: the major pathways losing strength, and **Inside the memory network** (one memory, neuron by neuron).
 4. **3 · Treat:** keep year 24, press **Recommend a plan**. Scroll to **One memory, before and after** (patient 46: 70 → 17 neurons wrong), flip **Show the electrodes on the head (3D)**, open **Why this target?**. Then **Ask the learned policy** (once the policy is trained).
 5. Scroll to **Spoken briefing**, pick *Patient or caregiver*, press play.
 6. **4 · Compare:** this patient's plan vs the 4 one-size-fits-all options, every patient side by side, then the result across patients.

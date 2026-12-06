@@ -105,7 +105,7 @@ def method_table(stage: dict) -> pd.DataFrame:
 
 # ---------- charts ----------
 def brain_map(values: np.ndarray, title: str, scheme: str, domain=(0, 1), targets: list[Target] | None = None,
-              legend: str = "", memory: bool = False) -> alt.Chart:
+              legend: str = "", memory: bool = False, mid: float | None = None) -> alt.Chart:
     """Top-down view of the 80 cortical regions (atlas centroids), front of the head at the top."""
     t = region_table().assign(value=np.asarray(values, float))
     xr, yr = t.x.max() - t.x.min(), t.y.max() - t.y.min()
@@ -118,18 +118,20 @@ def brain_map(values: np.ndarray, title: str, scheme: str, domain=(0, 1), target
         dots = base.mark_circle(size=150, color="#3a4256", opacity=0.9)
     else:
         dots = base.mark_circle(size=170, stroke="#1d212a", strokeWidth=0.6, opacity=0.95).encode(
-            color=alt.Color("value:Q", title=legend or title, scale=alt.Scale(scheme=scheme, domain=list(domain))))
+            color=alt.Color("value:Q", title=legend or title,
+                            scale=alt.Scale(scheme=scheme, domain=list(domain), domainMid=mid) if mid is not None
+                            else alt.Scale(scheme=scheme, domain=list(domain))))
     layers = [dots]
     if memory:                                  # the regions whose tau damage deletes the memory network's synapses
         mm = t[t.name.isin(config.MEMORY_REGIONS)].assign(role="memory regions")
         layers.append(alt.Chart(mm).mark_point(size=420, strokeWidth=2.5, filled=False).encode(
-            x="x:Q", y="y:Q", color=alt.Color("role:N", title=None, scale=alt.Scale(range=["#e6ab02"])),
+            x="x:Q", y="y:Q", color=alt.Color("role:N", title=None, scale=alt.Scale(range=["#e0ebfd"])),
             tooltip=[alt.Tooltip("label:N", title="memory region")]))
     if targets:
         tt = t.iloc[[x.region for x in targets]].assign(
             action=["excite" if x.sign > 0 else "calm" for x in targets],
             num=[str(k + 1) for k in range(len(targets))])   # numbers, not names: neighbours' names overlapped
-        tscale = alt.Scale(domain=["excite", "calm"], range=[OURS, "#1f78b4"])
+        tscale = alt.Scale(domain=["excite", "calm"], range=[T["warm"], T["signal"]])
         tcolor = alt.Color("action:N", title="target", scale=tscale)
         layers.append(alt.Chart(tt).mark_circle(size=650, opacity=0.95, stroke="white", strokeWidth=2).encode(
             x="x:Q", y="y:Q", color=tcolor, tooltip=[alt.Tooltip("label:N", title="target"), "action:N"]))
@@ -193,7 +195,7 @@ def cohort_chart(ct: pd.DataFrame) -> alt.Chart:
 def method_bars(mt: pd.DataFrame) -> alt.Chart:
     df = mt.reset_index().rename(columns={"index": "method"})
     order = list(df.label)
-    x = alt.X("label:N", sort=order, title=None, axis=alt.Axis(labelAngle=0))
+    x = alt.X("label:N", sort=order, title=None, axis=alt.Axis(labelAngle=0, labelLimit=220, labelFontSize=11.5))
     band = alt.Chart(pd.DataFrame({"lo": [-NOISE_PCT], "hi": [NOISE_PCT]})).mark_rect(color="#9e9e9e", opacity=0.18).encode(
         y="lo:Q", y2="hi:Q")
     bars = alt.Chart(df).mark_bar(width=46).encode(
@@ -214,7 +216,7 @@ def memory_grid(wrong: list[int], n: int, title: str, cols: int = 20) -> alt.Cha
     bad = set(wrong)
     df = pd.DataFrame({"col": [i % cols for i in range(n)], "row": [i // cols for i in range(n)],
                        "state": ["wrong" if i in bad else "right" for i in range(n)], "neuron": list(range(n))})
-    return alt.Chart(df).mark_rect(stroke="#ffffff", strokeWidth=1).encode(
+    return alt.Chart(df).mark_rect(stroke="#0c0f14", strokeWidth=1.5).encode(
         x=alt.X("col:O", axis=None), y=alt.Y("row:O", axis=None),
         color=alt.Color("state:N", scale=alt.Scale(domain=["right", "wrong"], range=["#0072B2", "#D55E00"]),
                         legend=None),
@@ -237,7 +239,7 @@ def scan_chart(rows: list[dict], plan: Plan) -> alt.Chart:
     bars = alt.Chart(df).mark_bar(height=20).encode(
         y=y, x=alt.X("x0:Q", scale=xs, title="improvement over no treatment (1 − J, higher is better)"),
         x2="gain:Q",
-        color=alt.Color("action:N", scale=alt.Scale(domain=["excite", "calm"], range=[OURS, "#1f78b4"]),
+        color=alt.Color("action:N", scale=alt.Scale(domain=["excite", "calm"], range=[T["warm"], T["signal"]]),
                         legend=alt.Legend(orient="top", title=None)),
         opacity=alt.condition(alt.datum.chosen, alt.value(1.0), alt.value(0.55)),
         tooltip=[alt.Tooltip("region_name:N", title="region"), "action:N",
@@ -280,7 +282,7 @@ def play_briefing(text: str, audience: str, key: str):
         st.info("No cached audio for this briefing and no ElevenLabs key on this machine, so the text is shown "
                 "instead. To add audio: put the key in `.env`, then run `python scripts/precompute_demo.py --voice-only`.")
         return
-    if st.button("🔊 Play briefing (ElevenLabs)", key=key, type="primary"):
+    if st.button("Play briefing (ElevenLabs)", key=key, type="primary"):
         try:
             with st.spinner("Generating voice (a few seconds, then cached)..."):
                 st.audio(str(voice.synthesize(text, audience=audience)), format="audio/mp3", autoplay=True)
@@ -315,7 +317,7 @@ intro_clip = voice.cached_audio(voice.INTRO, "clinician")
 if intro_clip:
     st.sidebar.caption("Hear a 30-second introduction (ElevenLabs):")
     st.sidebar.audio(str(intro_clip), format="audio/mp3")
-elif voice.has_key() and st.sidebar.button("🔊 Hear a 30-second introduction"):
+elif voice.has_key() and st.sidebar.button("Hear a 30-second introduction"):
     try:
         st.sidebar.audio(str(voice.synthesize(voice.INTRO, audience="clinician")), format="audio/mp3", autoplay=True)
     except Exception as e:
@@ -357,13 +359,13 @@ with tab_p:
         Y = B["years"][yrs.index(year)]
         H = B["healthy"]
         m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Alpha rhythm (centre, Hz)", f"{Y['cog_hz']:.2f}", f"{Y['cog_hz'] - H['cog_hz']:+.2f} vs healthy",
+        m1.metric("Alpha centre (Hz)", f"{Y['cog_hz']:.2f}", f"{Y['cog_hz'] - H['cog_hz']:+.2f} vs healthy",
                   delta_color="off")
-        m2.metric("Memory recall (0-1)", f"{Y['recall']:.2f}", f"{Y['recall'] - H['recall']:+.2f} vs healthy",
+        m2.metric("Recall (0-1)", f"{Y['recall']:.2f}", f"{Y['recall'] - H['recall']:+.2f} vs healthy",
                   delta_color="normal")
-        m3.metric("Average activity vs healthy", f"x{np.mean(Y['hyperactivity']):.2f}",
+        m3.metric("Activity vs healthy", f"x{np.mean(Y['hyperactivity']):.2f}",
                   help="Above 1 = hyperactive (early amyloid stage); below 1 = quieting (tau stage)")
-        m4.metric("Memory-region damage", f"{Y['memory_d']:.2f}", help="Tau damage in the 4 memory regions (ringed in yellow on the tau map: fusiform and inferior temporal, left and right). 0 = intact, 1 = fully damaged")
+        m4.metric("Memory damage", f"{Y['memory_d']:.2f}", help="Tau damage in the 4 memory regions (ringed in white on the tau map: fusiform and inferior temporal, left and right). 0 = intact, 1 = fully damaged")
 
         a, b, c = st.columns(3)
         a.altair_chart(brain_map(Y["amyloid"], f"Amyloid damage, year {year}", "inferno", legend="amyloid"),
@@ -371,7 +373,7 @@ with tab_p:
         b.altair_chart(brain_map(Y["tau"], f"Tau damage, year {year}", "viridis", legend="tau", memory=True),
                        width="content")
         c.altair_chart(brain_map(Y["hyperactivity"], f"Activity vs healthy, year {year}", "blueorange",
-                                 domain=(2.5, 0), legend="x healthy"), width="content")
+                                 domain=(0, 2.5), mid=1.0, legend="x healthy"), width="content")
 
         left, right = st.columns(2)
         with left:
@@ -445,7 +447,7 @@ with tab_t:
             st.info("Press **Recommend a plan**. It loads the plan the optimizer found for this patient ahead of time "
                     "(scan of every region, then a Bayesian search over up to 2 targets, sign, strength and rhythm).")
         else:
-            st.success(f"**{plan.to_text(pretty).replace(' hz', ' Hz')}**")
+            ui.plan_card(st, f"Recommended plan · patient {pid:03d} · year {ty}", plan.to_text(pretty).replace(" hz", " Hz"))
             st.caption(f"Source: {SOURCE_LABELS.get(S['source'], S['source'])}. Outcomes are means over "
                        f"{len({r['seed'] for r in S['rows']})} fresh noise seeds the optimizer never saw.")
             m1, m2, m3, m4 = st.columns(4)
@@ -542,7 +544,7 @@ with tab_t:
             recommend = get_policy()
             if recommend is not None:
                 st.divider()
-                st.subheader("⚡ Instant plan from the learned policy")
+                st.subheader("Instant plan from the learned policy")
                 st.caption("A neural network trained on the cohort's region scans predicts the score of every single-target "
                            "plan for this brain and returns the best. It takes milliseconds instead of minutes, "
                            "and it only proposes one steady target.")
@@ -553,7 +555,8 @@ with tab_t:
                     st.session_state[key] = (pplan, (time.perf_counter() - t0) * 1000)
                 if key in st.session_state:
                     pplan, ms = st.session_state[key]
-                    st.success(f"**{pplan.to_text(pretty).replace(' hz', ' Hz')}**  ·  answered in {ms:.0f} ms")
+                    ui.plan_card(st, f"Learned policy · answered in {ms:.0f} ms", pplan.to_text(pretty).replace(" hz", " Hz"),
+                                 accent="#9db8f2")
                     scored = S.get("policy")
                     if scored and plan_of(scored).to_text() == pplan.to_text():
                         pt = method_table(S).loc["policy"]
@@ -568,7 +571,7 @@ with tab_t:
                                "Both say: no stimulation.")
 
             st.divider()
-            st.subheader("🔊 Spoken briefing")
+            st.subheader("Spoken briefing")
             audience = st.radio("Who is listening?", voice.AUDIENCES, horizontal=True,
                                 format_func=lambda a: {"clinician": "Clinician (technical)",
                                                        "patient": "Patient or caregiver (plain words)",
@@ -601,7 +604,7 @@ with tab_c:
             n_beat = int(ct["beats every fixed plan (J)"].sum())
             n_none = int((ct["first target"] == "none").sum())
             top = ct[ct["first target"] != "none"]["first target"].value_counts()
-            st.caption(f"Orange: this patient's personalized plan; grey: the best of the 4 fixed plans *for that patient* "
+            st.caption(f"Blue: this patient's personalized plan; grey: the best of the 4 fixed plans *for that patient* "
                        f"(a generous comparison). The personalized plan scores better than every fixed plan in "
                        f"{n_beat} of {len(ct)} patients"
                        + (f"; {n_none} get 'no stimulation'" if n_none else "")
@@ -641,9 +644,9 @@ with tab_h:
         st.subheader("How it works")
         st.graphviz_chart("""
         digraph {
-          bgcolor="transparent"; rankdir=LR; pad=0.25;
+          bgcolor="transparent"; rankdir=LR; pad=0.25; nodesep=0.35; ranksep=0.45;
           node [shape=box, style="rounded,filled", fillcolor="#111622", color="#2a3346", fontcolor="#e0ebfd",
-                fontname="Helvetica", fontsize=11, penwidth=1.2];
+                fontname="Helvetica", fontsize=14, penwidth=1.2, margin="0.18,0.1"];
           edge [color="#6f7d96", arrowsize=0.7, penwidth=1.1];
           p [label="Virtual patient\\n(200, varied knobs)"]; d [label="Disease engine\\namyloid + tau spread\\n30 years"];
           b [label="Brain model\\n80 Hopf oscillators\\nHCP connectome"]; r [label="Readouts\\nalpha rhythm, power"];
