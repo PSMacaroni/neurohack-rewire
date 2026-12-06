@@ -554,6 +554,13 @@ with tab_t:
                 st.caption("A neural network trained on the cohort's region scans predicts the score of every single-target "
                            "plan for this brain and returns the best. It takes milliseconds instead of minutes, "
                            "and it only proposes one steady target.")
+                try:
+                    from rewire import policy as _pol
+                    _t = time.strftime("%-I:%M %p", time.localtime(_pol.SURROGATE_PATH.stat().st_mtime))
+                    st.caption(f"Model file `results/policy_surrogate.pt`, trained {_t} on the cohort's training patients "
+                               "finished by then; it is retrained as more patients finish, so treat its numbers as interim.")
+                except Exception:
+                    pass
                 key = f"pol_{pid}_{ty}"
                 if st.button("Ask the learned policy", key=f"btn_{key}"):
                     t0 = time.perf_counter()
