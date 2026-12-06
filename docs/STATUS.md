@@ -1,6 +1,6 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sat Dec 5, 11:26 PM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sun Dec 6, 12:03 AM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
@@ -54,7 +54,7 @@ committed on that laptop (Prakhar couldn't tonight), so the Mac computes cohort 
 
 | What | Files | State (11:26 PM) |
 | --- | --- | --- |
-| **Mac cohort runner** | `scripts/run_cohort_mac.py` → `results/patients/` | Running, 6 workers: test, then train, then val (descending id). Test split 24/30 complete patients, rest by ~11:50 PM. Resume: `nohup caffeinate -i .venv/bin/python -u scripts/run_cohort_mac.py --splits test train val --workers 6 > results/cohort_mac.log 2>&1 &` |
+| **Mac cohort runner** | `scripts/run_cohort_mac.py` → `results/patients/` | **Stopped 12:01 AM** (Agent A's laptop finishes train). Was: test, then train, then val (descending id). Test split 24/30 complete patients, rest by ~11:50 PM. Resume: `nohup caffeinate -i .venv/bin/python -u scripts/run_cohort_mac.py --splits test train val --workers 6 > results/cohort_mac.log 2>&1 &` |
 | **E7 sensitivity / ablations** | `experiments/e7_ablations.py` → `results/e7/` | Running, 2 workers (→ 4 once the test split is done); ~100/330. Every finished condition: personalized beats every fixed plan in 10/10 at year 24. Resume: `nohup caffeinate -i .venv/bin/python -u experiments/e7_ablations.py --n 10 --workers 2 > results/e7_run.log 2>&1 &` |
 | **Interim cohort results** (Agent A's scripts, unchanged) | E3, E4, E5, E6, E9 outputs in `results/` | E3 n = 21: year 18 6.4% vs 1.6% median restored, J better than each fixed plan in 18-21/21 (Bonferroni p ≤ 0.001); year 24 J better than every fixed plan 21/21. E4: year 18 21/21 differ from the average brain by area. E9: real montages keep ~82-84% of the benefit. Final n = 30 after the test split: `.venv/bin/python scripts/refresh_results.py` |
 | **Learned policy** (covering Unit 8) | `scripts/train_policy.py`, `experiments/e8_policy.py` | Waiting for train data (14 train patient-stages now). First training about 1-1:30 AM: `.venv/bin/python scripts/refresh_results.py --only policy e8 bundles apptest` |
