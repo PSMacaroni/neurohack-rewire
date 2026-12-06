@@ -2,7 +2,7 @@
 
 Read this first, every session. The full plan is `docs/BRIEF.md` (long). This file is the short version plus the rules.
 
-**Two agents share this repo** (GitHub: PSMacaroni/neurohack-rewire). Before any work: `git pull --rebase`, then read `docs/COLLABORATION.md` and claim your lane. Push after every commit.
+**Two agents share this repo** (GitHub: PSMacaroni/neurohack-rewire). Before any work: `git pull --rebase`, then read `docs/STATUS.md` (what's done, running, next, free lanes) and `docs/COLLABORATION.md`, and claim your lane. Every commit auto-pushes (post-commit hook). Update `docs/STATUS.md` whenever a lane moves.
 
 ## What we're building
 

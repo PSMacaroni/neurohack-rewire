@@ -1,0 +1,5 @@
+#!/bin/sh
+# Push every commit to GitHub so the other agent sees it right away. Runs in the background so a
+# commit never waits on the network; if the push is rejected (someone pushed first), the next
+# "git pull --rebase && git push" fixes it.
+( git push -q origin HEAD >/dev/null 2>&1 & )

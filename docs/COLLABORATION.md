@@ -4,11 +4,12 @@ Repo: https://github.com/PSMacaroni/neurohack-rewire (private). Everyone works o
 
 ## Every session
 
-1. `git pull --rebase` before you touch anything.
+1. `git pull --rebase` before you touch anything, then read `docs/STATUS.md`.
+   Own clone? Install the auto-push hook once: `cp scripts/hooks/post-commit .git/hooks/` (Git Bash).
 2. Claim your lane in the table below (edit, commit, push) before starting work on it.
-3. Commit small and often. Push right after each commit: `git pull --rebase && git push`.
+3. Commit small and often. The hook pushes each commit; if a push was rejected, `git pull --rebase && git push`.
 4. Before pushing code: `python scripts\smoke_test.py` prints SMOKE TEST OK and `pytest -q` passes.
-5. Add your AI_LOG.md line in the same commit as the code it describes.
+5. Add your AI_LOG.md line in the same commit as the code it describes, and update `docs/STATUS.md` when your lane moves.
 
 ## Rules
 
