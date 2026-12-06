@@ -7,25 +7,35 @@ each region is in the top 5.
 
     python experiments\\e2_region_scan.py              # first scanned patient
     python experiments\\e2_region_scan.py --patient 12
+    python experiments\\e2_region_scan.py --from-cohort   # overnight batch scans (one strength, 0.25 A_max)
 
 Writes results/figures/e2_region_scan.png and results/e2_top_regions.csv.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rewire import config  # noqa: E402
+from rewire import config, regions  # noqa: E402
 
 SCANS = config.RESULTS_DIR / "e3"
 SHOW = 15
 
 
-def load_scans() -> pd.DataFrame:
+def load_scans(from_cohort: bool = False) -> pd.DataFrame:
+    if from_cohort:
+        names = regions.names()
+        recs = [json.loads(p.read_text()) for p in sorted(config.PATIENT_DIR.glob("p*_y*.json"))]
+        frames = [pd.DataFrame(r["scan"]).assign(patient_id=r["patient_id"], year=r["year"]) for r in recs if "scan" in r]
+        if not frames:
+            sys.exit("no cohort results yet")
+        df = pd.concat(frames, ignore_index=True)
+        return df.assign(name=df.region.map(lambda i: names[i]))
     frames = []
     for p in sorted(SCANS.glob("scan_p*_y*.csv")):
         pid, year = p.stem[len("scan_p"):].split("_y")
@@ -41,8 +51,9 @@ def main():
     import matplotlib.pyplot as plt
     ap = argparse.ArgumentParser()
     ap.add_argument("--patient", type=int, default=None)
+    ap.add_argument("--from-cohort", action="store_true")
     a = ap.parse_args()
-    df = load_scans()
+    df = load_scans(a.from_cohort)
     pid = a.patient if a.patient is not None else int(df.patient_id.min())
     years = sorted(df.year.unique())
 
@@ -60,11 +71,12 @@ def main():
         top, gain = best.min(axis=1).idxmin(), best.min(axis=1).min() - 1
         head = f"best single target is {top}" if gain < 0 else "no single target beats no treatment"
         ax.set_title(f"Year {year}: {head}\n(patient {pid}; left = better)", fontsize=10)
-        ax.set_xlabel("change in score J vs no treatment (best of 3 strengths)")
+        ax.set_xlabel("change in score J vs no treatment (best strength scanned)")
         ax.legend(loc="lower left", fontsize=8)
     fig.suptitle("Where one target helps: top 15 regions; grey band = within 2x noise", fontsize=10)
     fig.tight_layout()
-    out = config.FIG_DIR / "e2_region_scan.png"
+    tag = "_cohort" if a.from_cohort else ""
+    out = config.FIG_DIR / f"e2_region_scan{tag}.png"
     fig.savefig(out, dpi=150)
 
     per = df.groupby(["year", "patient_id", "name", "sign"], as_index=False).J.min()
@@ -72,7 +84,7 @@ def main():
     top5 = (per[per["rank"] <= 5].assign(move=lambda d: d.sign.map({1: "excite", -1: "calm"}))
             .groupby(["year", "name", "move"]).size().rename("patients_in_top5").reset_index()
             .sort_values(["year", "patients_in_top5"], ascending=[True, False]))
-    top5.to_csv(config.RESULTS_DIR / "e2_top_regions.csv", index=False)
+    top5.to_csv(config.RESULTS_DIR / f"e2_top_regions{tag}.csv", index=False)
     n = per.groupby("year").patient_id.nunique().to_dict()
     for year, g in top5.groupby("year"):
         print(f"year {year} ({n[year]} patients), most common top-5 targets:")
