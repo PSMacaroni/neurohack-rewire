@@ -98,7 +98,7 @@ def main():
             hits.append(opt_region in top3)
         plans = {"policy": pol.to_dict(), "nearest": nn[r["year"]].recommend(f),
                  "average_brain": template_plan(r["year"]).to_dict()}
-        if a.variants and pol.targets:
+        if a.variants and len(pol.targets) == 1:
             second = next(pl.targets[0] for _, pl in sur.ranked(f) if pl.targets[0].region != pol.targets[0].region)
             plans["policy_top2"] = Plan([pol.targets[0], Target(second.region, second.sign, pol.targets[0].amplitude)],
                                         label="policy_top2").to_dict()

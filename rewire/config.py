@@ -133,6 +133,7 @@ POLICY_BATCH = 256
 POLICY_MAX_EPOCHS = 300
 POLICY_PATIENCE = 20             # early stopping on val MSE
 POLICY_THREADS = 2               # leave the other cores to the cohort batch
+POLICY_TARGETS_BY_YEAR = {18: 1, 24: 2}  # policy plan size per stage; chosen on 20 val stages (E8 --split val), our choice
 
 # ---------- Unit 10: voice ----------
 ELEVEN_MODEL_ID = "eleven_multilingual_v2"

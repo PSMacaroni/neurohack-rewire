@@ -598,3 +598,19 @@ Year 18 now matches nearest neighbour; year 24 still trails, likely because a th
 use 2 targets (memory regions plus rhythm) and the surrogate proposes one. Final numbers: E8 on all 30 test
 patients after the last retrain (~4:45 AM). Honesty note: the "always stimulate" choice was made after seeing
 these 6 test stages, which are part of the 30 in the final E8; no further changes will be judged on test patients.
+
+**Plan size chosen on the val split (1:45-1:55 AM).** `experiments/e8_policy.py --split val --variants --limit 20`
+(10 val patients x 2 stages, judge seeds). "policy_top2" = the surrogate's two best distinct regions at the policy
+strength. Median J (share of the optimizer's benefit where it beats 2x noise, n = 7 each):
+
+| | year 18 | year 24 |
+| --- | --- | --- |
+| optimizer | 0.977 | 0.779 |
+| policy, 1 target | **1.014** (39%) | 0.880 (13%) |
+| policy, 2 targets | 1.024 (30%) | **0.808** (18%) |
+| nearest neighbour | 1.035 (0%) | 0.824 (56%) |
+| average brain | 1.029 (20%) | 0.794 (88%) |
+
+So `POLICY_TARGETS_BY_YEAR = {18: 1, 24: 2}`. At year 18 the policy now beats nearest neighbour and the average
+brain on J; at year 24 the 2-target policy beats nearest neighbour on J but not the average-brain plan, which
+is already a strong one-size plan at that stage (E4). Test patients were not used for this choice.

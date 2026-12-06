@@ -12,7 +12,8 @@ cohort's single-region scans (train split; val split for early stopping). recomm
 region x sign at the strengths the scans used and returns the best, or "no stimulation" when no plan is
 predicted to beat J = 1. The overnight scans use one strength (0.25 A_max) and never vary it, so the surrogate
 can't rank strengths: then the chosen target gets the median strength the optimizer picked for that disease year
-in the train split (our choice), and it always stimulates (at 0.25 A_max almost nothing beats J = 1, though
+in the train split (our choice), it uses POLICY_TARGETS_BY_YEAR distinct regions (1 at year 18, 2 at year 24:
+chosen on the val split, E8 --split val), and it always stimulates (at 0.25 A_max almost nothing beats J = 1, though
 the optimizer stimulates in ~90% of stages at full strength). It only proposes single steady targets (that is what the scans contain); the
 optimizer can also use 10/40 Hz and 2 targets, so E8 measures what that costs.
 """
@@ -155,8 +156,15 @@ class SurrogatePolicy:
         # full strength, stimulates in ~90% of stages), so here the best-ranked target is always used.
         year = float(features[-1]) * 30.0                         # patient_features ends with year / 30
         y = min(self.amp_by_year, key=lambda k: abs(k - year))
-        t = plan.targets[0]
-        return Plan([Target(t.region, t.sign, self.amp_by_year[y])], label="policy")
+        n = config.POLICY_TARGETS_BY_YEAR.get(y, 1)
+        picks = []
+        for _, pl in self.ranked(features):                       # the n best distinct regions
+            t = pl.targets[0]
+            if all(t.region != q.region for q in picks):
+                picks.append(Target(t.region, t.sign, self.amp_by_year[y]))
+            if len(picks) == n:
+                break
+        return Plan(picks, label="policy")
 
     def save(self, path=SURROGATE_PATH):
         import torch
