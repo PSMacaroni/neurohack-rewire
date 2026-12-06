@@ -124,6 +124,16 @@ CONN_NOISE_SIGMA = 0.2
 SANITY_MIN_D_UNTREATED = 0.5   # 7c: drop a patient-stage whose untreated D is below this, i.e. most of
                                # D's terms are within noise of healthy (our guess)
 
+# ---------- Unit 8: policy (surrogate MLP, brief 8c; all our guess unless noted) ----------
+POLICY_HIDDEN = 256
+POLICY_DROPOUT = 0.1
+POLICY_LR = 1e-3
+POLICY_BATCH = 256
+POLICY_MAX_EPOCHS = 300
+POLICY_PATIENCE = 20             # early stopping on val MSE
+POLICY_THREADS = 2               # leave the other cores to the cohort batch
+POLICY_AMP_STEPS = 8             # strength grid for recommend(): A_max/8 .. A_max
+
 # ---------- Unit 10: voice ----------
 ELEVEN_MODEL_ID = "eleven_multilingual_v2"
 ELEVEN_DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"  # change to any voice in your library
