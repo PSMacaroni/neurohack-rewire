@@ -70,7 +70,7 @@ E1, E7, docs, video, demo data.
 
 | What | Files | State (12:49 AM) |
 | --- | --- | --- |
-| **E7 sensitivity / ablations** | `experiments/e7_ablations.py` → `results/e7/` | Cheap conditions running, 6 workers: 33/155, ETA ~3 AM. Then the 4 heavy conditions (field spread, gamma) if time allows; `--plot-only`, notebook, pitch. Resume: `nohup caffeinate -i .venv/bin/python -u experiments/e7_ablations.py --n 10 --workers 6 > results/e7_run.log 2>&1 &` |
+| **E7 sensitivity / ablations** | `experiments/e7_ablations.py` → `results/e7/` | **Done 2:55 AM** for 22 conditions (notebook section 17; README/PITCH/JUDGE_QA updated): year 24 wins 10/10 under every change, year 18 5-9/10. The 4 slow conditions (spread 10/40 mm, edge loss x0.5/x2; 39 jobs) running since 2:52, cut at 5:10 AM for the bundle rebuild. Then `--plot-only` and commit. |
 | **Demo app** | `app.py`, `rewire/ui.py`, `.streamlit/config.toml`, `rewire/voice.py`, `rewire/device_view.py`, `rewire/tracts.py`, `rewire/memory_view.py` | Dark "lab notebook" redesign done (blueprint hero, glass tab capsule, card tiles). 3D camera fix now runs on every rerun (it threw after the first). Two small announced fixes in `brain3d.py`: device field and single-region preview only when switched on (the amber slab) |
 | **Demo data** | `results/demo/` | **Done:** all 30 held-out test patients, with learned-policy plans, tracts, memory pictures (committed 12:40 AM) |
 | **Backup video** | `scripts/record_demo.py` → `results/video/` | **Done 12:56 AM:** 97 s, captioned; opens with Orbit, decline with orbit, Compare with healthy, uncinate |
