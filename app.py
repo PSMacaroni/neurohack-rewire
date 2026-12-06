@@ -207,13 +207,13 @@ def method_bars(mt: pd.DataFrame) -> alt.Chart:
 
 
 def memory_grid(wrong: list[int], n: int, title: str, cols: int = 20) -> alt.Chart:
-    """One stored memory as a grid of its neurons: green = recalled right, red = recalled wrong."""
+    """One stored memory as a grid of its neurons: blue = recalled right, orange = recalled wrong."""
     bad = set(wrong)
     df = pd.DataFrame({"col": [i % cols for i in range(n)], "row": [i // cols for i in range(n)],
                        "state": ["wrong" if i in bad else "right" for i in range(n)], "neuron": list(range(n))})
     return alt.Chart(df).mark_rect(stroke="#ffffff", strokeWidth=1).encode(
         x=alt.X("col:O", axis=None), y=alt.Y("row:O", axis=None),
-        color=alt.Color("state:N", scale=alt.Scale(domain=["right", "wrong"], range=["#1b9e77", "#d62728"]),
+        color=alt.Color("state:N", scale=alt.Scale(domain=["right", "wrong"], range=["#0072B2", "#D55E00"]),
                         legend=None),
         tooltip=["neuron:Q", "state:N"]).properties(
         title=alt.TitleParams(title, fontSize=12), width=260, height=130)
@@ -409,8 +409,8 @@ with tab_p:
             g3.metric(f"Neurons recalling this memory wrongly, year {year}", f"{len(Yy['wrong'])} of {MP['n']}",
                       help="One typical stored memory (the one whose recall is closest to the average over all 20).")
             g3.caption("A Hopfield network of 200 model neurons stores 20 memories. Tau in the memory regions "
-                       "deletes synapses; each square is one neuron after recall from a noisy cue: green = right, "
-                       "red = wrong. Same recall the score above averages, shown for one typical memory.")
+                       "deletes synapses; each square is one neuron after recall from a noisy cue: blue = right, "
+                       "orange = wrong. Same recall the score above averages, shown for one typical memory.")
 
 # ---------- 2. Treat ----------
 with tab_t:
@@ -504,7 +504,7 @@ with tab_t:
             if MP and str(ty) in MP.get("treated", {}) and plan.targets:
                 yi = min(range(len(MP["years"])), key=lambda i_: abs(MP["years"][i_]["year"] - ty))
                 U, T_ = MP["years"][yi], MP["treated"][str(ty)]
-                st.markdown("**One memory, before and after** (200 model neurons; green = recalled right, red = wrong)")
+                st.markdown("**One memory, before and after** (200 model neurons; blue = recalled right, orange = wrong)")
                 m1_, m2_, m3_ = st.columns([1, 1, 1.2])
                 m1_.altair_chart(memory_grid(U["wrong"], MP["n"], f"Untreated: {len(U['wrong'])} wrong"), width="content")
                 m2_.altair_chart(memory_grid(T_["wrong"], MP["n"], f"With this plan: {len(T_['wrong'])} wrong"),

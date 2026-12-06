@@ -33,7 +33,7 @@ def memory_panel(fig, rect, pid: int = 46, year: int = 24):
         return
     before = min(mp["years"], key=lambda y: abs(y["year"] - year))
     after = mp["treated"][str(year)]
-    cmap = ListedColormap(["#1b9e77", "#d62728"])
+    cmap = ListedColormap(["#0072B2", "#D55E00"])
     x0, y0, w, h = rect
     for k, (wrong, lab) in enumerate(((before["wrong"], f"Untreated: {len(before['wrong'])} of {mp['n']} wrong"),
                                       (after["wrong"], f"With the plan: {len(after['wrong'])} wrong"))):
