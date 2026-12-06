@@ -253,23 +253,40 @@ def scan_chart(rows: list[dict], plan: Plan) -> alt.Chart:
 
 
 def fix_3d_camera():
-    # Plotly's first 3D draw inside Streamlit leaves the WebGL camera ~5x too far out (the brain shows tiny
-    # in a corner) although the figure's camera is right. A real resize re-syncs it (measured in the
-    # browser: one width relayout puts the gl camera back on the figure's eye). So: shrink by 1 px, then
-    # back to autosize, after the chart has drawn. Unique text per run, so it re-runs after every rerun.
+    # Plotly's first 3D draw inside Streamlit can leave the WebGL camera far out (the brain shows as a dot)
+    # although the figure's camera is right. Re-applying the figure's own camera fixes it (Agent A measured
+    # this with manual aspect / fixed ranges); a 1-px width relayout is the fallback that fixed older figures.
+    # Every scene is checked (the compare view has two). Unique text per run, so it re-runs after every rerun.
+    # Wrapped in a function: st.html scripts share the page's global scope, so a second run's top-level
+    # `const` threw "already declared" and the fix silently stopped after the first rerun.
     st.html("""<script>  // run %s
+    (() => {
       const norm = v => Math.hypot(v[0], v[1], v[2]);
+      const off = gd => Object.keys(gd._fullLayout).filter(k => /^scene\\d*$/.test(k)).filter(k => {
+          const sc = gd._fullLayout[k]._scene, cam = gd._fullLayout[k].camera;
+          if (!sc || !sc.glplot || !sc.glplot.camera || !cam) return false;
+          const want = cam.eye, got = sc.glplot.camera.eye;
+          return Math.abs(norm(got) / norm([want.x, want.y, want.z]) - 1) > 0.2; });
       const check = async () => { const P = window.parent.Plotly; if (!P) return;
         for (const gd of window.parent.document.querySelectorAll('.js-plotly-plot')) {
-          const sc = gd._fullLayout && gd._fullLayout.scene && gd._fullLayout.scene._scene;
-          if (!sc || !sc.glplot || !sc.glplot.camera || gd.__rewireBusy) continue;
-          const want = gd._fullLayout.scene.camera.eye, got = sc.glplot.camera.eye;
-          if (Math.abs(norm(got) / norm([want.x, want.y, want.z]) - 1) < 0.2) continue;   // already right
+          if (!gd._fullLayout || gd.__rewireBusy) continue;
+          const bad = off(gd); if (!bad.length) continue;
           gd.__rewireBusy = true;
-          try { await P.relayout(gd, {width: gd._fullLayout.width - 1});
-                await P.relayout(gd, {width: null, autosize: true}); } finally { gd.__rewireBusy = false; }
+          try {
+            gd.__rewireTries = (gd.__rewireTries || 0) + 1;
+            if (gd.__rewireTries %% 2) {
+              const upd = {};
+              for (const k of bad) if (gd.layout[k] && gd.layout[k].camera)
+                upd[k + '.camera'] = JSON.parse(JSON.stringify(gd.layout[k].camera));
+              await P.relayout(gd, upd);
+            } else {
+              await P.relayout(gd, {width: gd._fullLayout.width - 1});
+              await P.relayout(gd, {width: null, autosize: true});
+            }
+          } finally { gd.__rewireBusy = false; }
         } };
       const timer = setInterval(check, 500); setTimeout(() => clearInterval(timer), 20000);
+    })();
     </script>""" % time.time_ns(), unsafe_allow_javascript=True)
 
 
