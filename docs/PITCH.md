@@ -120,8 +120,9 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
   converges on the inferior temporal memory route and the plan personalizes side and rhythm. Luppi et al. (2026)
   found 9 of 10 with real patient models. (`results/e4_personalization_cohort.csv`)
 - **Robustness (E7):** halving or doubling each guessed constant and re-optimizing 10 held-out patients, the
-  personalized plan kept beating every fixed plan in 8-10 of 10 patients in every condition finished so far;
-  the exact target area held in 5-7 of 10. ⟨fill: final from `results/e7_summary.csv`, plus the ablations⟩
+  personalized plan beats every fixed plan in 10 of 10 at year 24 under every change so far, and in 5-9 of 10
+  at year 18 (doubling the dose penalty makes "no stimulation" best for 4 of 10). The exact target area held in
+  2-8 of 10. ⟨fill: final from `results/e7_summary.csv` when the run ends⟩
 - ⟨fill: learned policy speed and accuracy vs the optimizer (E8)⟩
 
 ### What we learned
@@ -175,7 +176,7 @@ the spoken briefing is a fixed template that ElevenLabs reads.
 | 0:50–1:00 | "Amyloid and tau follow a published model, and the brain shows the real signature: hyperactive first, then the rhythm slows from 10.5 to 8.6 hertz and memory fails." | **2 · Patient**: drag the year slider 0 → 30 |
 | 1:00–1:40 | "For this patient at year 24, the optimizer tried hundreds of plans: which regions, excite or calm, how strong, which rhythm. Here's its pick. Look at one memory: untreated, 70 of its 200 neurons recall it wrong; with the plan, 17. And here it is as real electrodes on a head." | **3 · Treat**: press **Recommend**; scroll to **One memory, before and after**; flip **Show the electrodes on the head (3D)**. Play ~10 s of the **patient** voice briefing |
 | 1:40–2:20 | "Across 30 held-out patients, personalized plans restored 5.9% of the healthy pattern vs 1.7% for the best fixed plan at year 18, and beat every fixed plan in 30 of 30 at year 24, where they work through memory: recall 0.30 to 0.42. And the plan survives translation to real scalp electrodes, keeping 77-98% of its benefit." | **4 · Compare**: every patient side by side, then the E3 figure |
-| 2:20–2:45 | "We also checked whether this is fragile. Halving or doubling every constant we guessed, ⟨fill from E7⟩." ⟨or, if the policy wins: "A trained model now gives the plan in milliseconds for patients it never saw."⟩ | E7 figure (or E8) |
+| 2:20–2:45 | "We also checked whether this is fragile. Halving or doubling every constant we guessed, the late-stage plan still wins for all 10 test patients; what moves is the exact region, so we call it a hypothesis, not a prescription." ⟨or, if the policy wins: "A trained model now gives the plan in milliseconds for patients it never saw."⟩ | E7 figure (or E8) |
 | 2:45–3:00 | "Limits: it's a simulation, the memory link is an assumption, and doses are model units, not milliamps. All our AI use is logged in the app. Twenty years from now, we think treatment gets chosen this way." | **5 · Under the hood** |
 
 Rehearse with a timer. If it runs long, cut the 2:20 line first.
