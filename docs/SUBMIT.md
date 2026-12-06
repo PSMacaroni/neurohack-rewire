@@ -17,6 +17,10 @@ Simple steps, one at a time. Everything you need to copy is in `docs/PITCH.md`; 
    ```bash
    .venv/bin/python scripts/precompute_demo.py --voice-only --voice-ids 46 14 --voice-years 24
    ```
+   Then commit the clips (audio of our own text, no key inside) so the other laptop plays them too:
+   ```bash
+   git add results/audio && git commit -m "Voice clips for the demo"
+   ```
 1. **Make the GitHub repo visible to judges.** It is private now, so judges can't open the code or the README.
    Either make it public (github.com/PSMacaroni/neurohack-rewire → **Settings** → bottom of the page → **Change
    visibility** → **Public**), or ask the organizers how judges get access. Check that `.env` (the ElevenLabs

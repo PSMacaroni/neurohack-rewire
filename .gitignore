@@ -5,7 +5,7 @@ __pycache__/
 .env
 .streamlit/secrets.toml
 results/cache/
-results/audio/
+# results/audio/ is committed: voice clips of our own briefing text (no key inside), so every machine can play them
 .DS_Store
 results/*.log
 results/*.err
