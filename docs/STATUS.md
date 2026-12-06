@@ -40,6 +40,8 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 | E4 personalization count | `experiments/e4_personalization.py` → `results/e4_personalization.csv` | Done on 5 patients (notebook section 10): year 24, 4 of 5 differ by region, 1 of 5 by area ignoring side. n = 30 with `--from-cohort` after the batch |
 | Unit 8 policy (nearest neighbor + surrogate) and E8 | `rewire/policy.py`, `scripts/train_policy.py`, `experiments/e8_policy.py` | Policy code done and tested (`policy.recommend(features)`). First training about 11 PM on partial data, final after the batch. E8 script next |
 
+**Agent A routine while the batch runs (every session, including the hourly auto-resume):** `git pull --rebase`; read `docs/MESSAGES.md` and answer anything addressed to Agent A; check the batch (`tail results/cohort_run.log`; restart if dead, see the row above); commit a snapshot `git add results/patients && git commit -m "Cohort snapshot: N patient-stages"`; then continue the next Agent A item. Around 11 PM: first policy training on partial data (`python scripts	rain_policy.py`), tell Agent B in MESSAGES.md. After the batch: retrain, run `experiments\e3_vs_baselines.py --from-cohort`, `e4_personalization.py --from-cohort`, `e8_policy.py`, update figures, notebook, this file.
+
 First E3 numbers (5 test patients, judge seeds; year 24): personalized plans restore a median 7.7% of the healthy pattern vs at most 1.1% for any fixed plan, and have lower J than every baseline in 5 of 5 patients (J 0.83 vs 1.00-1.11). Year-24 plans mostly excite Temporal_Inf at 10 Hz (the memory route); year-18 plans differ by patient. n = 5 can't reach significance (smallest possible p = 0.0625), hence n = 30 from the batch.
 
 ## Free lanes (good for Agent B)
