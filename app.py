@@ -267,10 +267,16 @@ def fix_3d_camera():
           if (!sc || !sc.glplot || !sc.glplot.camera || !cam) return false;
           const want = cam.eye, got = sc.glplot.camera.eye;
           return Math.abs(norm(got) / norm([want.x, want.y, want.z]) - 1) > 0.2; });
-      const check = async () => { const P = window.parent.Plotly; if (!P) return;
+      // After a rerun the GL eye can match while the scene's internal bounds are stale (zoomed far in; Agent A).
+      // So at ~1 s and ~3 s into each run, re-apply every scene's camera unconditionally (it already holds the
+      // user's own rotation, so nothing jumps); otherwise only fix scenes whose eye is off.
+      let tick = 0;
+      const scenes = gd => Object.keys(gd._fullLayout).filter(k => /^scene\\d*$/.test(k) && gd._fullLayout[k]._scene);
+      const check = async () => { const P = window.parent.Plotly; if (!P) return; tick++;
         for (const gd of window.parent.document.querySelectorAll('.js-plotly-plot')) {
           if (!gd._fullLayout || gd.__rewireBusy) continue;
-          const bad = off(gd); if (!bad.length) continue;
+          const bad = (tick === 2 || tick === 6) ? scenes(gd) : off(gd); if (!bad.length) continue;
+          if (tick === 2 || tick === 6) gd.__rewireTries = 0;      // so this pass re-applies the camera
           gd.__rewireBusy = true;
           try {
             gd.__rewireTries = (gd.__rewireTries || 0) + 1;
