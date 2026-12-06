@@ -24,11 +24,12 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from rewire import config, regions, voice
+from rewire import config, regions, ui, voice
 from rewire.types import Plan, Target
 
 st.set_page_config(page_title="Rewire: simulated stimulation planning for Alzheimer's", page_icon="🧠",
                    layout="wide")
+ui.inject_css(st)
 
 DEMO_DIR = Path(os.environ.get("REWIRE_DEMO_DIR", config.RESULTS_DIR / "demo"))   # override: tests only
 METHOD_LABELS = {"optimized": "Personalized (ours)", "policy": "Learned policy (instant)",
@@ -36,7 +37,9 @@ METHOD_LABELS = {"optimized": "Personalized (ours)", "policy": "Learned policy (
                  "global_40hz": "40 Hz, whole brain", "precuneus": "Precuneus", "dlpfc": "Left DLPFC"}
 SOURCE_LABELS = {"cohort": "overnight cohort run (60 search trials)", "e3": "E3 experiment (150 search trials)",
                  "quick": "QUICK DEV RUN (12 trials): replace before the demo"}
-OURS, POLICY, DEVICE, GREY, HEALTHY = "#d95f02", "#fdae6b", "#7570b3", "#9e9e9e", "#1b9e77"
+T = ui.TOKENS   # the lab-notebook palette (rewire/ui.py, .streamlit/config.toml)
+OURS, POLICY, DEVICE, GREY, HEALTHY = T["signal"], "#9db8f2", T["violet"], "#5b6477", T["mint"]
+PATIENT_LINE = "#b9c7e6"
 NOISE_PCT = 200 * config.NOISE_FLOOR_D          # % restored within 2x the run-to-run noise of D
 EVIDENCE = [("e1", "E1 · Does the simulated disease behave like the published model?"),
             ("e2", "E2 · Where does stimulating a single region help at all?"),
@@ -112,9 +115,9 @@ def brain_map(values: np.ndarray, title: str, scheme: str, domain=(0, 1), target
         y=alt.Y("y:Q", axis=None, scale=alt.Scale(domain=[t.y.min() - 8, t.y.max() + 8])),
         tooltip=[alt.Tooltip("label:N", title="region"), alt.Tooltip("value:Q", title=legend or title, format=".2f")])
     if scheme == "neutral":                      # target map: plain grey brain so the targets stand out
-        dots = base.mark_circle(size=150, color="#b0b0b0", opacity=0.55)
+        dots = base.mark_circle(size=150, color="#3a4256", opacity=0.9)
     else:
-        dots = base.mark_circle(size=170, stroke="#555", strokeWidth=0.4, opacity=0.95).encode(
+        dots = base.mark_circle(size=170, stroke="#1d212a", strokeWidth=0.6, opacity=0.95).encode(
             color=alt.Color("value:Q", title=legend or title, scale=alt.Scale(scheme=scheme, domain=list(domain))))
     layers = [dots]
     if memory:                                  # the regions whose tau damage deletes the memory network's synapses
@@ -290,7 +293,8 @@ bundles = load_bundles()
 names = regions.names()
 pretty = [voice.pretty_region(n) for n in names]
 
-st.sidebar.title("🧠 Rewire")
+st.sidebar.markdown('<div class="rw-label">Control panel</div><div style="font-size:26px;font-weight:600;'
+                    'letter-spacing:-.04em;color:#e0ebfd;margin:2px 0 4px">Rewire</div>', unsafe_allow_html=True)
 st.sidebar.caption("Planning brain stimulation for **simulated** Alzheimer's patients. "
                    "A research demo: doses are in model units, not milliamps. Not medical advice.")
 if not bundles:
@@ -325,10 +329,15 @@ with st.sidebar.expander("New here? The 60-second tour", expanded=True):
 if any(s["source"] == "quick" for s in B["stages"].values()):
     st.sidebar.warning("This patient's plan is from a quick dev run, not the real search.")
 
-st.title("Rewire")
-st.markdown("An 80-region simulated brain develops Alzheimer's-like damage over 30 years. "
-            "An optimizer searches for **where** and **how hard** to stimulate to move its rhythm and memory back "
-            "toward healthy. Everything here was computed ahead of time and is loaded from disk.")
+ui.hero(st, {
+    "tl": "<b>Rewire</b> / lab build<br>NeuroHack Fall 2026",
+    "tr": "80 regions · HCP connectome<br>Hopf oscillators · 10.1 Hz",
+    "bl": f"t 00 → 30 yr · amyloid → tau<br>cohort 200 · held-out {len(bundles)}",
+    "br": f"patient <b>{pid:03d}</b> · plans at yr {' / '.join(str(y) for y in stage_years)}<br>model units · not medical advice"})
+st.markdown('<p style="color:#8795ad;font-size:15px;margin:-.2rem 0 .9rem">An 80-region simulated brain develops '
+            "Alzheimer's-like damage over 30 years. An optimizer searches for <b style='color:#e0ebfd'>where</b> and "
+            "<b style='color:#e0ebfd'>how hard</b> to stimulate it to move rhythm and memory back toward healthy. "
+            "Everything heavy was computed ahead of time.</p>", unsafe_allow_html=True)
 
 tab_3d, tab_p, tab_t, tab_c, tab_h = st.tabs(["1 · 3D brain", "2 · Patient", "3 · Treat", "4 · Compare",
                                               "5 · Under the hood"], key="page", on_change="rerun")
@@ -357,25 +366,25 @@ with tab_p:
         m4.metric("Memory-region damage", f"{Y['memory_d']:.2f}", help="Tau damage in the 4 memory regions (ringed in yellow on the tau map: fusiform and inferior temporal, left and right). 0 = intact, 1 = fully damaged")
 
         a, b, c = st.columns(3)
-        a.altair_chart(brain_map(Y["amyloid"], f"Amyloid damage, year {year}", "reds", legend="amyloid"),
+        a.altair_chart(brain_map(Y["amyloid"], f"Amyloid damage, year {year}", "inferno", legend="amyloid"),
                        width="content")
-        b.altair_chart(brain_map(Y["tau"], f"Tau damage, year {year}", "purples", legend="tau", memory=True),
+        b.altair_chart(brain_map(Y["tau"], f"Tau damage, year {year}", "viridis", legend="tau", memory=True),
                        width="content")
-        c.altair_chart(brain_map(Y["hyperactivity"], f"Activity vs healthy, year {year}", "redblue",
+        c.altair_chart(brain_map(Y["hyperactivity"], f"Activity vs healthy, year {year}", "blueorange",
                                  domain=(2.5, 0), legend="x healthy"), width="content")
 
         left, right = st.columns(2)
         with left:
             st.markdown("**Brain rhythm: healthy vs this year**")
             st.altair_chart(spectrum_chart(B["freqs"], {"healthy": H["spectrum"], f"year {year}": Y["spectrum"]},
-                                           {"healthy": HEALTHY, f"year {year}": "#7570b3"}), width="stretch")
+                                           {"healthy": HEALTHY, f"year {year}": PATIENT_LINE}), width="stretch")
         with right:
             st.markdown("**Over 30 years**")
             traj = pd.DataFrame({"year": yrs, "alpha centre (Hz)": [y["cog_hz"] for y in B["years"]],
                                  "recall": [y["recall"] for y in B["years"]]})
             base = alt.Chart(traj).encode(x=alt.X("year:Q", title="disease year"))
-            hz = base.mark_line(point=True, color="#7570b3").encode(
-                y=alt.Y("alpha centre (Hz):Q", scale=alt.Scale(zero=False), axis=alt.Axis(titleColor="#7570b3")))
+            hz = base.mark_line(point=True, color=PATIENT_LINE).encode(
+                y=alt.Y("alpha centre (Hz):Q", scale=alt.Scale(zero=False), axis=alt.Axis(titleColor=PATIENT_LINE)))
             rc = base.mark_line(point=True, color=OURS, strokeDash=[4, 2]).encode(
                 y=alt.Y("recall:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(titleColor=OURS)))
             now = alt.Chart(pd.DataFrame({"year": [year]})).mark_rule(color="black").encode(x="year:Q")
@@ -632,12 +641,15 @@ with tab_h:
         st.subheader("How it works")
         st.graphviz_chart("""
         digraph {
-          rankdir=LR; node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Helvetica", fontsize=11];
+          bgcolor="transparent"; rankdir=LR; pad=0.25;
+          node [shape=box, style="rounded,filled", fillcolor="#111622", color="#2a3346", fontcolor="#e0ebfd",
+                fontname="Helvetica", fontsize=11, penwidth=1.2];
+          edge [color="#6f7d96", arrowsize=0.7, penwidth=1.1];
           p [label="Virtual patient\\n(200, varied knobs)"]; d [label="Disease engine\\namyloid + tau spread\\n30 years"];
           b [label="Brain model\\n80 Hopf oscillators\\nHCP connectome"]; r [label="Readouts\\nalpha rhythm, power"];
           m [label="Memory model\\nHopfield network"]; s [label="Stimulation plan\\n≤2 targets, sign,\\nstrength, rhythm"];
           j [label="Score J\\n(1 = untreated,\\nlower is better)"]; o [label="Optimizer\\nregion scan → Optuna"];
-          c [label="Precomputed\\nresults on disk"]; a [label="This app\\n+ ElevenLabs voice", fillcolor="#fde0c5"];
+          c [label="Precomputed\\nresults on disk"]; a [label="This app\\n+ ElevenLabs voice", fillcolor="#173064", color="#4a80e8"];
           p -> d -> b -> r -> j; d -> m -> j; s -> b; s -> m; j -> o -> s; o -> c -> a;
         }""")
         doc = config.ROOT / "docs" / "UNDER_THE_HOOD.md"
@@ -667,7 +679,7 @@ with tab_h:
                 x=alt.X("start:T", title=None, axis=alt.Axis(format="%-I %p")), x2="end:T",
                 y=alt.Y("who:N", sort=order, title=None),
                 color=alt.Color("who:N", sort=order, legend=None,
-                                scale=alt.Scale(domain=order, range=["#7570b3", "#1b9e77", OURS])),
+                                scale=alt.Scale(domain=order, range=[T["violet"], T["mint"], OURS])),
                 tooltip=[alt.Tooltip("start:T", format="%-I:%M %p", title="from"),
                          alt.Tooltip("end:T", format="%-I:%M %p", title="to"), "who:N",
                          alt.Tooltip("ask_short:N", title="asked")]).properties(height=150), width="stretch")

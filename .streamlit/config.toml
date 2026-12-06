@@ -1,0 +1,39 @@
+# Rewire's look: a dark "engineer's lab notebook". Tokens (also used in app.py's CSS):
+#   Void Black #060709 (page)  Card Black #0c0f14 (tiles)  Hairline Ink #1d212a (1px borders)
+#   Frost Text #e0ebfd  Steel Mist #8795ad  Signal Blue #4a80e8 (the one accent)  Blueprint Blue #0046b0 (hero)
+# Fonts load from Google Fonts when online and fall back to system fonts offline.
+
+[theme]
+base = "dark"
+primaryColor = "#4a80e8"
+backgroundColor = "#060709"
+secondaryBackgroundColor = "#0c0f14"
+textColor = "#e0ebfd"
+borderColor = "#1d212a"
+dataframeBorderColor = "#1d212a"
+dataframeHeaderBackgroundColor = "#0c0f14"
+linkColor = "#7fa7f0"
+codeBackgroundColor = "#0c0f14"
+baseRadius = "12px"
+buttonRadius = "10px"
+showWidgetBorder = true
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap, monospace"
+headingFontWeights = [600, 600, 560, 560, 500, 500]
+metricValueFontWeight = 510
+chartCategoricalColors = ["#4a80e8", "#ff8a4c", "#7fd1b9", "#b48cf0", "#8795ad", "#f2c14e"]
+
+[theme.sidebar]
+backgroundColor = "#090b10"
+secondaryBackgroundColor = "#0c0f14"
+borderColor = "#1d212a"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
