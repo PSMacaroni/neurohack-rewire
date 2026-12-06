@@ -57,18 +57,22 @@ def main():
     a = ap.parse_args()
     logs = ROOT / "results" / "refresh_logs"
     logs.mkdir(parents=True, exist_ok=True)
-    failed = []
+    failed, ran = [], []
     for name, cmd in STEPS:
         if name in a.skip or (a.only and name not in a.only):
             continue
         if name in ("policy", "e8") and not (a.with_policy or name in a.only):
             continue
+        if name == "e8" and "policy" in ran and (ROOT / "results" / "e8").exists():
+            # E8 skips patient-stages it already scored: after retraining, move the old policy's results aside
+            (ROOT / "results" / "e8").rename(ROOT / "results" / f"e8_before_{time.strftime('%H%M%S')}")
         t0 = time.time()
         env = {**ENV, "REWIRE_ALL_TABS": "1"} if name == "apptest" else ENV
         with open(logs / f"{name}.log", "w") as log:
             rc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
         tail = (logs / f"{name}.log").read_text().strip().splitlines()[-1:] or [""]
         print(f"{'ok  ' if rc == 0 else 'FAIL'} {name:8s} {time.time() - t0:6.0f} s   {tail[0][:110]}", flush=True)
+        ran.append(name)
         if rc:
             failed.append(name)
     print("all steps ok" if not failed else f"failed: {', '.join(failed)} (see results/refresh_logs/)")
