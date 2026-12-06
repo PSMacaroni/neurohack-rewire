@@ -137,12 +137,22 @@ def briefing_from_bundle(bundle: dict, year: int, audience: str = "clinician",
             dev_txt = (" In the model, a few electrodes on the scalp could deliver"
                        f" {'most' if dev['fraction'] >= 0.6 else 'part'} of this.")
         else:
-            dev_txt = (f" The closest scalp montage, anode over {', '.join(pos)} and return over {', '.join(neg)}, reaches "
-                       f"{dev['fraction'] * 100:.0f} percent of the planned strength in the model; an illustrative mapping, "
-                       f"not a device setting.")
+            dev_txt = (f" A scalp montage, anode over {', '.join(pos)}, return over {', '.join(neg)}, would reach "
+                       f"{dev['fraction'] * 100:.0f} percent of the planned strength, as an illustrative mapping.")
     elif dev:
         dev_txt = ("" if audience == "patient" else
                    " No scalp montage reaches these targets in the model; they would need deep stimulation.")
+
+    mp = bundle.get("memory_picture") or {}
+    tr = (mp.get("treated") or {}).get(str(year))
+    neuro = ""
+    if tr is not None and memory_matters and mp.get("years"):
+        before = min(mp["years"], key=lambda y_: abs(y_["year"] - year))
+        nb, na, n = len(before["wrong"]), len(tr["wrong"]), mp.get("n", 200)
+        if nb > na:
+            neuro = (f" For one typical memory, the neurons recalling it wrongly fall from {nb} to {na} out of {n}."
+                     if audience != "patient" else
+                     f" Inside the model's memory network, most of the neurons that had lost one memory got it back.")
 
     if audience == "patient":
         mem = (f" In the model, the memory score went from {rec0 * 100:.0f} to {rec1 * 100:.0f} out of 100."
@@ -150,17 +160,17 @@ def briefing_from_bundle(bundle: dict, year: int, audience: str = "clinician",
         return (f"This is a simulated patient, {year} years into the disease. Protein build-up is heaviest in the "
                 f"{top_amy[0]}. The computer model suggests {spoken_plan(plan, names)}. "
                 f"In the simulation, that moved the brain's rhythm about {max(opt['percent_restored'], 0):.0f} "
-                f"percent of the way back to a healthy pattern.{mem}{dev_txt} {DISCLAIMER}")
+                f"percent of the way back to a healthy pattern.{mem}{neuro}{dev_txt} {DISCLAIMER}")
 
-    tau = f" Tau is concentrated in the {' and '.join(top_tau)}." if top_tau else " Tau has not yet spread."
+    tau = ""                                              # the app shows tau; keep the spoken briefing short
     mem = (f" Recall rises from {rec0:.2f} to {rec1:.2f}; healthy is {st['recall_healthy']:.2f}."
            if memory_matters else " Memory damage is negligible at this stage, so the plan targets rhythm only.")
     cmp_ = (f" The best fixed protocol, {_METHOD_WORDS.get(best_fixed, best_fixed)}, restores "
             f"{fixed[best_fixed]['percent_restored']:.0f} percent." if best_fixed else "")
-    return (f"Simulated patient {pid}, disease year {year}. Amyloid is concentrated in the "
-            f"{' and '.join(top_amy)}.{tau} The model recommends {spoken_plan(plan, names)}. "
-            f"On fresh noise seeds the optimizer never saw, this restores {opt['percent_restored']:.0f} percent "
-            f"of the healthy rhythm pattern.{mem}{cmp_}{dev_txt} Doses are in model units, not milliamps. {DISCLAIMER}")
+    return (f"Simulated patient {pid}, disease year {year}. Amyloid is heaviest in the "
+            f"{top_amy[0]}.{tau} The model recommends {spoken_plan(plan, names)}. "
+            f"On noise the optimizer never saw, this restores {opt['percent_restored']:.0f} percent "
+            f"of the healthy rhythm pattern.{mem}{neuro}{cmp_}{dev_txt} Doses are in model units, not milliamps. {DISCLAIMER}")
 
 
 def voice_for(audience: str | None) -> str:
