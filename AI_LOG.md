@@ -81,3 +81,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 | Dec 5, 11:33 PM | Claude Code (Opus 5.5), Agent B | Step-by-step Devpost submission guide (repo visibility and video link flagged) | `docs/SUBMIT.md` (new), `docs/STATUS.md` (question for Prakhar) |
 | Dec 5, 11:34 PM | Claude Code (Opus 5.5), Agent B | Test for the 3D device view; checked git history has no keys before recommending a public repo | `tests/test_device_view.py` (new) |
 | Dec 5, 11:34 PM | Claude Code (Opus 5.5), Agent B | E8 must score the current policy after a retrain | `scripts/refresh_results.py` (old results/e8 moved aside when the policy step ran) |
+| Dec 5, 11:35 PM | Claude Code (Opus 5.5), Agent B | Cohort results from the Mac runner | `results/patients/` (6 more test-split patient-stages) |
