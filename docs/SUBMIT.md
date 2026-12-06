@@ -24,8 +24,7 @@ Simple steps, one at a time. Everything you need to copy is in `docs/PITCH.md`; 
 2. **Project name:** Rewire. **Tagline:** copy the tagline line from `docs/PITCH.md`.
 3. **Thumbnail / cover image:** upload `docs/img/cover.jpg`.
 4. **Story sections:** for each heading (Inspiration, What it does, How we built it, Challenges, Accomplishments,
-   What we learned, What's next), copy the matching section from `docs/PITCH.md`. Skip any line that still has
-   a ⟨fill⟩ mark. Agent B fills them in from the final results early in the morning.
+   What we learned, What's next), copy the matching section from `docs/PITCH.md`. All numbers there are final.
 5. **Built with:** copy the "Built with" line (python, numpy, scipy, numba, neurolib, optuna, pytorch, pandas,
    streamlit, altair, plotly, matplotlib, nilearn, elevenlabs, claude-code).
 6. **"Try it out" links:** the GitHub repo URL.

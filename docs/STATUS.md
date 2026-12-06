@@ -74,7 +74,7 @@ E1, E7, docs, video, demo data.
 | **Demo app** | `app.py`, `rewire/ui.py`, `.streamlit/config.toml`, `rewire/voice.py`, `rewire/device_view.py`, `rewire/tracts.py`, `rewire/memory_view.py` | Dark "lab notebook" redesign done (blueprint hero, glass tab capsule, card tiles). 3D camera fix now runs on every rerun (it threw after the first). Two small announced fixes in `brain3d.py`: device field and single-region preview only when switched on (the amber slab) |
 | **Demo data** | `results/demo/` | **Done:** all 30 held-out test patients, with learned-policy plans, tracts, memory pictures (committed 12:40 AM) |
 | **Backup video** | `scripts/record_demo.py` → `results/video/` | **Done 12:56 AM:** 97 s, captioned; opens with Orbit, decline with orbit, Compare with healthy, uncinate |
-| **Judge-facing docs** | `README.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/JUDGE_QA.md`, `docs/UNDER_THE_HOOD.md`, `docs/img/` | Final n = 30 numbers in; E7 and E8 ⟨fill⟩ slots left in PITCH. Screenshots to retake after the video (3D shot had the amber slab) |
+| **Judge-facing docs** | `README.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/JUDGE_QA.md`, `docs/UNDER_THE_HOOD.md`, `docs/img/` | All final numbers in (E3-E9); no ⟨fill⟩ slots left. Screenshots to retake after the video (3D shot had the amber slab) |
 | **Checks** | | Full pytest 63 passed (12:38 AM); headless app run on patients 46, 104, 199 clean |
 
 ## Free lanes
