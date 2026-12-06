@@ -639,6 +639,29 @@ with tab_h:
                 with st.expander(question, expanded=prefix == "e3"):
                     for f in figs:
                         st.image(str(f), width="stretch")
+        try:
+            from rewire import ailog
+            log_rows = ailog.parse_ai_log((config.ROOT / "AI_LOG.md").read_text(encoding="utf-8"))
+        except Exception:
+            log_rows = []
+        if log_rows:
+            st.subheader("Who built what, when")
+            ldf = pd.DataFrame(log_rows)
+            ldf["ask_short"] = ldf["ask"].str.slice(0, 120)
+            order = ["Planning (claude.ai)", "Agent A", "Agent B"]
+            st.altair_chart(alt.Chart(ldf).mark_bar(cornerRadius=2, height=16).encode(
+                x=alt.X("start:T", title=None, axis=alt.Axis(format="%-I %p")), x2="end:T",
+                y=alt.Y("who:N", sort=order, title=None),
+                color=alt.Color("who:N", sort=order, legend=None,
+                                scale=alt.Scale(domain=order, range=["#7570b3", "#1b9e77", OURS])),
+                tooltip=[alt.Tooltip("start:T", format="%-I:%M %p", title="from"),
+                         alt.Tooltip("end:T", format="%-I:%M %p", title="to"), "who:N",
+                         alt.Tooltip("ask_short:N", title="asked")]).properties(height=150), width="stretch")
+            n_a, n_b = int((ldf.who == "Agent A").sum()), int((ldf.who == "Agent B").sum())
+            st.caption(f"Every AI session in `AI_LOG.md` ({len(ldf)} entries: {n_a} by Agent A, {n_b} by Agent B). "
+                       "Two Claude Code agents worked in parallel on separate files and coordinated through "
+                       "files in the repo; when Agent A ran out of usage in the evening, Agent B took over its "
+                       "lanes and logged each change. Hover a bar to see what was asked.")
         with st.expander("AI use log (AI_LOG.md): every Claude session, what it was asked, which files changed"):
             st.markdown((config.ROOT / "AI_LOG.md").read_text(encoding="utf-8"))
 
