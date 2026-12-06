@@ -36,8 +36,9 @@ decision in [`docs/LAB_NOTEBOOK.md`](docs/LAB_NOTEBOOK.md).
 - **E3, personalized vs one-size-fits-all** (held-out cohort patients, interim n = 21): at year 18 personalized
   plans restore a median 6.4% of the healthy rhythm pattern vs 1.6% for the best fixed plan; their score beats
   no treatment in 18 of 21 patients and each active fixed plan in 19-21 of 21 (Bonferroni p ≤ 0.001). At year 24
-  they score better than every fixed plan in 21 of 21 (p < 0.001), mainly through memory (recall), with rhythm
-  gains about even.
+  they score better than every fixed plan in 21 of 21 (p < 0.001), mainly through memory: recall rises from
+  0.30 untreated to 0.43 (median), higher than every fixed plan in 27 of 27 patients, while every fixed plan
+  leaves it at ~0.30 (`results/figures/e3_memory_cohort.png`).
 - **E4, personalization:** at year 18 all 21 patients get a different target area than the "average brain"
   plan; at year 24, 12 of 21 a different region but only 3 of 21 a different area (left/right ignored).
 - **E7, robustness:** halving or doubling each constant we guessed, one at a time, and re-optimizing 10

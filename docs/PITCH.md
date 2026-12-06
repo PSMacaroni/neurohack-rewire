@@ -105,7 +105,9 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
   plans restore a median **6.4%** of the healthy rhythm pattern vs **1.6%** for the best fixed plan; their score
   (J) beats no treatment in 18 of 21 patients and each active fixed plan in 19-21 of 21 (Wilcoxon, Bonferroni
   ×4, p ≤ 0.001). At year 24 they win mainly through **memory**: J median 0.82 vs ≥ 1.0 for every fixed plan,
-  better in **21 of 21** (p < 0.001), while rhythm gains are about even (1.4% vs 1.2%). *(interim n = 21,
+  better in **21 of 21** (p < 0.001), while rhythm gains are about even (1.4% vs 1.2%). Recall rises from **0.30**
+  untreated to **0.43** (median), higher than every fixed plan in **27 of 27** patients; the fixed plans leave it at
+  ~0.30 (`results/figures/e3_memory_cohort.png`). *(interim n = 21,
   `results/e3_summary_cohort.csv`)* ⟨fill: n = 30⟩
 - **A real device could deliver it (E9).** Each plan translated into the nearest scalp montage (standard 10-10
   positions; currents illustrative) reaches a median **66-69%** of the intended strength and keeps about

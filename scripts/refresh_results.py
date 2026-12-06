@@ -36,6 +36,7 @@ APPTEST = ("from streamlit.testing.v1 import AppTest; "
 STEPS = [
     ("pull", ["git", "pull", "--rebase", "--autostash"]),
     ("e3", [PY, "experiments/e3_vs_baselines.py", "--from-cohort"]),
+    ("e3mem", [PY, "experiments/e3_memory.py"]),
     ("e4", [PY, "experiments/e4_personalization.py", "--from-cohort"]),
     ("e5", [PY, "experiments/e5_hubs.py"]),
     ("e6", [PY, "experiments/e6_stage_shift.py"]),
