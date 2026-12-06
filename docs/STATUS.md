@@ -1,6 +1,6 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sat Dec 5, 7:40 PM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sat Dec 5, 8:02 PM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
@@ -28,6 +28,7 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 | 5 Stimulation (`rewire/stim.py`) | Steady = excitability shift, 10/40 Hz = sine input, Gaussian field spread (20 mm) | At strength 1: excite x1.57 amplitude, calm x0.58; best single plans move D by about 10% at yr 24 |
 | 6-7 Optimizer, cohort (`rewire/optimize.py`, `scripts/run_cohort.py`) | Scan + Optuna + fresh-seed recheck of top 3 plans and "no treatment"; parallel resumable runner with sanity filter | One run 2.5 s with 7 workers; cohort job about 190 runs (scan at strength 0.25 only, plus judge seeds) ≈ 7 min |
 | Repo | GitHub PSMacaroni/neurohack-rewire (private), README map, lane table, auto-push | 23 tests pass; `scripts/smoke_test.py` prints SMOKE TEST OK |
+| E1 disease course (`experiments/e1_disease.py`, Agent B) | Template patient x 3 seeds + 8 held-out patients, years 0-30 | Alpha centre 10.5 Hz (yr 0) → 9.3 (yr 21) → 8.6 (yr 27-30); mean activity x2.3 at yr 21 then x0.3 at yr 30; amyloid > 0.2 by yr 15, tau by yr 24; recall 0.95 → 0.32 (yr 24) → 0.13 (yr 30). Spectral peak drops to theta (~5 Hz) once alpha fades (yr 27+). `results/figures/e1_disease.png` |
 
 **Cohort stages are years 18 and 24** (`config.COHORT_STAGES`), not 12/18 as in the brief: at year 12 nothing has changed yet. **Memory damage is 0 until year 18** in every patient and 0.6-0.8 at year 24, so the recall term only matters at year 24.
 
