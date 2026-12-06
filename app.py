@@ -268,6 +268,12 @@ stage_years = [int(y) for y in B["stages"]]
 side = {"both": "both sides", "left": "left side", "right": "right side"}.get(B["tau_seed_side"], B["tau_seed_side"])
 st.sidebar.markdown(f"**Tau starts:** {side}  \n**Stages with a plan:** "
                     + ", ".join(f"year {y}" for y in stage_years))
+with st.sidebar.expander("New here? The 60-second tour", expanded=True):
+    st.markdown("1. **3D brain**: drag the year slider and watch pathways go from working to weakened to lost.\n"
+                "2. **Patient**: slide 0 → 30 years; amyloid, then tau; the rhythm slows, memory fades.\n"
+                "3. **Treat**: press **Recommend a plan**, then play the spoken briefing.\n"
+                "4. **Compare**: this plan vs 4 one-size-fits-all treatments, and every patient.\n"
+                "5. **Under the hood**: limits, evidence, and our AI use log.")
 if any(s["source"] == "quick" for s in B["stages"].values()):
     st.sidebar.warning("This patient's plan is from a quick dev run, not the real search.")
 
