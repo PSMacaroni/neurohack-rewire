@@ -92,6 +92,7 @@ A patient's search seed is `patient.seed`. The optimizer's recheck uses `seed + 
 1. **ElevenLabs key:** on the Mac, copy `.env.example` to `.env` in the project folder and paste the key after `ELEVENLABS_API_KEY=`. Don't paste it in chat. Then the voice clips get made with `python scripts/precompute_demo.py --voice-only`.
 2. **Backup demo video:** a captioned 69 s version now exists, made automatically (`results/video/rewire_demo.mp4`). Watch it once. A version with your voice is optional; the script is in `docs/PITCH.md`.
 3. **Devpost:** who submits, and are the team members already added? The text is in `docs/PITCH.md`.
+4. **Repo visibility:** the repo is private, so judges can't open it. Make it public before submitting (steps in `docs/SUBMIT.md`), or ask organizers how judges get access.
 
 ## Open issues
 

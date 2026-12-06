@@ -78,3 +78,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 | Dec 5, 11:25 PM | Claude Code (Opus 5.5), Agent B | Prepare honest answers for live judging | `docs/JUDGE_QA.md` (new) |
 | Dec 5, 11:26 PM | Claude Code (Opus 5.5), Agent B | STATUS brought up to date (cover work, runners, interim results, demo pieces) | `docs/STATUS.md` |
 | Dec 5, 11:31 PM | Claude Code (Opus 5.5), Agent B | Check the Treat tab at laptop width (1280 px); readable map subtitle | `app.py` |
+| Dec 5, 11:33 PM | Claude Code (Opus 5.5), Agent B | Step-by-step Devpost submission guide (repo visibility and video link flagged) | `docs/SUBMIT.md` (new), `docs/STATUS.md` (question for Prakhar) |
