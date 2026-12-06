@@ -31,15 +31,30 @@ from .types import PatientParams, Plan, Target
 BG = "#04060c"
 STATUS_COLORS = {"working": "#2ee6d6", "weakened": "#ffb020", "lost": "#ff4040",
                  "reactivated": config.BRAIN3D_COLOR_REACTIVATED}
-STATUS_WORDS = {"working": "Pathways working, 80%+ of healthy", "weakened": "Pathways weakened, 40-80%",
-                "lost": "Pathways lost, under 40%"}
+STATUS_WORDS = {"working": "Working (80%+ of healthy)", "weakened": "Weakened (40-80%)",
+                "lost": "Lost (under 40%; tracts dashed)"}
 TRACT_WORDS = {"working": "working (80%+ of healthy)", "weakened": "weakened (40-80%)",
                "lost": "lost (under 40%, dashed)", "reactivated": "reactivated by stimulation"}
 NEURON_COLORS = {"healthy": "#8fd3ff", "hyperactive": "#ff5a36", "quiet": "#7b6cff", "damaged": "#8c7b6b"}
-NEURON_WORDS = {"healthy": "Region tissue: healthy", "hyperactive": "Region tissue: overactive",
-                "quiet": "Region tissue: quiet", "damaged": "Region tissue: damaged"}
+NEURON_WORDS = {"healthy": "Tissue: healthy", "hyperactive": "Tissue: overactive",
+                "quiet": "Tissue: quiet", "damaged": "Tissue: damaged"}
 MEMORY_COLOR = "#ff4fd8"
 RAMP = [[r, c] for r, c in config.BRAIN3D_RAMP]
+
+
+def _desat(c: str, f: float = config.BRAIN3D_RAMP_DESAT, grey=(120, 128, 140)) -> str:
+    rgb = [int(c[k:k + 2], 16) for k in (1, 3, 5)]
+    return "rgb({:.0f},{:.0f},{:.0f})".format(*[(1 - f) * v + f * g for v, g in zip(rgb, grey)])
+
+
+RAMP_BG = [[r, _desat(c)] for r, c in RAMP]            # background pathways: the same ramp, a little greyer
+# cortex tint: the warm part of the ramp by region health (1 - damage), cool grey-blue glass when healthy
+def _mix(c1: str, c2: str, f: float) -> str:
+    a, b = ([int(c[k:k + 2], 16) for k in (1, 3, 5)] for c in (c1, c2))
+    return "#" + "".join(f"{round((1 - f) * x + f * y):02x}" for x, y in zip(a, b))
+
+
+CORTEX_RAMP = [[r, _mix(config.BRAIN3D_CORTEX_HEALTHY, c, config.BRAIN3D_CORTEX_TINT)] for r, c in RAMP if r < 0.9]     + [[1.0, config.BRAIN3D_CORTEX_HEALTHY]]
 LOBE_COLORS = {"Frontal": "#4e9af1", "Parietal": "#f1c40f", "Temporal": "#2ecc71", "Occipital": "#e67e22",
                "Cingulate": "#e84393", "Insula": "#00cec9"}
 # Lobes as AAL2 base names (our grouping; orbitofrontal and medial frontal counted as frontal)
@@ -355,7 +370,7 @@ def _edge_traces(e: pd.DataFrame, xyz, centre, names, n_sub, width_mult=1.0, opa
             P, v = _fibres(sub, xyz, centre, n_sub, sub["ratio"])
             traces.append(go.Scatter3d(
                 x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="lines", hoverinfo="skip", connectgaps=False,
-                line=dict(color=v, colorscale=RAMP, cmin=0, cmax=1, width=wd * width_mult),
+                line=dict(color=v, colorscale=RAMP_BG, cmin=0, cmax=1, width=wd * width_mult),
                 opacity=min(1.0, op * opacity_mult), showlegend=False, name=f"{prefix}pathways"))
         if showlegend:
             traces += [_legend_line(f"{STATUS_WORDS[s]} ({int((e['status'] == s).sum())})", STATUS_COLORS[s])
@@ -619,11 +634,11 @@ def _tract_style(status: str, mult: float = 1.0, ratio: float | None = None,
     return dict(core=dict(color=col, width=config.BRAIN3D_TRACT_CORE_WIDTH,
                           dash="dash" if status == "lost" else "solid"),
                 halo=dict(color=col, width=config.BRAIN3D_TRACT_HALO_WIDTH),
-                core_op=min(1.0, op), halo_op=min(1.0, 0.18 * op / 0.8))
+                core_op=min(1.0, op), halo_op=min(1.0, config.BRAIN3D_TRACT_HALO_OPACITY * op / 0.95))
 
 
 def _tract_traces(t: pd.DataFrame, n_fibres: int, focus: set | None = None, dim: float = 1.0,
-                  reactivated: set | None = None, color_mode: str = config.BRAIN3D_COLOR_MODE):
+                  reactivated: set | None = None, color_mode: str = config.BRAIN3D_COLOR_MODE, brain_centre=None):
     """Two traces per tract (glow halo + fibre bundle) and one hover-card marker trace for all tracts.
     focus: tract names/ids at full strength while the rest are dimmed by `dim`. reactivated: tract ids drawn green."""
     traces, stats = [], []
@@ -648,7 +663,64 @@ def _tract_traces(t: pd.DataFrame, n_fibres: int, focus: set | None = None, dim:
                                        else ramp_color(x) for s, x in zip(stats, t["ratio"])], symbol="diamond",
                         line=dict(color="white", width=1)), showlegend=False,
             hoverlabel=dict(bgcolor="#0e1726", font=dict(color="#e6f7ff", size=12))))
+        traces.append(_tract_labels(t, n_fibres, focus, brain_centre))
     return traces
+
+
+def _tract_labels(t: pd.DataFrame, n_fibres: int, focus=None, centre=None):
+    """One small name per tract (left or midline drawing, the side the preset views face), pushed a little
+    outward from its midpoint so it does not sit on the bundle."""
+    pts, txt = [], []
+    for name, g in t.groupby("tract", sort=False):
+        if focus is not None and not (name in focus or set(g["tract_id"]) & focus):
+            continue
+        r = g[g["hemisphere"] != "R"].iloc[0] if (g["hemisphere"] != "R").any() else g.iloc[0]
+        cl = _tract_geometry(r["tract_id"], n_fibres)[1]
+        cand = cl[len(cl) // 5: -len(cl) // 5]
+        if centre is not None:
+            d = cand - centre
+            cand = cand + config.BRAIN3D_TRACT_LABEL_OFFSET * d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9)
+        # the point along the tract farthest from the labels already placed, so names do not pile up
+        k = np.argmax(np.min(np.linalg.norm(cand[:, None] - np.array(pts)[None], axis=2), axis=1)) if pts             else len(cand) // 2
+        pts.append(cand[k])
+        txt.append(r["label"])
+    P = np.array(pts).reshape(-1, 3)
+    return go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="text", text=txt, hoverinfo="skip",
+                        textfont=dict(color="rgba(230,247,255,0.92)", size=11), showlegend=False,
+                        name="tract names")
+
+
+def _ramp_bar(at, top=False):
+    """Invisible one-point trace that carries the horizontal '% of healthy' colour bar for the ramp."""
+    return go.Scatter3d(x=[at[0]], y=[at[1]], z=[at[2]], mode="markers", hoverinfo="skip", showlegend=False,
+                        name="ramp", marker=dict(size=0.1, opacity=0, color=[100], colorscale=RAMP, cmin=0, cmax=100,
+                                                 showscale=True, colorbar=dict(
+            orientation="h", x=0.995, xanchor="right", y=0.985 if top else 0.015, yanchor="top" if top else "bottom",
+            len=0.3, thickness=9, tickvals=[0, 40, 80, 100], ticksuffix="%", tickfont=dict(size=9),
+            title=dict(text="strength, % of healthy", side="top", font=dict(size=10)))))
+
+
+def _status_legend(e: pd.DataFrame | None, tracts_shown: bool, react: bool, color_mode: str):
+    """One legend set shared by pathways and tracts (counts are background pathways)."""
+    out = []
+    for s in STATUS_WORDS:
+        n = f" {int((e['status'] == s).sum())}" if e is not None and len(e) else ""
+        col = ramp_color({"working": 1.0, "weakened": 0.6, "lost": 0.2}[s]) if color_mode == "ramp" \
+            else STATUS_COLORS[s]
+        out.append(_legend_line(f"{STATUS_WORDS[s]}{' ·' + n + ' pathways' if n else ''}", col,
+                                "dash" if s == "lost" and tracts_shown else "solid"))
+    if react:
+        out.append(_legend_line("Reactivated by stimulation", STATUS_COLORS["reactivated"]))
+    return out
+
+
+def _node_glow(xyz, marker):
+    """A bigger, faint copy of the region markers under them: regions read as glowing spheres."""
+    k, op = config.BRAIN3D_NODE_GLOW
+    m = {a: b for a, b in marker.items() if a not in ("colorbar", "line", "opacity", "size")}
+    return go.Scatter3d(x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2], mode="markers", hoverinfo="skip", showlegend=False,
+                        name="region glow", marker=dict(m, size=np.asarray(marker["size"]) * k, opacity=op,
+                                                       line=dict(width=0)))
 
 
 # ---------- drawing helpers ----------
@@ -659,23 +731,19 @@ def _surface_trace(mesh, nodes, surface_by, left_only=False):
     if surface_by == "damage":
         inten, scale, lo, hi = nodes["damage"].to_numpy()[mesh["nearest"]], "YlOrRd", 0.0, 1.0
     elif surface_by == "disease":
-        inten, scale, lo, hi = _disease_intensity(nodes, mesh), DISEASE_SURFACE, 0.0, 2.0
+        inten, scale, lo, hi = _disease_intensity(nodes, mesh), CORTEX_RAMP, 0.0, 1.0
     else:
-        inten, scale, lo, hi = -mesh["sulc"], [[0, "#3c4658"], [1, "#dfe8f5"]], None, None
+        inten, scale, lo, hi = -mesh["sulc"], [[0, "#2c3a50"], [1, config.BRAIN3D_CORTEX_HEALTHY]], None, None
     return go.Mesh3d(x=V[:, 0], y=V[:, 1], z=V[:, 2], i=F[:, 0], j=F[:, 1], k=F[:, 2], intensity=inten,
                      colorscale=scale, cmin=lo, cmax=hi, showscale=False, opacity=config.BRAIN3D_SURFACE_OPACITY,
                      hoverinfo="skip", name="cortex", flatshading=False,
-                     lighting=dict(ambient=0.5, diffuse=0.55, specular=0.35, roughness=0.45, fresnel=0.6),
+                     lighting=dict(ambient=0.35, diffuse=0.6, specular=0.6, roughness=0.3, fresnel=0.9),
                      lightposition=dict(x=-1500, y=1200, z=2500))
 
 
-DISEASE_SURFACE = [[0, "#3c4658"], [0.15, "#8a6a40"], [0.5, config.BRAIN3D_COLOR_AMYLOID],
-                   [1, config.BRAIN3D_COLOR_TAU]]
-
-
 def _disease_intensity(nodes, mesh):
-    """Per-vertex amyloid + tau (0..2) of the nearest region: the cortex glows amber, then purple."""
-    return (nodes["q_beta"].to_numpy() + nodes["q_tau"].to_numpy())[mesh["nearest"]].astype(np.float32)
+    """Per-vertex health (1 - amyloid/tau damage) of the nearest region: glass at 1, warming yellow -> red."""
+    return (1 - nodes["damage"].to_numpy())[mesh["nearest"]].astype(np.float32)
 
 
 def _glow_trace(mesh, w, left_only=False, name="Stimulation field on the cortex", min_w=config.STIM_SPREAD_MIN):
@@ -697,19 +765,19 @@ def _region_glow(mesh, xyz, region):
     return np.exp(-((mesh["vertices"] - xyz[region]) ** 2).sum(1) / (2 * config.STIM_SPREAD_MM ** 2))
 
 
-def _camera_on(box_mid, box_half, xyz_mean, focus, eye_dir=None) -> dict:
+def _camera_on(box_mid, box_half, xyz_mean, focus, eye_dir=None, zoom=config.BRAIN3D_FOCUS_ZOOM) -> dict:
     """Camera looking at `focus`. The scene cube spans about [-0.5, 0.5] per axis (aspectmode cube, equal
     ranges), so data -> scene by (p - mid) / (2 * half). eye_dir: view direction (default: from the brain centre
     out through the focus point)."""
     c = (focus - box_mid) / (2 * box_half)
     d = focus - xyz_mean if eye_dir is None else np.asarray(eye_dir, float)
     d = d / (np.linalg.norm(d) + 1e-9)
-    eye = c + d * config.BRAIN3D_FOCUS_ZOOM
+    eye = c + d * zoom
     return dict(center=dict(x=c[0], y=c[1], z=c[2]), eye=dict(x=eye[0], y=eye[1], z=eye[2]))
 
 
 def _view_camera(view: str) -> dict:
-    x, y, z = config.BRAIN3D_VIEWS[view]
+    x, y, z = np.array(config.BRAIN3D_VIEWS[view]) * config.BRAIN3D_VIEW_ZOOM
     cam = dict(eye=dict(x=x, y=y, z=z))
     if view == "top":
         cam["up"] = dict(x=0, y=1, z=0)
@@ -743,16 +811,20 @@ def _legend_line(name, color, dash="solid"):
 
 
 def _layout(fig, box, cam, title, height, menus=(), sliders=()):
+    """Each axis spans the brain's own extent (equal units), so the brain fills the scene; the camera maths in
+    _camera_on still holds because scene units = data / (2 * largest half-extent)."""
     axis = dict(visible=False, showbackground=False)
-    mid, half = box.mean(0), (box[1] - box[0]).max() / 2 * 1.02
-    scene = dict(xaxis=dict(axis, range=[mid[0] - half, mid[0] + half]),
-                 yaxis=dict(axis, range=[mid[1] - half, mid[1] + half]),
-                 zaxis=dict(axis, range=[mid[2] - half, mid[2] + half]),
-                 aspectmode="cube", bgcolor=BG, camera=cam)
+    mid, halves = box.mean(0), (box[1] - box[0]) / 2 * 1.02
+    scene = dict(xaxis=dict(axis, range=[mid[0] - halves[0], mid[0] + halves[0]]),
+                 yaxis=dict(axis, range=[mid[1] - halves[1], mid[1] + halves[1]]),
+                 zaxis=dict(axis, range=[mid[2] - halves[2], mid[2] + halves[2]]),
+                 aspectmode="manual", aspectratio=dict(zip("xyz", halves / halves.max())), bgcolor=BG, camera=cam)
+    low = 0.15 if sliders else 0.09 if menus else 0.01          # sit above the Play buttons / year slider
     fig.update_layout(scene=scene, paper_bgcolor=BG, font=dict(color="#e6e6e6"), height=height,
-                      margin=dict(l=0, r=0, t=40, b=0), title=dict(text=title, x=0.01, font=dict(size=14)),
-                      legend=dict(x=0.01, y=0.97, bgcolor="rgba(5,8,16,0.6)", font=dict(size=11, color="#e6e6e6"),
-                                  itemsizing="constant", groupclick="toggleitem"),
+                      margin=dict(l=0, r=0, t=36, b=0), title=dict(text=title, x=0.01, font=dict(size=14)),
+                      legend=dict(x=0.005, y=low, xanchor="left", yanchor="bottom", bgcolor="rgba(5,8,16,0.45)",
+                                  font=dict(size=10, color="#e6e6e6"), itemsizing="constant", itemwidth=30,
+                                  tracegroupgap=0, groupclick="toggleitem"),
                       updatemenus=list(menus), sliders=list(sliders), uirevision="brain3d")
     return fig
 
@@ -846,20 +918,22 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
     elif carry is not None and len(carry):
         focus_tracts, dim = set(carry["tract_id"]), 0.35
         tsel = pd.concat([tsel, carry[~carry["tract_id"].isin(tsel["tract_id"])]])
-    if left_only:
-        tsel = tsel[tsel["hemisphere"] != "R"]
+    if hemisphere in ("left", "right"):              # the hemisphere filter applies to the named tracts too
+        tsel = tsel[tsel["hemisphere"] != ("R" if hemisphere == "left" else "L")]
     react_tracts = {tid for tid, rr in zip(tsel["tract_id"], tsel["regions"])
                     if react and len(react & set(rr)) * 2 >= len(rr)}
 
     # background region-to-region fibres (dimmer when tracts are shown)
-    bg = config.BRAIN3D_BACKGROUND_DIM if len(tsel) else 1.0
+    bg = config.BRAIN3D_BACKGROUND_DIM if len(tsel) else config.BRAIN3D_BACKGROUND_SOLO
     if highlight_tract:
         bg = config.BRAIN3D_DIM_OTHERS
     elif hl:
         bg *= 0.5
+    e = None
     if not (only_highlight_pathways and hl):
         e = filter_edges(state, edge_status, hemisphere, networks, min_weight, top_n)
-        traces += _edge_traces(e, xyz, centre, names, n_sub, opacity_mult=bg, color_mode=color_mode)
+        traces += _edge_traces(e, xyz, centre, names, n_sub, opacity_mult=bg, color_mode=color_mode,
+                               showlegend=False)
     if hl:
         eh = state["edges"]
         eh = eh[(eh["i"].isin(hl) | eh["j"].isin(hl)) & eh["status"].isin(edge_status)
@@ -867,7 +941,7 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
         if left_only:
             eh = eh[(hem[eh["i"]] == "L") & (hem[eh["j"]] == "L")]
         traces += _edge_traces(eh.head(max(top_n or len(eh), 40 * len(hl))), xyz, centre, names, n_sub,
-                               width_mult=2.0, opacity_mult=2.0, prefix="selected: ", showlegend=False,
+                               width_mult=2.0, opacity_mult=5.0, prefix="selected: ", showlegend=False,
                                color_mode=color_mode)
     if react or (react_edges is not None and len(react_edges)):
         er = state["edges"]
@@ -877,9 +951,10 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
             er = er[(hem[er["i"]] == "L") & (hem[er["j"]] == "L")]
         n_react = len(er)
         traces += _edge_traces(er.head(config.BRAIN3D_REACTIVATED_MAX_EDGES), xyz, centre, names, n_sub,
-                               width_mult=1.8, opacity_mult=1.6, color=STATUS_COLORS["reactivated"],
-                               label=f"Pathway reactivated, moved toward healthy (strongest shown of {n_react})")
-    traces += _tract_traces(tsel, n_tf, focus_tracts, dim, react_tracts, color_mode)
+                               width_mult=2.2, opacity_mult=6.0, color=STATUS_COLORS["reactivated"],
+                               label=f"Reactivated pathways (strongest {min(n_react, config.BRAIN3D_REACTIVATED_MAX_EDGES)}"
+                                     f" of {n_react})")
+    traces += _tract_traces(tsel, n_tf, focus_tracts, dim, react_tracts, color_mode, centre)
 
     # neuron clouds: decoration around each region centre, coloured by the region's state
     if show_neurons:
@@ -891,7 +966,7 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
             if m.any():
                 P = cloud[m].reshape(-1, 3)
                 traces.append(go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="markers", hoverinfo="skip",
-                                           marker=dict(size=1.8, color=col, opacity=0.55),
+                                           marker=dict(size=1.8, color=col, opacity=0.55), showlegend=s != "healthy",
                                            name=NEURON_WORDS[s], legendgroup="neurons_" + s))
 
     # region markers
@@ -910,8 +985,8 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
     elif color_nodes_by == "disease":
         marker["color"] = [c for c, v in zip(disease_colors(state), vis) if v]
         traces += [_legend_dot("Region: healthy", config.BRAIN3D_COLOR_HEALTHY),
-                   _legend_dot("Region: amyloid plaques building up", config.BRAIN3D_COLOR_AMYLOID),
-                   _legend_dot("Region: tau tangles (later stage)", config.BRAIN3D_COLOR_TAU)]
+                   _legend_dot("Region: amyloid", config.BRAIN3D_COLOR_AMYLOID),
+                   _legend_dot("Region: tau (later)", config.BRAIN3D_COLOR_TAU)]
     else:
         label, scale, cmin, cmax, cmid = COLOR_METRICS[color_nodes_by]
         if color_nodes_by == "activity":
@@ -947,6 +1022,7 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
         if k in react:
             s += "<br><b>reactivated: activity moved back toward healthy</b>"
         hover.append(s)
+    traces.append(_node_glow(xyz[vis], marker))
     traces.append(go.Scatter3d(x=xyz[vis, 0], y=xyz[vis, 1], z=xyz[vis, 2], mode="markers", name="regions",
                                hoverinfo="text", hovertext=hover, marker=marker, showlegend=False))
 
@@ -966,9 +1042,9 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
             traces.append(go.Scatter3d(x=xyz[idx, 0], y=xyz[idx, 1], z=xyz[idx, 2], mode="markers", showlegend=False,
                                        marker=dict(size=size[idx] + 1, color="rgba(20,22,30,0.7)"), hoverinfo="skip"))
     if react:
-        rings(sorted(react), STATUS_COLORS["reactivated"], 3, 6, "Region reactivated (moved toward healthy)")
+        rings(sorted(react), STATUS_COLORS["reactivated"], 3, 6, "Region reactivated")
     if mem_set:
-        rings(sorted(mem_set), MEMORY_COLOR, 3, 8, "Memory regions (used by the recall model)")
+        rings(sorted(mem_set), MEMORY_COLOR, 3, 8, "Memory regions (recall model)")
     if hl:
         rings(hl, "white", 4, 10, "Selected regions", text=True)
     if glow_region is not None and stim is None and field is None:
@@ -977,10 +1053,9 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
                                    hovertext=[f"stimulation target: {names[r]}"], name="Stimulation target",
                                    marker=dict(symbol="diamond", size=14, color="#ffff00",
                                                line=dict(color="black", width=2))))
-    if len(tsel):
-        shown = set(TRACT_WORDS) if react_tracts else set(TRACT_WORDS) - {"reactivated"}
-        traces += [_legend_line(f"Major tract {TRACT_WORDS[s]}", STATUS_COLORS[s], "dash" if s == "lost" else "solid")
-                   for s in TRACT_WORDS if s in shown]
+    traces += _status_legend(e, len(tsel) > 0, bool(react_tracts), color_mode)
+    if color_mode == "ramp":
+        traces.append(_ramp_bar(centre))
     traces += list(extra_traces)
 
     frames, menus = [], []
@@ -1018,7 +1093,8 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
         cam = _camera_on(mid, half, centre, pts.mean(0), eye_dir=list(cam["eye"].values()))
     elif view == "memory":
         mem_idx = [i for i in regions.indices_of(config.MEMORY_REGIONS) if vis[i]]
-        cam = _camera_on(mid, half, centre, (xyz[mem_idx].mean(0) + centre) / 2, eye_dir=config.BRAIN3D_VIEWS["memory"])
+        cam = _camera_on(mid, half, centre, (xyz[mem_idx].mean(0) + centre) / 2, eye_dir=config.BRAIN3D_VIEWS["memory"],
+                         zoom=config.BRAIN3D_MEMORY_ZOOM)
     elif focus_camera and hl:
         cam = _camera_on(mid, half, centre, xyz[hl].mean(0))
     extra = f": {stim['plan_text']}" if stim is not None else ""
@@ -1032,7 +1108,7 @@ _DECLINE: dict = {}
 def decline_figure(patient: PatientParams, *, tracts="ad", detail: str = "low", height: int = 750,
                    color_mode: str = config.BRAIN3D_COLOR_MODE) -> go.Figure:
     """Animated 0-30 years, one frame per disease snapshot (no brain simulation; cached per patient):
-    the cortex glows amber as amyloid builds, then purple as tau spreads; regions turn the same colours;
+    the glass cortex warms from grey-blue as amyloid and tau build up; regions turn amber, then purple;
     neuron dots show the overactive phase (precomputed activity, demo patients only) and then damage;
     pathways and tracts fade continuously by now/healthy (the medial-temporal ones first)."""
     key = (patient.patient_id, repr(tracts), detail, height, color_mode)
@@ -1058,13 +1134,13 @@ def decline_figure(patient: PatientParams, *, tracts="ad", detail: str = "low", 
         if color_mode == "ramp":
             r = s["edges"]["ratio"].to_numpy()[pos]
             v = np.repeat(np.repeat(r, reps), config.BRAIN3D_CURVE_POINTS + 1).astype(np.float32)
-            return dict(color=v, colorscale=RAMP, cmin=0, cmax=1, width=1.5)
+            return dict(color=v, colorscale=RAMP_BG, cmin=0, cmax=1, width=1.2)
         st_ = s["edges"]["status"].to_numpy()[pos]
-        return dict(color=STATUS_COLORS[pd.Series(st_).value_counts().idxmax()], width=1.5)
+        return dict(color=STATUS_COLORS[pd.Series(st_).value_counts().idxmax()], width=1.2)
 
     bg_idx = len(traces)
     traces.append(go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="lines", hoverinfo="skip",
-                               line=bg_line(s0), opacity=0.3, name="Background pathways", showlegend=False))
+                               line=bg_line(s0), opacity=0.13, name="Background pathways", showlegend=False))
     n_tf = config.BRAIN3D_TRACT_FIBRES[detail]
     t0 = _select_tracts(s0, tracts)
     tract_idx = []
@@ -1076,6 +1152,8 @@ def decline_figure(patient: PatientParams, *, tracts="ad", detail: str = "low", 
                                    opacity=sty["halo_op"], hoverinfo="skip", showlegend=False))
         traces.append(go.Scatter3d(x=Pt[:, 0], y=Pt[:, 1], z=Pt[:, 2], mode="lines", line=sty["core"],
                                    opacity=sty["core_op"], hoverinfo="skip", showlegend=False, connectgaps=False))
+    if len(t0):
+        traces.append(_tract_labels(t0, n_tf, centre=centre))
     n_per = config.BRAIN3D_DETAIL_NEURONS[detail]
     cloud = (xyz[:, None] + _neuron_offsets(n_per)).reshape(-1, 3)
 
@@ -1096,19 +1174,26 @@ def decline_figure(patient: PatientParams, *, tracts="ad", detail: str = "low", 
                                marker=dict(size=1.8, color=neuron_colors(s0, acts[0]), opacity=0.55,
                                            colorscale=nscale, cmin=-0.5, cmax=len(cols) - 0.5),
                                showlegend=False))
+    glow_k, glow_op = config.BRAIN3D_NODE_GLOW
+    glow_idx = len(traces)
+    traces.append(go.Scatter3d(x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2], mode="markers", hoverinfo="skip",
+                               marker=dict(size=node_size(acts[0]) * glow_k, color=disease_colors(s0), opacity=glow_op,
+                                           line=dict(width=0)), showlegend=False))
     node_idx = len(traces)
     traces.append(go.Scatter3d(x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2], mode="markers", hoverinfo="text",
                                hovertext=list(nodes["name"]),
-                               marker=dict(size=node_size(acts[0]), color=disease_colors(s0)), showlegend=False))
+                               marker=dict(size=node_size(acts[0]), color=disease_colors(s0), line=dict(width=0)),
+                               showlegend=False))
     traces += [_legend_dot("Region: healthy", config.BRAIN3D_COLOR_HEALTHY),
-               _legend_dot("Region: amyloid plaques building up", config.BRAIN3D_COLOR_AMYLOID),
-               _legend_dot("Region: tau tangles (later stage)", config.BRAIN3D_COLOR_TAU)]
+               _legend_dot("Region: amyloid", config.BRAIN3D_COLOR_AMYLOID),
+               _legend_dot("Region: tau (later)", config.BRAIN3D_COLOR_TAU)]
     if any(a is not None for a in acts):
-        traces += [_legend_dot("Tissue dots: overactive (bigger region = louder)", NEURON_COLORS["hyperactive"], size=5),
-                   _legend_dot("Tissue dots: quiet", NEURON_COLORS["quiet"], size=5)]
-    traces += [_legend_dot("Tissue dots: damaged", NEURON_COLORS["damaged"], size=5)]
-    traces += [_legend_line(f"Pathway / tract {TRACT_WORDS[s]}", STATUS_COLORS[s], "dash" if s == "lost" else "solid")
-               for s in ("working", "weakened", "lost")]
+        traces += [_legend_dot("Tissue: overactive (bigger = louder)", NEURON_COLORS["hyperactive"], size=5),
+                   _legend_dot("Tissue: quiet", NEURON_COLORS["quiet"], size=5)]
+    traces += [_legend_dot("Tissue: damaged", NEURON_COLORS["damaged"], size=5)]
+    traces += _status_legend(None, len(t0) > 0, False, color_mode)
+    if color_mode == "ramp":
+        traces.append(_ramp_bar(centre, top=True))
 
     frames = []
     for y, s, act in zip(years, states, acts):
@@ -1126,8 +1211,9 @@ def decline_figure(patient: PatientParams, *, tracts="ad", detail: str = "low", 
             idx += [k, k + 1]
         data += [go.Scatter3d(marker=dict(size=1.8, color=neuron_colors(s, act), opacity=0.55, colorscale=nscale,
                                           cmin=-0.5, cmax=len(cols) - 0.5)),
+                 go.Scatter3d(marker=dict(size=node_size(act) * glow_k, color=disease_colors(s), opacity=glow_op)),
                  go.Scatter3d(marker=dict(size=node_size(act), color=disease_colors(s)))]
-        idx += [neuron_idx, node_idx]
+        idx += [neuron_idx, glow_idx, node_idx]
         nd = s["nodes"]
         stage = ("healthy" if nd["q_beta"].max() < 0.05 else
                  "amyloid building" if nd["q_tau"].max() < 0.1 else "tau spreading")
@@ -1299,9 +1385,12 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
                  highlight_tract=one, view=view, memory=mem if show_mem else None, stim_region=stim_region,
                  field=field, reactivation=reactivation, extra_traces=extra, color_mode=cmode)
     st.plotly_chart(fig, width="stretch")
-    st.caption(f"Cyan: pathway or tract at 80%+ of its healthy strength. Amber: 40-80%. Red, dashed and faint: "
-               f"under 40% (smooth mode blends between these by the exact %). Bright green: reactivated (the stimulation moved its regions' activity back toward "
-               f"healthy). Pink rings: the regions the memory model reads ({', '.join(config.MEMORY_REGIONS)}); "
+    st.caption(f"Colour = strength as % of healthy, the same scale on tracts, background pathways and the cortex "
+               f"tint: :blue-background[cyan 100%] → :green-background[green 96%] → :orange-background[yellow-orange "
+               f"88-70%] → :red-background[red 0%] (lost tracts are dashed). The named tracts are bright with a glow; "
+               f"the thin faint lines underneath are the other simulated connections. The glass cortex is grey-blue "
+               f"when healthy and warms as amyloid and tau build up. Bright green: reactivated (the stimulation "
+               f"moved its regions' activity back toward healthy). Pink rings: the regions the memory model reads ({', '.join(config.MEMORY_REGIONS)}); "
                f"model recall here is {100 * mem['recall']:.0f}% vs {100 * mem['recall_healthy']:.0f}% healthy. "
                f"Hover a diamond on a tract for what it does and its Alzheimer's note.")
     if device_note:
@@ -1343,9 +1432,9 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
         st.dataframe(pathway_table(state, hl, tuple(status)).round(3), hide_index=True, width="stretch")
 
     with st.expander("Play the decline: years 0 to 30", expanded=False):
-        st.caption("Amyloid comes first (the cortex and regions glow orange), then, for demo patients, the "
-                   "overactive phase (red tissue dots, bigger regions), then tau spreads from the medial temporal "
-                   "lobe (purple) and the tracts fade from cyan to amber to red, the parahippocampal "
+        st.caption("Amyloid comes first (regions turn amber and the glass cortex warms), then, for demo patients, "
+                   "the overactive phase (red tissue dots, bigger regions), then tau spreads from the medial temporal "
+                   "lobe (purple regions) and the tracts fade from cyan through yellow to red, the parahippocampal "
                    "cingulum and inferior longitudinal tracts first. Built from the saved disease snapshots (no simulation); press Play.")
         if st.checkbox("Show the animation", False, key="b3d_decline"):
             st.plotly_chart(decline_figure(patient, tracts=chosen or "ad", color_mode=cmode), width="stretch")

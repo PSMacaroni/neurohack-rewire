@@ -217,3 +217,26 @@ BRAIN3D_RAMP = ((0.0, "#ff4040"), (0.4, "#ff5a30"), (0.8, "#ffb020"), (0.9, "#e8
                                # now/healthy -> colour. Stretched near 1 so the early 1-5% losses show (our guess)
 BRAIN3D_DEVICE_GLOW_MIN = 0.4  # device field glow drawn where |E| >= this fraction of its peak (our guess)
 BRAIN3D_REACTIVATED_MAX_EDGES = 80  # at most this many reactivated pathways drawn (strongest first) (our guess)
+
+# ---------- 3D brain explorer: visual polish (phase 3; later values override the ones above) ----------
+BRAIN3D_DETAIL_EDGES = {"low": 250, "medium": 400, "high": 600}   # background pathways per detail level (our guess)
+BRAIN3D_DETAIL_SUBFIBRES = {"low": 1, "medium": 2, "high": 3}     # fewer sub-fibres: background stays subtle (our guess)
+BRAIN3D_EDGE_WIDTHS = (0.8, 1.3, 2.0)       # background line widths, weakest / middle / strongest third (our guess)
+BRAIN3D_EDGE_OPACITY = (0.08, 0.11, 0.15)   # background opacity when named tracts are shown (our guess)
+BRAIN3D_BACKGROUND_DIM = 1.0   # (the opacities above are already the dimmed ones)
+BRAIN3D_BACKGROUND_SOLO = 2.6  # background opacity multiplier when no named tracts are drawn (our guess)
+BRAIN3D_RAMP = ((0.0, "#ff2a2a"), (0.4, "#ff5a1f"), (0.7, "#ff9a1a"), (0.88, "#ffd700"), (0.96, "#a8f06a"),
+                (1.0, "#2ee6d6"))      # % of healthy: red 0 -> orange -> yellow -> green -> cyan 100, stretched near 1
+BRAIN3D_RAMP_DESAT = 0.35      # background pathways: ramp colours blended this far toward grey (our guess)
+BRAIN3D_CORTEX_HEALTHY = "#5d7391"  # glass cortex colour with no disease (cool grey-blue); warms along the ramp
+BRAIN3D_TRACT_CORE_WIDTH = 4.0 # named tract fibre width (our guess)
+BRAIN3D_TRACT_HALO_WIDTH = 22  # wide faint line under each tract for the glow (our guess)
+BRAIN3D_TRACT_HALO_OPACITY = 0.22  # glow opacity for a working tract (our guess)
+BRAIN3D_TRACT_OPACITY = {"working": 0.95, "weakened": 0.9, "lost": 0.6}   # (our guess)
+BRAIN3D_TRACT_LABEL_OFFSET = 7.0   # tract name drawn this far outward from the tract midpoint, region units (our guess)
+BRAIN3D_NODE_GLOW = (2.4, 0.16)    # region glow sphere: size multiplier and opacity (our guess)
+BRAIN3D_VIEW_ZOOM = 0.62       # preset camera eyes scaled by this so the brain fills ~75-80% of the plot (our guess)
+BRAIN3D_VIEW_ZOOM = 0.7        # (re-tuned after screenshots: ~80% fill with a margin for rotation)
+BRAIN3D_CORTEX_TINT = 0.55     # disease tint on the glass cortex: ramp colour blended this far over the glass (our guess)
+BRAIN3D_MEMORY_ZOOM = 1.05     # memory-circuit view: camera distance from its focus point (our guess)
+BRAIN3D_GLOW_OPACITY = 0.42    # stimulation / device field glow, lighter so tracts show through (our guess)
