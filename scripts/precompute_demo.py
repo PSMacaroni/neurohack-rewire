@@ -241,6 +241,8 @@ def make_voice(ids: list[int] | None = None, years: list[int] | None = None, bud
     todo = [(pid, int(y), a, voice.briefing_from_bundle(bundles[pid], int(y), a))
             for pid in order for y in bundles[pid]["stages"] if not years or int(y) in years for a in voice.AUDIENCES]
     todo = [t for t in todo if voice.cached_audio(t[3], t[2]) is None]
+    if voice.cached_audio(voice.INTRO, "clinician") is None:          # the sidebar's spoken introduction first
+        todo.insert(0, (-1, 0, "clinician", voice.INTRO))
     print(f"{len(todo)} clips to make, {sum(len(t[3]) for t in todo)} characters (budget {budget})")
     used = 0
     for pid, year, audience, text in todo:

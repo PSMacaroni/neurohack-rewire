@@ -29,6 +29,11 @@ load_dotenv(config.ROOT / ".env")
 
 AUDIENCES = ("clinician", "patient", "patient_es")   # patient_es: plain Spanish for patients and caregivers
 DISCLAIMER = "This is a research hypothesis from a computer model, not medical advice."
+INTRO = ("Welcome to Rewire. This is a simulated brain, eighty regions wired like a real human brain, that develops "
+         "Alzheimer's disease over thirty years. For each simulated patient, our optimizer searches for where and how "
+         "strongly to stimulate the brain to bring its rhythm and its memory back toward healthy. Start with the 3D "
+         "brain, then pick a patient, press Recommend, and listen to the briefing. Everything here is a computer "
+         "model and a research idea, not medical advice.")
 
 _PARTS = {   # AAL2 name pieces -> words a listener understands
     "Precentral": "precentral gyrus", "Postcentral": "postcentral gyrus",

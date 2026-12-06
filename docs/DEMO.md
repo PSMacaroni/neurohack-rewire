@@ -45,6 +45,7 @@ no internet. The one exception is the voice: the first play of a briefing that w
    ```bash
    .venv/bin/python scripts/precompute_demo.py --voice-only --voice-ids 46 14 --voice-years 24
    ```
+   The sidebar's 30-second spoken introduction is made first.
    Dropping `--voice-ids` and `--voice-years` makes every clip, still stopping at 8,000 new characters
    (`--voice-budget` changes that). In the app, any briefing without a clip gets a Play button that makes
    it on the spot (a few seconds, then cached).

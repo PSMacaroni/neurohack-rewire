@@ -307,6 +307,15 @@ stage_years = [int(y) for y in B["stages"]]
 side = {"both": "both sides", "left": "left side", "right": "right side"}.get(B["tau_seed_side"], B["tau_seed_side"])
 st.sidebar.markdown(f"**Tau starts:** {side}  \n**Stages with a plan:** "
                     + ", ".join(f"year {y}" for y in stage_years))
+intro_clip = voice.cached_audio(voice.INTRO, "clinician")
+if intro_clip:
+    st.sidebar.caption("Hear a 30-second introduction (ElevenLabs):")
+    st.sidebar.audio(str(intro_clip), format="audio/mp3")
+elif voice.has_key() and st.sidebar.button("🔊 Hear a 30-second introduction"):
+    try:
+        st.sidebar.audio(str(voice.synthesize(voice.INTRO, audience="clinician")), format="audio/mp3", autoplay=True)
+    except Exception as e:
+        st.sidebar.caption(f"Voice unavailable right now ({type(e).__name__}).")
 with st.sidebar.expander("New here? The 60-second tour", expanded=True):
     st.markdown("1. **3D brain**: drag the year slider and watch pathways go from working to weakened to lost.\n"
                 "2. **Patient**: slide 0 → 30 years; amyloid, then tau; the rhythm slows, memory fades.\n"
