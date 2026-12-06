@@ -24,8 +24,8 @@ Repo: https://github.com/PSMacaroni/neurohack-rewire (private). Everyone works o
 | Lane | Files | Owner | Status | Notes |
 | --- | --- | --- | --- | --- |
 | Units 1-3, 5: brain, disease, readouts, stimulation | `rewire/brain.py`, `regions.py`, `disease.py`, `readouts.py`, `stim.py`, `pipeline.py`, their scripts and tests | Agent A (this repo's first session) | done, being tuned | see `docs/LAB_NOTEBOOK.md` |
-| Unit 4: memory | `rewire/memory.py` | open | stub | |
+| Unit 4: memory | `rewire/memory.py` | Agent A | in progress | |
 | Units 6-7: optimizer, cohort | `rewire/optimize.py`, `cache.py`, `cohort.py`, `scripts/run_cohort.py` | open | runs on stubs | |
 | Unit 8: policy | `rewire/policy.py` | open | NN real, surrogate stub | |
-| Unit 9: experiments | `experiments/` | open | skeletons | |
+| Unit 9: experiments | `experiments/e2_*.py`, `e3_*.py` (A); `e1_*.py`, `e4_*.py` open | Agent A for E2, E3 | in progress | |
 | Unit 10: demo and voice | `app.py`, `rewire/voice.py` | open | runs on stubs | |
