@@ -138,6 +138,7 @@ POLICY_AMP_STEPS = 8             # strength grid for recommend(): A_max/8 .. A_m
 # ---------- Unit 10: voice ----------
 ELEVEN_MODEL_ID = "eleven_multilingual_v2"
 ELEVEN_DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"  # change to any voice in your library
+DEMO_DEFAULT_PATIENT = 46     # app sidebar opens on this patient if it has a demo bundle (clear two-target plan; our pick)
 ELEVEN_PATIENT_VOICE_ID = "EXAVITQu4vr4xnAxKTSf"  # plain-language "patient" briefing voice (premade "Sarah"; our pick)
 
 # ---------- 3D brain explorer ----------

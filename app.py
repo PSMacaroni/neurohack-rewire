@@ -259,7 +259,9 @@ if not bundles:
     st.code("python scripts/precompute_demo.py", language="bash")
     st.stop()
 
-pid = st.sidebar.selectbox("Simulated patient", list(bundles), format_func=lambda i: f"Patient {i}")
+ids = list(bundles)
+pid = st.sidebar.selectbox("Simulated patient", ids, format_func=lambda i: f"Patient {i}",
+                           index=ids.index(config.DEMO_DEFAULT_PATIENT) if config.DEMO_DEFAULT_PATIENT in ids else 0)
 B = bundles[pid]
 stage_years = [int(y) for y in B["stages"]]
 st.sidebar.markdown(f"**Tau starts:** {B['tau_seed_side']} side  \n**Stages with a plan:** "
