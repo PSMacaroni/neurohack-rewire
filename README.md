@@ -27,20 +27,22 @@ Built at **NeuroHack Fall 2026** (NeuroTechX@UIUC), **Implementation & Design** 
 
 ## Results so far
 
-Numbers update as the overnight cohort finishes; every figure is in `results/figures/`, every number and
+Every figure is in `results/figures/`, every number and
 decision in [`docs/LAB_NOTEBOOK.md`](docs/LAB_NOTEBOOK.md).
 
 - **E1, the disease behaves like the published model** (Alexandersen et al. 2023): alpha slows 10.5 → 8.6 Hz,
   activity rises to ×2.3 then collapses, amyloid comes before tau, memory falls once tau reaches the memory
   regions. 8 held-out patients follow the same course.
-- **E3, personalized vs one-size-fits-all** (held-out cohort patients, interim n = 21): at year 18 personalized
-  plans restore a median 6.4% of the healthy rhythm pattern vs 1.6% for the best fixed plan; their score beats
-  no treatment in 18 of 21 patients and each active fixed plan in 19-21 of 21 (Bonferroni p ≤ 0.001). At year 24
-  they score better than every fixed plan in 21 of 21 (p < 0.001), mainly through memory: recall rises from
-  0.30 untreated to 0.43 (median), higher than every fixed plan in 27 of 27 patients, while every fixed plan
-  leaves it at ~0.30 (`results/figures/e3_memory_cohort.png`).
-- **E4, personalization:** at year 18 all 21 patients get a different target area than the "average brain"
-  plan; at year 24, 12 of 21 a different region but only 3 of 21 a different area (left/right ignored).
+- **E3, personalized vs one-size-fits-all** (30 held-out cohort patients): at year 18 personalized plans restore a
+  median **5.9%** of the healthy brain pattern vs **1.7%** for the best fixed plan, and score better (lower J) than
+  each fixed plan in 26-30 of 30 patients; at year 24 **2.7% vs 1.2%**, and better than every fixed plan in **30 of
+  30** (Wilcoxon, Bonferroni ×4, p < 0.001 each). Year 24's gain is mostly memory: recall rises from **0.30** to
+  **0.42** (healthy 0.93), higher than every fixed plan in 30 of 30 patients, while the fixed plans leave it at
+  ~0.30 (`results/figures/e3_vs_baselines_cohort.png`, `results/figures/e3_memory_cohort.png`).
+- **E4, personalization:** at year 18 all 30 patients get a different target area than the "average brain" plan;
+  at year 24, 19 of 30 a different region but only 5 of 30 a different area (left/right ignored). Early on every
+  brain needs its own target; late, the target converges on the inferior temporal memory route and the plan
+  personalizes side and rhythm.
 - **E7, robustness:** halving or doubling each constant we guessed, one at a time, and re-optimizing 10
   held-out patients. In progress; the personalized plan has kept beating every fixed plan in 8-10 of 10
   patients in every condition finished so far.

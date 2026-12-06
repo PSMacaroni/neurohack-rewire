@@ -17,15 +17,15 @@ head anatomy (current-flow modelling). Our electrode panel shows what a standard
 like, but those mA values are an illustrative mapping, not a dose. → `rewire/electrodes.py`, limit 7.
 
 **How big are the effects?**
-Small, and we show that. At year 18 personalized plans restore a median 6.4% of the healthy rhythm pattern
-vs 1.6% for the best fixed plan *(interim, n = 21)*. Every chart draws the run-to-run noise band (±3.4%), so
+Small, and we show that. At year 18 personalized plans restore a median 5.9% of the healthy brain pattern
+vs 1.7% for the best fixed plan (30 held-out patients). Every chart draws the run-to-run noise band (±3.4%), so
 effects inside it aren't oversold.
 
 **At year 24 the rhythm barely moves. So what is the plan doing?**
 Memory. At year 24 tau has reached the memory regions. The best plans excite inferior temporal cortex at 10 Hz,
 which strengthens the surviving synapses of the memory network. Recall rises (patient 46: 0.33 → 0.55; one
-memory goes from 70 to 17 of 200 neurons wrong) and the overall score J beats every fixed plan in 21 of 21
-patients *(interim)*, even though rhythm restoration is about even with the fixed plans.
+memory goes from 70 to 17 of 200 neurons wrong; across 30 patients median recall 0.30 → 0.42) and the overall
+score J beats every fixed plan in 30 of 30 patients, while rhythm restoration is modest (2.7% vs 1.2%).
 
 **Is "personalized beats fixed" just because you tuned on the same data?**
 No. The optimizer searches on one noise seed; every reported number is re-scored on 3 noise seeds it never
@@ -42,7 +42,8 @@ and the *exact region* is not, which is why it's a hypothesis generator. → `re
 They personalized models of 10 real patients and compared 6 fixed tDCS montages at one dose. We search the
 whole space (which regions, sign, strength, rhythm, up to 2 targets), learn across 200 simulated patients,
 and translate the result back into a real montage. They found 9 of 10 patients' best target differed from the
-average brain's; we find 21 of 21 at year 18 *(interim)*.
+average brain's; we find 30 of 30 at year 18, but late in the disease the target converges (only 5 of 30 differ
+by area at year 24).
 
 **Why does the model sometimes say "no stimulation"?**
 Because "do nothing" always competes. A plan has to beat no treatment after paying for its dose; with our
