@@ -163,13 +163,16 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame]:
     plans = pd.DataFrame([{"condition": r["condition"], "patient_id": r["patient_id"], "year": r["year"],
                            "plan": r["plan"], "n_targets": len(r["plan_targets"]),
                            "first_region": r["plan_targets"][0]["region"] if r["plan_targets"] else -1,
-                           "regions": tuple(sorted(t["region"] for t in r["plan_targets"]))} for r in recs])
+                           "regions": tuple(sorted(t["region"] for t in r["plan_targets"])),
+                           "areas": tuple(sorted({regions.names()[t["region"]][:-2] for t in r["plan_targets"]}))}
+                          for r in recs])
     return per, plans
 
 
 def stats(per: pd.DataFrame, plans: pd.DataFrame) -> pd.DataFrame:
     from scipy.stats import wilcoxon
     base_regions = plans[plans.condition == "base"].set_index(["year", "patient_id"])["regions"]
+    base_areas = plans[plans.condition == "base"].set_index(["year", "patient_id"])["areas"]   # side ignored
     order = list(conditions())
     rows = []
     for (cond, year), g in per.groupby(["condition", "year"]):
@@ -182,6 +185,7 @@ def stats(per: pd.DataFrame, plans: pd.DataFrame) -> pd.DataFrame:
         p = wilcoxon(diff).pvalue if len(diff) > 1 and np.any(diff != 0) else 1.0
         pl = plans[(plans.condition == cond) & (plans.year == year)].set_index("patient_id")
         same = [pl.regions.get(i) == base_regions.get((year, i)) for i in pl.index if (year, i) in base_regions]
+        same_area = [pl.areas.get(i) == base_areas.get((year, i)) for i in pl.index if (year, i) in base_areas]
         rows.append({"condition": cond, "label": LABELS.get(cond, cond), "year": year, "n": len(w),
                      "median_restored_opt": w["optimized"].median(),
                      "iqr_low": w["optimized"].quantile(0.25), "iqr_high": w["optimized"].quantile(0.75),
@@ -189,7 +193,8 @@ def stats(per: pd.DataFrame, plans: pd.DataFrame) -> pd.DataFrame:
                      "median_J_opt": wj["optimized"].median(), "median_J_best_fixed": best_base.median(),
                      "opt_beats_all_fixed_in": int((diff > 0).sum()), "p_vs_best_fixed": p,
                      "no_stimulation_plans": int((pl.n_targets == 0).sum()),
-                     "same_targets_as_reference": int(sum(same)) if cond != "base" else np.nan})
+                     "same_targets_as_reference": int(sum(same)) if cond != "base" else np.nan,
+                     "same_area_as_reference": int(sum(same_area)) if cond != "base" else np.nan})
     s = pd.DataFrame(rows)
     s["_o"] = s.condition.map({c: i for i, c in enumerate(order)})
     return s.sort_values(["year", "_o"]).drop(columns="_o").reset_index(drop=True)
@@ -200,30 +205,47 @@ def plot(summ: pd.DataFrame) -> Path:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     years = sorted(summ.year.unique())
-    n_rows = max(len(summ[summ.year == y]) for y in years)
-    fig, axes = plt.subplots(1, len(years), figsize=(6.2 * len(years), 0.38 * n_rows + 1.8), squeeze=False)
+    order = [c for c in conditions() if c in set(summ.condition)]
+    ypos = {c: len(order) - 1 - k for k, c in enumerate(order)}           # reference on top
     band = 200 * config.NOISE_FLOOR_D
+    fig, axes = plt.subplots(1, len(years), figsize=(6.4 * len(years) + 2.4, 0.42 * len(order) + 2.2),
+                             sharey=True, squeeze=False)
     for ax, year in zip(axes[0], years):
-        s = summ[summ.year == year].reset_index(drop=True)
-        y = np.arange(len(s))[::-1]
+        s = summ[summ.year == year]
+        y = np.array([ypos[c] for c in s.condition])
         ax.axvspan(-band, band, color="#eeeeee", zorder=0)
         ax.axvline(0, c="k", lw=0.6)
-        ax.hlines(y, s.iqr_low, s.iqr_high, color="#d95f02", lw=2, alpha=0.5)
-        ax.scatter(s.median_restored_opt, y, c="#d95f02", s=40, zorder=3, label="personalized (median, IQR)")
-        ax.scatter(s.median_restored_best_fixed, y, c="#616161", marker="s", s=28, zorder=3,
-                   label="best fixed plan per patient (median)")
-        labels = [f"{r.label}  ({r.opt_beats_all_fixed_in}/{r.n} beat all"
-                  + ("" if r.condition == "base" else f", {int(r.same_targets_as_reference)}/{r.n} same targets") + ")"
-                  for r in s.itertuples()]
-        ax.set_yticks(y, labels, fontsize=8)
         ref = s[s.condition == "base"]
         if len(ref):
             ax.axvline(ref.median_restored_opt.iloc[0], c="#d95f02", ls=":", lw=1)
-        ax.set_xlabel("% of healthy rhythm pattern restored (judge seeds)")
+        ax.hlines(y, s.iqr_low, s.iqr_high, color="#d95f02", lw=2, alpha=0.45)
+        ax.scatter(s.median_restored_opt, y, c="#d95f02", s=42, zorder=3, label="personalized (median, IQR)")
+        ax.scatter(s.median_restored_best_fixed, y, c="#616161", marker="s", s=30, zorder=3,
+                   label="best fixed plan for each patient (median)")
+        x_txt = ax.get_xlim()[1]
+        for r, yy in zip(s.itertuples(), y):
+            txt = f"{r.opt_beats_all_fixed_in}/{r.n} win"
+            if r.condition != "base":
+                txt += f" · same area {int(r.same_area_as_reference)}/{r.n}"
+            ax.text(x_txt, yy, "  " + txt, va="center", fontsize=7.5, color="#444")
         ax.set_title(f"Year {year}", fontsize=10)
-        ax.legend(fontsize=7, loc="lower right")
-    fig.suptitle("E7: one guessed constant changed at a time (grey band: within 2x run-to-run noise)", fontsize=10)
-    fig.tight_layout()
+        ax.set_xlabel("% of healthy rhythm pattern restored (judge seeds)")
+        for k in range(len(order)):
+            if k % 2 == 0:
+                ax.axhspan(k - 0.5, k + 0.5, color="#f7f7f7", zorder=-1)
+    axes[0][0].set_yticks(list(ypos.values()), [LABELS.get(c, c) for c in ypos], fontsize=8.5)
+    axes[0][0].set_ylim(-0.6, len(order) - 0.4)
+    h, l = axes[0][0].get_legend_handles_labels()
+    n = int(summ.n.max())
+    win_min = int(summ.opt_beats_all_fixed_in.min())          # over every condition, reference included
+    wl = summ.loc[summ.opt_beats_all_fixed_in.idxmin()]
+    head = (f"E7: changing one guessed constant at a time, the personalized plan beats every fixed plan in at least "
+            f"{win_min}/{n} patients in every condition" + (f" (lowest: {LABELS.get(wl.condition, wl.condition)}, "
+                                                             f"year {wl.year})" if win_min < n else ""))
+    fig.suptitle(head + "\n'win' = lower J than all 4 fixed plans; 'same area' = same target regions as the reference, "
+                 "left/right ignored; grey band: within 2x run-to-run noise", fontsize=9.5)
+    fig.legend(h, l, loc="lower center", fontsize=8, ncol=2, bbox_to_anchor=(0.5, 0.0), frameon=False)
+    fig.tight_layout(rect=(0, 0.05, 0.93, 0.93))
     out = config.FIG_DIR / "e7_sensitivity.png"
     fig.savefig(out, dpi=150)
     return out
