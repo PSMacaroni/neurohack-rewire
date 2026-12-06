@@ -1,8 +1,8 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sun Dec 6, 9:45 AM CST, by Agent A.
+**Last updated:** Sun Dec 6, 10:37 AM CST, by Agent A.
 
-**Submitted on Devpost** (https://devpost.com/software/1582463), editable until the deadline (Prakhar: work until noon). Video: https://youtu.be/ZeHyfPmV78s (unlisted). Repo is public. No ElevenLabs key: voice skipped, the briefing shows as text. Update this file in the same commit as any change that moves a lane forward.
+**Submitted on Devpost** (https://devpost.com/software/1582463), editable until the deadline (Prakhar: work until noon). Video: https://youtu.be/ZeHyfPmV78s (unlisted). Repo is public. Voice is in (10:33): 7 ElevenLabs clips committed in `results/audio/` (intro; p46 and p14 at year 24, 3 audiences), play without a key on both laptops; Devpost story updated and "Best Use of ElevenLabs" ticked (10:36). Until noon: Agent B makes a voiced backup video and restores the voice wording in the docs; Agent A swaps the video on YouTube/Devpost. Freeze 11:45. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
