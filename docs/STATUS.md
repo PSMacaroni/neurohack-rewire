@@ -35,7 +35,7 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 
 | What | Files | State |
 | --- | --- | --- |
-| **Overnight cohort batch** | `scripts\run_cohort.py --workers 6` → `results/patients/p####_y##.json`, log `results/cohort_run.log` (not committed) | **Running since 7:21 PM** (Windows PID 43624, detached). 200 patients x years 18 and 24 = 400 jobs, about 7-8 h → done about 3 AM. Resumable: if it dies, rerun `.venv\Scripts\python.exe -u scripts\run_cohort.py --workers 6`. Agent A commits a snapshot of `results/patients/` about every hour. **It uses 6 of 8 cores: expect slow tests.** |
+| **Overnight cohort batch** | `scripts\run_cohort.py --workers 6` → `results/patients/p####_y##.json`, log `results/cohort_run.log` (not committed) | **Running since 7:30 PM** (Windows PID 23556, detached; restarted once to also save features and the full scan for the policy). 200 patients x years 18 and 24 = 400 jobs, about 7-8 h → done about 3 AM. Resumable: if it dies, rerun `.venv\Scripts\python.exe -u scripts\run_cohort.py --workers 6`. Agent A commits a snapshot of `results/patients/` about every hour. **It uses 6 of 8 cores: expect slow tests.** |
 | E3 headline: personalized vs 4 baselines | `experiments/e3_vs_baselines.py` → `results/e3/`, `results/e3_summary.csv`, `results/figures/e3_vs_baselines.png` | Done on 5 patients (notebook section 9). Final n = 30 from the batch: `--from-cohort`, after about 3 AM |
 | E4 personalization count | `experiments/e4_personalization.py` (new) | Next, from E3 and the cohort |
 | Unit 8 policy (nearest neighbor + surrogate) and E8 | `rewire/policy.py`, `experiments/e8_policy.py` | After E4. Code against the cohort JSON now, train when the batch is done |
@@ -55,7 +55,7 @@ Unit 10 demo and voice: **taken by Agent B** (7:21 PM).
 
 ## Formats other lanes read
 
-- `results/patients/p<id:04d>_y<year>.json` (cohort runner): `patient_id, year, best (Plan dict), plan_text, J, D, recall, percent_restored, memory_d, D_untreated, recall_untreated, recall_healthy, baselines{name: {J, D, recall, percent_restored}}, scan_top[30], rows[{method, seed, J, D, recall, percent_restored}] (E3 format, judge seeds), seconds`. A dropped patient-stage has only `patient_id, year, dropped (reason), seconds`: **filter those out.** The best plan's numbers are averaged over 3 fresh noise seeds.
+- `results/patients/p<id:04d>_y<year>.json` (cohort runner): `patient_id, year, best (Plan dict), plan_text, J, D, recall, percent_restored, memory_d, D_untreated, recall_untreated, recall_healthy, baselines{name: {J, D, recall, percent_restored}}, scan_top[30], rows[{method, seed, J, D, recall, percent_restored}] (E3 format, judge seeds), scan{region, sign, amplitude, J, D, recall: lists} (full single-region scan), features[321] (`policy.patient_features`: q_beta, q_tau, hyperactivity, log-alpha deviation per region, year/30), seconds`. A dropped patient-stage has only `patient_id, year, dropped (reason), seconds`: **filter those out.** The best plan's numbers are averaged over 3 fresh noise seeds.
 - `results/cohort.parquet`: one row per patient, all knobs (`PatientParams`).
 - `results/e3/p<id>_y<year>.json`: `patient_id, year, memory_d, recall_untreated, recall_healthy, search_J, plan (text), plan_targets, rows[{method, seed, J, D, recall, percent_restored}], seconds`. Methods: optimized, no_treatment, global_40hz, precuneus, dlpfc. Rows are on judge seeds the optimizer never saw.
 - `results/e3/scan_p<id>_y<year>.csv`: the single-region scan (region, name, sign, amplitude, J, D, recall).

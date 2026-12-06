@@ -29,7 +29,7 @@ def out_path(pid: int, year: int) -> Path:
 def run_one(job) -> str:
     pid, year, trials, n, scan_fracs = job
     config.SCAN_AMPLITUDE_FRACTIONS = tuple(scan_fracs)
-    from rewire import optimize
+    from rewire import optimize, policy
     from rewire.pipeline import build_context
     t0 = time.time()
     p = cohort.make_cohort(n=n)[pid]
@@ -60,6 +60,8 @@ def run_one(job) -> str:
                     "baselines": {k: {"J": v.J, "D": v.D, "recall": v.recall,
                                       "percent_restored": v.percent_restored} for k, v in base.items()},
                     "scan_top": scan.head(30).to_dict("records"),
+                    "scan": scan[["region", "sign", "amplitude", "J", "D", "recall"]].to_dict("list"),  # 8b rows
+                    "features": policy.patient_features(ctx).tolist(),                                   # 8a inputs
                     "rows": rows})          # E3 format: every method on judge seeds the optimizer never saw
     rec["seconds"] = round(time.time() - t0, 1)
     out_path(pid, year).write_text(json.dumps(rec, indent=1, default=float))
