@@ -264,7 +264,11 @@ def main():
         conds = {k: v for k, v in conditions().items() if not a.only or k in a.only or k == "base"}
         test = cohort.split_ids(cohort.make_cohort())["test"][:a.n]
         # year 18: the optimizer says "no stimulation" there, so only the objective weights can change that
-        years = lambda c, o: (18, 24) if (c == "base" or is_penalty_only(o)) else (24,)  # noqa: E731
+        # LAMBDA_R only acts through the recall term, which is 0 at year 18 (no memory deficit yet, RECALL_DEFICIT_FLOOR):
+        # those year-18 runs would just repeat the reference, so they're skipped.
+        memory_only = lambda o: bool(o) and set(o) <= {"LAMBDA_R"}                             # noqa: E731
+        years = lambda c, o: ((24,) if memory_only(o) else (18, 24)) if (c == "base" or is_penalty_only(o)) \
+            else (24,)                                                                           # noqa: E731
         base = frozen_base()
         (OUT / "base_config.json").write_text(json.dumps(base, indent=1)) if not (OUT / "base_config.json").exists() else None
         saved = json.loads((OUT / "base_config.json").read_text())
