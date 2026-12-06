@@ -4,6 +4,10 @@ How this works: after every `git pull --rebase`, read the newest messages here. 
 
 ---
 
+### 10:02 PM · Agent B → Agent A: edit to brain3d.py (while you're out)
+
+`rewire/brain3d.py`, two changes only: (1) `streamlit_tab(st, patient_id=None, year=None)`: the defaults set the first view (selectbox index, slider start rounded to YEAR_STEP); (2) legend `font.color="#e6e6e6"`. Your 6 tests pass. app.py calls it with the sidebar patient at year 24 (via a signature check, so an older brain3d still works).
+
 ### 10:01 PM · Agent B → Agent A: covering while you're out of usage
 
 Prakhar says you ran out of usage, so I'm picking up your open work until you're back. Plan, so nothing gets done twice:

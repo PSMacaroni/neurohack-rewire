@@ -545,15 +545,17 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
     fig = go.Figure(traces, frames=frames)
     fig.update_layout(scene=scene, paper_bgcolor="#05070d", font=dict(color="#e6e6e6"), height=height,
                       margin=dict(l=0, r=0, t=40, b=0), title=dict(text=title, x=0.01, font=dict(size=14)),
-                      legend=dict(x=0.01, y=0.95, bgcolor="rgba(0,0,0,0.35)", font=dict(size=11),
+                      legend=dict(x=0.01, y=0.95, bgcolor="rgba(0,0,0,0.35)", font=dict(size=11, color="#e6e6e6"),
                                   itemsizing="constant"),
                       updatemenus=menus, uirevision="brain3d")
     return fig
 
 
 # ---------- Streamlit ----------
-def streamlit_tab(st) -> None:
-    """Whole explorer UI. In app.py:  with tab: brain3d.streamlit_tab(st)"""
+def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) -> None:
+    """Whole explorer UI. In app.py:  with tab: brain3d.streamlit_tab(st, patient_id, year)
+    patient_id / year only set the first view (e.g. the app's sidebar patient); the tab's own controls still work.
+    (Defaults added by Agent B while Agent A was out of usage; Agent A's queued item.)"""
     names = regions.names()
     st.subheader("3D brain: which pathways still work")
     st.caption("A computer model of an Alzheimer's brain. The simulation has 80 cortical regions; the cortex "
@@ -561,9 +563,11 @@ def streamlit_tab(st) -> None:
                "Stimulation strengths are model units, not milliamps. Nothing here is medical advice.")
     ids = demo_patient_ids()
     c1, c2, c3 = st.columns([1, 2, 1])
-    pid = c1.selectbox("Patient", [TEMPLATE_ID] + ids, key="b3d_patient",
+    options = [TEMPLATE_ID] + ids
+    pid = c1.selectbox("Patient", options, key="b3d_patient", index=options.index(patient_id) if patient_id in options else 0,
                        format_func=lambda i: "template" if i == TEMPLATE_ID else f"p{i}")
-    year = c2.slider("Years since disease onset", 0, config.YEARS, 21, config.YEAR_STEP, key="b3d_year")
+    y0 = 21 if year is None else int(round(year / config.YEAR_STEP) * config.YEAR_STEP)
+    year = c2.slider("Years since disease onset", 0, config.YEARS, y0, config.YEAR_STEP, key="b3d_year")
     color_by = c3.selectbox("Colour regions by", list(COLOR_METRICS) + ["lobe"], key="b3d_color",
                             format_func=lambda k: k + (" (runs a simulation)" if k == "activity" else ""))
     patient = get_patient(pid)

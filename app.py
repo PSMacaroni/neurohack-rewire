@@ -550,7 +550,11 @@ with tab_3d:
                     "stimulation experiment) is being built and will appear here.")
         else:
             try:
-                brain3d.streamlit_tab(st)
+                import inspect
+                if "patient_id" in inspect.signature(brain3d.streamlit_tab).parameters:
+                    brain3d.streamlit_tab(st, patient_id=pid, year=24)      # opens on the sidebar's patient
+                else:                                                      # older brain3d without the defaults
+                    brain3d.streamlit_tab(st)
             except Exception as e:                         # the explorer must never take down the other tabs
                 st.warning(f"3D explorer hit an error ({type(e).__name__}: {e}). The other tabs are unaffected.")
             # Plotly's first 3D draw inside Streamlit leaves the WebGL camera ~5x too far out (the brain shows tiny
