@@ -1,0 +1,75 @@
+{
+ "patient_id": 56,
+ "year": 24,
+ "optimizer_plan": "Excite temporal mid l (at 10 hz, strength 0.76); calm calcarine l (at 10 hz, strength 0.24).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "TP7",
+     2.0
+    ],
+    [
+     "Iz",
+     -2.0
+    ]
+   ],
+   "text": "anode TP7, cathode Iz, 2.0 mA",
+   "kind": "pair",
+   "fraction": 1.0,
+   "spill": 0.0,
+   "waveform_note": "",
+   "plan_text": "Excite temporal mid l (at 10 hz, strength 0.77); excite calcarine l (at 10 hz, strength 0.48)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 522419958,
+   "J": 0.9013385201745955,
+   "D": 0.8898768565223196,
+   "recall": 0.32883333333333337,
+   "percent_restored": 11.012314347768037,
+   "method": "optimizer"
+  },
+  {
+   "seed": 522419959,
+   "J": 0.9010806255247488,
+   "D": 0.8896189618724729,
+   "recall": 0.32883333333333337,
+   "percent_restored": 11.03810381275271,
+   "method": "optimizer"
+  },
+  {
+   "seed": 522419960,
+   "J": 0.9015651383469122,
+   "D": 0.8901034746946364,
+   "recall": 0.32883333333333337,
+   "percent_restored": 10.989652530536365,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 522419958,
+   "J": 0.9112108076622364,
+   "D": 0.8785258763315935,
+   "recall": 0.31416666666666665,
+   "percent_restored": 12.147412366840648
+  },
+  {
+   "method": "tdcs",
+   "seed": 522419959,
+   "J": 0.9138068865025849,
+   "D": 0.881121955171942,
+   "recall": 0.31416666666666665,
+   "percent_restored": 11.887804482805798
+  },
+  {
+   "method": "tdcs",
+   "seed": 522419960,
+   "J": 0.9167737996519103,
+   "D": 0.8840888683212674,
+   "recall": 0.31416666666666665,
+   "percent_restored": 11.591113167873257
+  }
+ ]
+}

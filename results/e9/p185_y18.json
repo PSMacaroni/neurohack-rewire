@@ -1,0 +1,104 @@
+{
+ "patient_id": 185,
+ "year": 18,
+ "optimizer_plan": "Excite calcarine r (steady, strength 0.99).",
+ "devices": {
+  "tdcs": {
+   "montage": [],
+   "text": "no scalp montage at <= 2.0 mA reaches these targets",
+   "kind": "none",
+   "fraction": 0.0,
+   "spill": 0.0,
+   "waveform_note": "",
+   "plan_text": "No stimulation."
+  },
+  "dbs": {
+   "montage": [
+    [
+     "Lingual_R",
+     2.98
+    ]
+   ],
+   "text": "DBS lead at Lingual R, 3.0 mA",
+   "kind": "dbs",
+   "fraction": 0.23446532582602686,
+   "spill": 0.01733188664224655,
+   "waveform_note": "",
+   "plan_text": "Excite lingual r (steady, strength 0.99)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 425636648,
+   "J": 0.9506655473615152,
+   "D": 0.901109691227581,
+   "recall": 0.9121666666666666,
+   "percent_restored": 9.8890308772419,
+   "method": "optimizer"
+  },
+  {
+   "seed": 425636649,
+   "J": 0.9651945307376355,
+   "D": 0.9156386746037013,
+   "recall": 0.9121666666666666,
+   "percent_restored": 8.43613253962987,
+   "method": "optimizer"
+  },
+  {
+   "seed": 425636650,
+   "J": 0.9482821642259887,
+   "D": 0.8987263080920544,
+   "recall": 0.9121666666666666,
+   "percent_restored": 10.127369190794555,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 425636648,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.9121666666666666,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "tdcs",
+   "seed": 425636649,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.9121666666666666,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "tdcs",
+   "seed": 425636650,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.9121666666666666,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "dbs",
+   "seed": 425636648,
+   "J": 0.9624849129412705,
+   "D": 0.913016468496826,
+   "recall": 0.9121666666666666,
+   "percent_restored": 8.698353150317395
+  },
+  {
+   "method": "dbs",
+   "seed": 425636649,
+   "J": 0.9660341373089675,
+   "D": 0.916565692864523,
+   "recall": 0.9121666666666666,
+   "percent_restored": 8.343430713547695
+  },
+  {
+   "method": "dbs",
+   "seed": 425636650,
+   "J": 0.954351897260329,
+   "D": 0.9048834528158846,
+   "recall": 0.9121666666666666,
+   "percent_restored": 9.511654718411544
+  }
+ ]
+}

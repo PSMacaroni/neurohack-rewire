@@ -1,0 +1,75 @@
+{
+ "patient_id": 59,
+ "year": 24,
+ "optimizer_plan": "Calm occipital inf l (at 10 hz, strength 0.41); excite temporal inf r (at 10 hz, strength 0.59).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "T10",
+     2.0
+    ],
+    [
+     "PO9",
+     -2.0
+    ]
+   ],
+   "text": "anode T10, cathode PO9, 2.0 mA",
+   "kind": "pair",
+   "fraction": 0.975422340239898,
+   "spill": 0.0,
+   "waveform_note": "",
+   "plan_text": "Excite occipital inf l (at 10 hz, strength 0.85); excite temporal inf r (at 10 hz, strength 0.56)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 1828553077,
+   "J": 0.8445742504740181,
+   "D": 0.9202810480820207,
+   "recall": 0.3303333333333333,
+   "percent_restored": 7.971895191797929,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1828553078,
+   "J": 0.850124992189659,
+   "D": 0.9258317897976616,
+   "recall": 0.3303333333333333,
+   "percent_restored": 7.416821020233844,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1828553079,
+   "J": 0.8446096628350932,
+   "D": 0.9203164604430958,
+   "recall": 0.3303333333333333,
+   "percent_restored": 7.9683539556904215,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 1828553077,
+   "J": 0.893806104548327,
+   "D": 0.9231412565336785,
+   "recall": 0.2996666666666667,
+   "percent_restored": 7.685874346632149
+  },
+  {
+   "method": "tdcs",
+   "seed": 1828553078,
+   "J": 0.8954940701621403,
+   "D": 0.9248292221474919,
+   "recall": 0.2996666666666667,
+   "percent_restored": 7.517077785250814
+  },
+  {
+   "method": "tdcs",
+   "seed": 1828553079,
+   "J": 0.8926053817333794,
+   "D": 0.921940533718731,
+   "recall": 0.2996666666666667,
+   "percent_restored": 7.805946628126903
+  }
+ ]
+}

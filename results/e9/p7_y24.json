@@ -6,19 +6,20 @@
   "tdcs": {
    "montage": [
     [
-     "T7",
-     2.0
+     "Fp1",
+     1.5
     ],
     [
-     "F9",
-     -2.0
+     "TP7",
+     -1.5
     ]
    ],
-   "text": "anode T7, cathode F9, 2.0 mA",
+   "text": "anode Fp1, cathode TP7, 1.5 mA",
    "kind": "pair",
-   "fraction": 1.0,
+   "fraction": 0.5,
    "spill": 0.0,
-   "plan_text": "Excite temporal mid l (steady, strength 0.65); excite temporal inf l (steady, strength 0.56)."
+   "waveform_note": "device runs one rhythm: steady part of the plan not delivered",
+   "plan_text": "Excite temporal mid l (at 10 hz, strength 0.60)."
   }
  },
  "rows": [
@@ -49,26 +50,26 @@
   {
    "method": "tdcs",
    "seed": 1687462942,
-   "J": 0.7657213441876225,
-   "D": 0.9896110264718168,
-   "recall": 0.5656666666666667,
-   "percent_restored": 1.0388973528183243
+   "J": 0.8419796128398835,
+   "D": 0.9676515867091369,
+   "recall": 0.5018333333333334,
+   "percent_restored": 3.234841329086313
   },
   {
    "method": "tdcs",
    "seed": 1687462943,
-   "J": 0.765810468624714,
-   "D": 0.9897001509089082,
-   "recall": 0.5656666666666667,
-   "percent_restored": 1.0299849091091828
+   "J": 0.8407181378847535,
+   "D": 0.9663901117540068,
+   "recall": 0.5018333333333334,
+   "percent_restored": 3.3609888245993202
   },
   {
    "method": "tdcs",
    "seed": 1687462944,
-   "J": 0.7661124875097542,
-   "D": 0.9900021697939484,
-   "recall": 0.5656666666666667,
-   "percent_restored": 0.9997830206051606
+   "J": 0.8422316501293781,
+   "D": 0.9679036239986314,
+   "recall": 0.5018333333333334,
+   "percent_restored": 3.209637600136861
   }
  ]
 }

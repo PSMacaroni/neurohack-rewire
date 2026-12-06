@@ -1,0 +1,104 @@
+{
+ "patient_id": 199,
+ "year": 18,
+ "optimizer_plan": "Excite calcarine r (steady, strength 0.95).",
+ "devices": {
+  "tdcs": {
+   "montage": [],
+   "text": "no scalp montage at <= 2.0 mA reaches these targets",
+   "kind": "none",
+   "fraction": 0.0,
+   "spill": 0.0,
+   "waveform_note": "",
+   "plan_text": "No stimulation."
+  },
+  "dbs": {
+   "montage": [
+    [
+     "Lingual_R",
+     2.84
+    ]
+   ],
+   "text": "DBS lead at Lingual R, 2.8 mA",
+   "kind": "dbs",
+   "fraction": 0.23507598236934674,
+   "spill": 0.016517636934221546,
+   "waveform_note": "",
+   "plan_text": "Excite lingual r (steady, strength 0.95)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 152254526,
+   "J": 0.9745705689033726,
+   "D": 0.9288304763698455,
+   "recall": 0.888,
+   "percent_restored": 7.11695236301545,
+   "method": "optimizer"
+  },
+  {
+   "seed": 152254527,
+   "J": 0.96048343579785,
+   "D": 0.9147433432643229,
+   "recall": 0.888,
+   "percent_restored": 8.525665673567707,
+   "method": "optimizer"
+  },
+  {
+   "seed": 152254528,
+   "J": 0.9698601659132242,
+   "D": 0.9241200733796973,
+   "recall": 0.888,
+   "percent_restored": 7.587992662030274,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 152254526,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.888,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "tdcs",
+   "seed": 152254527,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.888,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "tdcs",
+   "seed": 152254528,
+   "J": 1.0,
+   "D": 1.0,
+   "recall": 0.888,
+   "percent_restored": 0.0
+  },
+  {
+   "method": "dbs",
+   "seed": 152254526,
+   "J": 0.968734891505372,
+   "D": 0.9228877803942608,
+   "recall": 0.888,
+   "percent_restored": 7.711221960573922
+  },
+  {
+   "method": "dbs",
+   "seed": 152254527,
+   "J": 0.9672219888240958,
+   "D": 0.9213748777129847,
+   "recall": 0.888,
+   "percent_restored": 7.862512228701535
+  },
+  {
+   "method": "dbs",
+   "seed": 152254528,
+   "J": 0.9799802054614366,
+   "D": 0.9341330943503254,
+   "recall": 0.888,
+   "percent_restored": 6.586690564967457
+  }
+ ]
+}

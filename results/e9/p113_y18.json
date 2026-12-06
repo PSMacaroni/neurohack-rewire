@@ -1,0 +1,75 @@
+{
+ "patient_id": 113,
+ "year": 18,
+ "optimizer_plan": "Excite frontal sup medial r (steady, strength 0.68); calm frontal mid 2 l (at 10 hz, strength 0.31).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "F2",
+     1.5
+    ],
+    [
+     "Fp1",
+     -1.5
+    ]
+   ],
+   "text": "anode F2, cathode Fp1, 1.5 mA",
+   "kind": "pair",
+   "fraction": 0.5,
+   "spill": 0.0,
+   "waveform_note": "device runs one rhythm: 10 Hz part of the plan not delivered",
+   "plan_text": "Excite frontal sup medial r (steady, strength 0.73)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 2065805279,
+   "J": 0.9820619002067656,
+   "D": 0.9396259721183451,
+   "recall": 0.9366666666666668,
+   "percent_restored": 6.037402788165491,
+   "method": "optimizer"
+  },
+  {
+   "seed": 2065805280,
+   "J": 0.9634839407914445,
+   "D": 0.9210480127030239,
+   "recall": 0.9366666666666668,
+   "percent_restored": 7.895198729697606,
+   "method": "optimizer"
+  },
+  {
+   "seed": 2065805281,
+   "J": 0.9634228328735462,
+   "D": 0.9209869047851257,
+   "recall": 0.9366666666666668,
+   "percent_restored": 7.901309521487432,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 2065805279,
+   "J": 0.9943208761721712,
+   "D": 0.963014631616709,
+   "recall": 0.9366666666666668,
+   "percent_restored": 3.698536838329103
+  },
+  {
+   "method": "tdcs",
+   "seed": 2065805280,
+   "J": 0.9714361206716516,
+   "D": 0.9401298761161894,
+   "recall": 0.9366666666666668,
+   "percent_restored": 5.987012388381063
+  },
+  {
+   "method": "tdcs",
+   "seed": 2065805281,
+   "J": 0.9668303849308869,
+   "D": 0.9355241403754246,
+   "recall": 0.9366666666666668,
+   "percent_restored": 6.447585962457536
+  }
+ ]
+}

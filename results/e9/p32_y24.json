@@ -18,6 +18,7 @@
    "kind": "pair",
    "fraction": 0.8982740110651465,
    "spill": 0.5871672625865559,
+   "waveform_note": "",
    "plan_text": "Excite temporal mid r (steady, strength 0.77); excite temporal sup r (steady, strength 0.59)."
   }
  },
@@ -57,18 +58,18 @@
   {
    "method": "tdcs",
    "seed": 1628301043,
-   "J": 0.97919858461651,
-   "D": 0.982813894509671,
+   "J": 0.9791985846165107,
+   "D": 0.9828138945096718,
    "recall": 0.40166666666666667,
-   "percent_restored": 1.7186105490328951
+   "percent_restored": 1.7186105490328174
   },
   {
    "method": "tdcs",
    "seed": 1628301044,
-   "J": 0.9846060568557847,
-   "D": 0.9882213667489459,
+   "J": 0.9846060568557834,
+   "D": 0.9882213667489446,
    "recall": 0.40166666666666667,
-   "percent_restored": 1.1778633251054105
+   "percent_restored": 1.1778633251055437
   }
  ]
 }

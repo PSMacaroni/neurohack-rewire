@@ -1,0 +1,75 @@
+{
+ "patient_id": 73,
+ "year": 18,
+ "optimizer_plan": "Excite cuneus r (steady, strength 0.75).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "O2",
+     2.0
+    ],
+    [
+     "P7",
+     -2.0
+    ]
+   ],
+   "text": "anode O2, cathode P7, 2.0 mA",
+   "kind": "pair",
+   "fraction": 0.8803689071664399,
+   "spill": 0.807917257355745,
+   "waveform_note": "",
+   "plan_text": "Excite occipital sup r (steady, strength 0.81); excite cuneus r (steady, strength 0.66)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 1092474549,
+   "J": 0.9990823732470986,
+   "D": 0.9667665043584488,
+   "recall": 0.9223333333333336,
+   "percent_restored": 3.3233495641551203,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1092474550,
+   "J": 1.0012184801644815,
+   "D": 0.9689026112758317,
+   "recall": 0.9223333333333336,
+   "percent_restored": 3.109738872416834,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1092474551,
+   "J": 0.9989045354369167,
+   "D": 0.9665886665482669,
+   "recall": 0.9223333333333336,
+   "percent_restored": 3.3411333451733083,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 1092474549,
+   "J": 0.995074090820837,
+   "D": 0.9548635866568702,
+   "recall": 0.9223333333333336,
+   "percent_restored": 4.513641334312979
+  },
+  {
+   "method": "tdcs",
+   "seed": 1092474550,
+   "J": 0.999722657700513,
+   "D": 0.9595121535365463,
+   "recall": 0.9223333333333336,
+   "percent_restored": 4.048784646345371
+  },
+  {
+   "method": "tdcs",
+   "seed": 1092474551,
+   "J": 0.9927624964661301,
+   "D": 0.9525519923021634,
+   "recall": 0.9223333333333336,
+   "percent_restored": 4.744800769783664
+  }
+ ]
+}

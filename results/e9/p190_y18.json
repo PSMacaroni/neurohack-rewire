@@ -1,0 +1,75 @@
+{
+ "patient_id": 190,
+ "year": 18,
+ "optimizer_plan": "Calm frontal sup medial r (steady, strength 0.30); excite rolandic oper r (steady, strength 0.64).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "Fp1",
+     1.0
+    ],
+    [
+     "F2",
+     -1.0
+    ]
+   ],
+   "text": "anode Fp1, cathode F2, 1.0 mA",
+   "kind": "pair",
+   "fraction": 0.5,
+   "spill": 0.0,
+   "waveform_note": "",
+   "plan_text": "Calm frontal sup medial r (steady, strength 0.49)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 802885941,
+   "J": 0.9993834451782174,
+   "D": 0.9590688385756962,
+   "recall": 0.9430000000000001,
+   "percent_restored": 4.093116142430375,
+   "method": "optimizer"
+  },
+  {
+   "seed": 802885942,
+   "J": 1.005577443919498,
+   "D": 0.9652628373169769,
+   "recall": 0.9430000000000001,
+   "percent_restored": 3.473716268302307,
+   "method": "optimizer"
+  },
+  {
+   "seed": 802885943,
+   "J": 1.002327385255852,
+   "D": 0.962012778653331,
+   "recall": 0.9430000000000001,
+   "percent_restored": 3.7987221346668987,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 802885941,
+   "J": 1.001781590565738,
+   "D": 0.982312148541088,
+   "recall": 0.9430000000000001,
+   "percent_restored": 1.7687851458912052
+  },
+  {
+   "method": "tdcs",
+   "seed": 802885942,
+   "J": 1.0011510702667756,
+   "D": 0.9816816282421257,
+   "recall": 0.9430000000000001,
+   "percent_restored": 1.8318371757874319
+  },
+  {
+   "method": "tdcs",
+   "seed": 802885943,
+   "J": 1.0008790026782124,
+   "D": 0.9814095606535624,
+   "recall": 0.9430000000000001,
+   "percent_restored": 1.859043934643756
+  }
+ ]
+}

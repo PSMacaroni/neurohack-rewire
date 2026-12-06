@@ -1,0 +1,75 @@
+{
+ "patient_id": 121,
+ "year": 18,
+ "optimizer_plan": "Excite frontal sup medial l (steady, strength 0.82).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "Fz",
+     2.0
+    ],
+    [
+     "F1",
+     -2.0
+    ]
+   ],
+   "text": "anode Fz, cathode F1, 2.0 mA",
+   "kind": "pair",
+   "fraction": 1.0,
+   "spill": 0.6195831511598084,
+   "waveform_note": "",
+   "plan_text": "Excite frontal sup medial l (steady, strength 0.86); excite frontal sup medial r (steady, strength 0.62)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 1360718138,
+   "J": 0.9807663312855819,
+   "D": 0.943590306404831,
+   "recall": 0.9223333333333333,
+   "percent_restored": 5.640969359516901,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1360718139,
+   "J": 0.9867300217934228,
+   "D": 0.949553996912672,
+   "recall": 0.9223333333333333,
+   "percent_restored": 5.0446003087328055,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1360718140,
+   "J": 0.9651537391859819,
+   "D": 0.927977714305231,
+   "recall": 0.9223333333333333,
+   "percent_restored": 7.202228569476898,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 1360718138,
+   "J": 0.9728175055515292,
+   "D": 0.9323023040990148,
+   "recall": 0.9223333333333333,
+   "percent_restored": 6.769769590098518
+  },
+  {
+   "method": "tdcs",
+   "seed": 1360718139,
+   "J": 0.9833334502373315,
+   "D": 0.9428182487848171,
+   "recall": 0.9223333333333333,
+   "percent_restored": 5.718175121518287
+  },
+  {
+   "method": "tdcs",
+   "seed": 1360718140,
+   "J": 0.9501006148068177,
+   "D": 0.9095854133543033,
+   "recall": 0.9223333333333333,
+   "percent_restored": 9.041458664569667
+  }
+ ]
+}

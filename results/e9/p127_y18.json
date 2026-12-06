@@ -1,0 +1,75 @@
+{
+ "patient_id": 127,
+ "year": 18,
+ "optimizer_plan": "Excite supramarginal r (steady, strength 0.88).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "CP6",
+     2.0
+    ],
+    [
+     "AF4",
+     -2.0
+    ]
+   ],
+   "text": "anode CP6, cathode AF4, 2.0 mA",
+   "kind": "pair",
+   "fraction": 1.0,
+   "spill": 0.0,
+   "waveform_note": "",
+   "plan_text": "Excite supramarginal r (steady, strength 0.92)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 1581496286,
+   "J": 0.9755453981247453,
+   "D": 0.9346153273266136,
+   "recall": 0.8426666666666667,
+   "percent_restored": 6.5384672673386435,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1581496287,
+   "J": 0.9792774342986562,
+   "D": 0.9383473635005245,
+   "recall": 0.8426666666666667,
+   "percent_restored": 6.1652636499475495,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1581496288,
+   "J": 0.9747419869901368,
+   "D": 0.9338119161920051,
+   "recall": 0.8426666666666667,
+   "percent_restored": 6.61880838079949,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 1581496286,
+   "J": 0.9754851647148096,
+   "D": 0.9314890915416364,
+   "recall": 0.8426666666666667,
+   "percent_restored": 6.85109084583636
+  },
+  {
+   "method": "tdcs",
+   "seed": 1581496287,
+   "J": 0.978707915579621,
+   "D": 0.9347118424064478,
+   "recall": 0.8426666666666667,
+   "percent_restored": 6.528815759355222
+  },
+  {
+   "method": "tdcs",
+   "seed": 1581496288,
+   "J": 0.9745487648444482,
+   "D": 0.930552691671275,
+   "recall": 0.8426666666666667,
+   "percent_restored": 6.944730832872503
+  }
+ ]
+}

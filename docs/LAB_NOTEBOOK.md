@@ -448,6 +448,17 @@ Year 24's J gain is mostly memory: median recall untreated 0.30, personalized 0.
 
 **E2, single-target scan (78 patients).** Year 18 top-5 regions are spread out (SMA_R in 17 of 78 patients' top 5, the most common). Year 24 converges: Temporal_Inf_L in 66 of 78, Temporal_Inf_R 64, Temporal_Mid_R 56, Temporal_Mid_L 52.
 
+## 16. E9: could a real device do it? (Agent A, 12:15 AM)
+
+For each test patient-stage with a stimulation plan (27 of 30 at year 18, 30 of 30 at year 24), `electrodes.plan_to_montage` finds the best scalp montage at <= 2 mA (every electrode pair and every 4x1 ring of the 10-10 system, 0.5-2 mA). A montage runs one rhythm, so the part of a plan with another rhythm counts as not delivered. If scalp reaches < 0.3 of the plan, a DBS lead is tried. The device plan is scored on the optimizer's own judge seeds.
+
+| Year | Scalp-reachable | Median strength reached | Optimizer % restored | Device % restored | Device share of the optimizer's benefit (where the optimizer beats 2x noise) | Recall, optimizer → device |
+| --- | --- | --- | --- | --- | --- | --- |
+| 18 | 89% (3 need DBS) | 0.69 | 6.3 | 4.7 | 77% (n = 25) | 0.92 → 0.92 |
+| 24 | 100% | 0.55 | 2.7 | 2.0 | 98% (n = 14) | 0.42 → 0.38 |
+
+The most common year-24 montages put the anode and cathode on the two temporal sides (FT10/T9, AF5/T10), matching the inferior-temporal targets. Limits: point-source head model, not finite-element (SimNIBS); a deliberately rough excite/calm sign for medial regions; the field is smoothed twice (device model, then stim.py's spread). Figure: `results/figures/e9_device.png`.
+
 ## Deviations from the paper and brief
 
 | Item | Paper or brief | What we did | Reason |

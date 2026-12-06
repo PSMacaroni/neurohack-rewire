@@ -1,3 +1,3 @@
 year,n,median_tdcs_fraction,pct_scalp_reachable,pct_needs_dbs,median_restored_optimizer,median_restored_tdcs,median_J_optimizer,median_J_tdcs,median_recall_optimizer,median_recall_tdcs,median_share_of_benefit_tdcs,n_optimizer_beats_noise,top_montages
-18,7,0.6870,100.0000,0.0000,7.6053,5.9045,0.9734,0.9806,0.8933,0.8933,0.8193,7,"anode C6, cathode FT8, 2.0 mA (x2); anode C2, cathode AF5, 2.0 mA (x1); anode T7, cathode C3, 2.0 mA (x1)"
-24,7,0.6625,100.0000,0.0000,1.3669,1.0229,0.7927,0.8712,0.4587,0.4085,0.8349,2,"anode T10, cathode AF5, 2.0 mA (x2); anode TP8, cathode P8, T8, CP6, TP10, 1.0 mA (x1); anode TP8, cathode T9, 2.0 mA (x1)"
+18,27,0.6870,88.8889,11.1111,6.3137,4.6707,0.9765,0.9864,0.9223,0.9223,0.7714,25,"anode CPz, cathode AF6, 2.0 mA (x4); anode C2, cathode AF5, 2.0 mA (x3); no scalp montage at <= 2.0 mA reaches these targets (x3)"
+24,30,0.5512,100.0000,0.0000,2.7479,2.0494,0.8388,0.8899,0.4215,0.3798,0.9762,14,"anode FT10, cathode T9, 2.0 mA (x7); anode AF5, cathode T10, 2.0 mA (x6); anode T10, cathode AF5, 2.0 mA (x3)"

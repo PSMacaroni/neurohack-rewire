@@ -1,0 +1,75 @@
+{
+ "patient_id": 166,
+ "year": 18,
+ "optimizer_plan": "Excite supp motor area l (steady, strength 1.00).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "Cz",
+     2.0
+    ],
+    [
+     "FT7",
+     -2.0
+    ]
+   ],
+   "text": "anode Cz, cathode FT7, 2.0 mA",
+   "kind": "pair",
+   "fraction": 0.6449459825401549,
+   "spill": 0.5140503740366663,
+   "waveform_note": "",
+   "plan_text": "Excite supp motor area l (steady, strength 0.64); excite supp motor area r (steady, strength 0.51)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 929058522,
+   "J": 0.9533294935967497,
+   "D": 0.9033393852450333,
+   "recall": 0.8935,
+   "percent_restored": 9.666061475496669,
+   "method": "optimizer"
+  },
+  {
+   "seed": 929058523,
+   "J": 0.9283753769163011,
+   "D": 0.8783852685645848,
+   "recall": 0.8935,
+   "percent_restored": 12.161473143541524,
+   "method": "optimizer"
+  },
+  {
+   "seed": 929058524,
+   "J": 0.9575536529442247,
+   "D": 0.9075635445925083,
+   "recall": 0.8935,
+   "percent_restored": 9.243645540749167,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 929058522,
+   "J": 0.9579794908567988,
+   "D": 0.9177246632844696,
+   "recall": 0.8935,
+   "percent_restored": 8.227533671553044
+  },
+  {
+   "method": "tdcs",
+   "seed": 929058523,
+   "J": 0.9336629988832119,
+   "D": 0.8934081713108827,
+   "recall": 0.8935,
+   "percent_restored": 10.659182868911731
+  },
+  {
+   "method": "tdcs",
+   "seed": 929058524,
+   "J": 0.9592507907141324,
+   "D": 0.9189959631418032,
+   "recall": 0.8935,
+   "percent_restored": 8.100403685819678
+  }
+ ]
+}

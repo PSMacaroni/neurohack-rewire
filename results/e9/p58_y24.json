@@ -1,0 +1,75 @@
+{
+ "patient_id": 58,
+ "year": 24,
+ "optimizer_plan": "Excite temporal inf l (steady, strength 0.30); excite temporal inf r (at 10 hz, strength 0.70).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "T10",
+     2.0
+    ],
+    [
+     "TP9",
+     -2.0
+    ]
+   ],
+   "text": "anode T10, cathode TP9, 2.0 mA",
+   "kind": "pair",
+   "fraction": 0.40019856588730446,
+   "spill": 0.0,
+   "waveform_note": "device runs one rhythm: steady part of the plan not delivered",
+   "plan_text": "Excite temporal inf r (at 10 hz, strength 0.56); excite temporal inf l (at 10 hz, strength 0.39)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 1882952750,
+   "J": 0.7427687359561561,
+   "D": 0.9395588220307696,
+   "recall": 0.4706666666666667,
+   "percent_restored": 6.044117796923043,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1882952751,
+   "J": 0.7427145845157161,
+   "D": 0.9395046705903296,
+   "recall": 0.4706666666666667,
+   "percent_restored": 6.0495329409670395,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1882952752,
+   "J": 0.7456783569617214,
+   "D": 0.9424684430363348,
+   "recall": 0.4706666666666667,
+   "percent_restored": 5.753155696366519,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 1882952750,
+   "J": 0.7564458196594686,
+   "D": 0.9184279649083047,
+   "recall": 0.444,
+   "percent_restored": 8.15720350916953
+  },
+  {
+   "method": "tdcs",
+   "seed": 1882952751,
+   "J": 0.7561606817408728,
+   "D": 0.918142826989709,
+   "recall": 0.444,
+   "percent_restored": 8.185717301029104
+  },
+  {
+   "method": "tdcs",
+   "seed": 1882952752,
+   "J": 0.7555971654942861,
+   "D": 0.9175793107431223,
+   "recall": 0.444,
+   "percent_restored": 8.242068925687773
+  }
+ ]
+}

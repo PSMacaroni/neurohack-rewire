@@ -1,0 +1,75 @@
+{
+ "patient_id": 176,
+ "year": 24,
+ "optimizer_plan": "Excite temporal inf r (at 40 hz, strength 0.55); calm precuneus r (at 10 hz, strength 0.45).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "AF5",
+     2.0
+    ],
+    [
+     "T10",
+     -2.0
+    ]
+   ],
+   "text": "anode AF5, cathode T10, 2.0 mA",
+   "kind": "pair",
+   "fraction": 0.49155956405052204,
+   "spill": 0.0,
+   "waveform_note": "device runs one rhythm: 10 Hz part of the plan not delivered",
+   "plan_text": "Excite temporal inf r (at 40 hz, strength 0.54)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 862983983,
+   "J": 0.8730280868701704,
+   "D": 1.00122990742695,
+   "recall": 0.4565,
+   "percent_restored": -0.12299074269499499,
+   "method": "optimizer"
+  },
+  {
+   "seed": 862983984,
+   "J": 0.8612773388531535,
+   "D": 0.989479159409933,
+   "recall": 0.4565,
+   "percent_restored": 1.052084059006697,
+   "method": "optimizer"
+  },
+  {
+   "seed": 862983985,
+   "J": 0.8583987077571803,
+   "D": 0.9866005283139598,
+   "recall": 0.4565,
+   "percent_restored": 1.3399471686040165,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 862983983,
+   "J": 0.8777918990428805,
+   "D": 1.0024613323153364,
+   "recall": 0.44299999999999995,
+   "percent_restored": -0.24613323153364064
+  },
+  {
+   "method": "tdcs",
+   "seed": 862983984,
+   "J": 0.8775001262739389,
+   "D": 1.0021695595463949,
+   "recall": 0.44299999999999995,
+   "percent_restored": -0.21695595463948614
+  },
+  {
+   "method": "tdcs",
+   "seed": 862983985,
+   "J": 0.8793086370344417,
+   "D": 1.0039780703068977,
+   "recall": 0.44299999999999995,
+   "percent_restored": -0.3978070306897674
+  }
+ ]
+}

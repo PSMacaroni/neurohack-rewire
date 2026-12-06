@@ -1,0 +1,75 @@
+{
+ "patient_id": 58,
+ "year": 18,
+ "optimizer_plan": "Excite angular l (steady, strength 0.72).",
+ "devices": {
+  "tdcs": {
+   "montage": [
+    [
+     "P5",
+     2.0
+    ],
+    [
+     "P7",
+     -2.0
+    ]
+   ],
+   "text": "anode P5, cathode P7, 2.0 mA",
+   "kind": "pair",
+   "fraction": 1.0,
+   "spill": 0.0,
+   "waveform_note": "",
+   "plan_text": "Excite angular l (steady, strength 0.72)."
+  }
+ },
+ "rows": [
+  {
+   "seed": 1882952750,
+   "J": 0.9765399323650287,
+   "D": 0.9460563058490139,
+   "recall": 0.9970000000000001,
+   "percent_restored": 5.39436941509861,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1882952751,
+   "J": 0.9749500750954952,
+   "D": 0.9444664485794805,
+   "recall": 0.9970000000000001,
+   "percent_restored": 5.553355142051952,
+   "method": "optimizer"
+  },
+  {
+   "seed": 1882952752,
+   "J": 0.965143682983577,
+   "D": 0.9346600564675622,
+   "recall": 0.9970000000000001,
+   "percent_restored": 6.533994353243777,
+   "method": "optimizer"
+  },
+  {
+   "method": "tdcs",
+   "seed": 1882952750,
+   "J": 0.9763433658656696,
+   "D": 0.9453376319273831,
+   "recall": 0.9970000000000001,
+   "percent_restored": 5.4662368072616925
+  },
+  {
+   "method": "tdcs",
+   "seed": 1882952751,
+   "J": 0.9746083061789307,
+   "D": 0.9436025722406441,
+   "recall": 0.9970000000000001,
+   "percent_restored": 5.639742775935586
+  },
+  {
+   "method": "tdcs",
+   "seed": 1882952752,
+   "J": 0.964722738355645,
+   "D": 0.9337170044173585,
+   "recall": 0.9970000000000001,
+   "percent_restored": 6.62829955826415
+  }
+ ]
+}
