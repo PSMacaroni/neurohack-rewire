@@ -387,6 +387,46 @@ Year-18 full-strength single targets improve D by 0.07 to 0.10, which is 2 to 3x
 
 **3D explorer (`rewire/brain3d.py`).** Pathway state = damaged weight / healthy weight from the disease model (working >= 0.8, lost < 0.4, our guesses); node damage = 0.5 amyloid + 0.5 tau; activity from a simulation only when asked. The cortex is the fsaverage5 pial surface (nilearn, cached in `data/brain_mesh.npz`), scaled per axis to the region table (which is not in MNI mm). Fibres, the surface and neuron dots are drawing detail; the model has 80 regions. Template patient: all pathways working to year 18, mostly weakened by 24, all lost by 27: the decline is abrupt because tau arrives around year 21 and damages every pathway together.
 
+## 14. Covering for Agent A; interim cohort results; demo features (Agent B, 9:50-11:10 PM)
+
+**Context.** Agent A ran out of usage around 9:50 PM. Its batch keeps running on the Windows laptop, but its results
+only reach GitHub when committed there. To get the held-out numbers and policy training data onto GitHub, Agent B
+added `scripts/run_cohort_mac.py` (reuses `run_cohort.run_one`, so files, settings and seeds match) and runs test → train
+→ val by descending id on the Mac. Agent A's laptop goes test → val → train ascending.
+
+**Interim results (Agent A's scripts, run unchanged; new weights 0.04 / 0.02).**
+
+| Experiment | n | Result |
+| --- | --- | --- |
+| E3 `--from-cohort` | 7 test patients | Year 18: personalized 7.6% median restored vs 1.6% best fixed; lower J than every baseline in 7/7. Year 24: rhythm about even (1.4 vs 1.3%), J 0.79 vs ≥ 1.0: the plans win through recall. Best possible Bonferroni p at n = 7 is 0.0625 |
+| E4 `--from-cohort` | 7 | Year 18: 7/7 differ from the average brain's main target and area. Year 24: 5/7 differ by region, 2/7 by area ignoring side |
+| E5 | 15 patients | Hub strength vs single-target benefit: Spearman 0.02 (yr 18), 0.26 (yr 24); vs times picked −0.32 / 0.27 |
+| E6 | 15 | Year 18: 93% excite (steady, varied frontal/motor targets), 7% none. Year 24: 100% excite, inferior temporal in 12/15, 10 Hz in 11/15 |
+| E9 | 14 patient-stages | Nearest scalp montage reaches a median 69% (yr 18) / 66% (yr 24) of the planned strength and keeps 82% / 84% of the optimizer's benefit; all plans scalp-reachable |
+
+**New demo pieces and how they were checked.**
+- `rewire/tracts.py`: 7 named tracts as connectome edges between cortical end regions; integrity = damaged / healthy
+  weight. Patient 46: all tracts 1.0 to year 18, 0.54-0.64 at year 24, 0.09-0.11 at year 30. They fail almost together
+  (uncinate slightly first), because tau ignites near-globally in our spread model (open issue 1). Fornix not
+  representable. Tests: integrity 1 for W = C, 0 for W = 0, 0.5 for W = C/2.
+- `rewire/memory_view.py`: replays `memory.recall_score`'s random stream for the whole batch and keeps one memory, so
+  the picture is one of the recalls the score averages; tested equal to `recall_score` to 1e-12. The memory shown is the
+  one closest to the average at the patient's year-24 damage (memory #0 for patient 46 was a lucky 77% vs 37% mean).
+  Patient 46, year 24: 70 of 200 neurons wrong untreated, 17 with the plan (compensation ×1.41).
+- `rewire/device_view.py`: field per region from `electrodes.field_values`, painted on the cortex mesh via each
+  vertex's nearest region; pins from `electrodes.pin_traces`. No simulation (~0.4 s).
+- App: tabs render only when open (first load 12.9 s → 1.7 s). Plotly's WebGL camera starts ~5x too far out on first
+  draw inside Streamlit (measured: figure eye −1.15, 0.55, 0.4 vs gl eye ≈ −5.2, 2.5, 1.8); a 1-px width relayout
+  re-syncs it, applied by a small injected script only when the two disagree.
+
+**Decisions.**
+
+| Decision | Alternative | Why |
+| --- | --- | --- |
+| Mac runner repeats test/val patients Agent A's laptop has done | Wait for Prakhar to push the laptop's files | He couldn't tonight; the headline needs all 30 test patients on GitHub |
+| Show a "typical" memory | Always memory #0 | #0 is unrepresentative at high damage |
+| Tracts as end-region edges, fornix omitted | Draw a fornix anyway | Cortex-only model; drawing it would be invented |
+
 ## Deviations from the paper and brief
 
 | Item | Paper or brief | What we did | Reason |
