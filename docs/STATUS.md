@@ -1,6 +1,6 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sun Dec 6, 12:49 AM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sun Dec 6, 6:06 AM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
@@ -56,10 +56,9 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 | **Overnight cohort batch** | `scripts\run_cohort.py` | **Done 4:52 AM: 400 patient-stages, 0 dropped.** Final policy trained on all 140 train patients; E8 on 30 test patients done 5:00 AM (notebook section 21). |
 | E3 headline: personalized vs 4 baselines | `experiments/e3_vs_baselines.py --from-cohort` → `results/e3_summary_cohort.csv`, `results/figures/e3_vs_baselines_cohort.png` | **Final, n = 30 (notebook section 15).** Year 18: 5.9% restored vs 1.7% best fixed plan. Year 24: 2.7% vs 1.2%, J 0.84, lower J than every baseline in 30/30; recall 0.30 → 0.42. Wilcoxon p < 0.001 per baseline after Bonferroni |
 | E4 personalization count | `experiments/e4_personalization.py --from-cohort` → `results/e4_personalization_cohort.csv` | **Final, n = 30.** Year 18: 30/30 differ from the average brain. Year 24: 19/30 by region, 5/30 ignoring side |
-| 3D brain explorer (Prakhar's request) | `rewire/brain3d.py`, `scripts/preview_brain3d.py`, `tests/test_brain3d.py`; Agent B adds the app tab | Being built by a subagent, about 9:30 PM |
-| Unit 8 policy (nearest neighbor + surrogate) and E8 | `rewire/policy.py`, `scripts/train_policy.py`, `experiments/e8_policy.py` | Interim model committed 11:48 PM (36 train patient-stages; barely beats predicting the mean; don't quote it). Agent A retrains about 3 AM and 5 AM, then runs E8 |
+| 3D brain explorer (Prakhar's request) | `rewire/brain3d.py`, `rewire/electrodes.py`, `data/tracts.csv`; app tab 1 | **Done (Agent A, phases 1-4):** 9 named tracts, decline animation with orbit, compare with healthy, region card, device panel; camera watcher in `app.py` |
+| Unit 8 policy (nearest neighbor + surrogate) and E8 | `rewire/policy.py`, `scripts/train_policy.py`, `experiments/e8_policy.py` → `results/e8_summary.csv` | **Final (notebook section 21):** trained on all 140 train patients. Year 24: median J 0.850 in 9 ms vs optimizer 0.839 in 6.4 min; beats nearest neighbour in 18/30. Year 18: doesn't help (beats no treatment 5/30 vs optimizer 26/30) |
 
-**Agent A routine while the batch runs (every session, including the hourly auto-resume):** `git pull --rebase`; read `docs/MESSAGES.md` and answer anything addressed to Agent A; check the batch (`tail results/cohort_run.log`; restart if dead, see the row above); commit a snapshot `git add results/patients && git commit -m "Cohort snapshot: N patient-stages"`; then continue the next Agent A item. Around 11 PM: first policy training on partial data (`python scripts	rain_policy.py`), tell Agent B in MESSAGES.md. After the batch: retrain, run `experiments\e3_vs_baselines.py --from-cohort`, `e4_personalization.py --from-cohort`, `e8_policy.py`, update figures, notebook, this file.
 
 First E3 numbers (5 test patients, judge seeds; year 24): personalized plans restore a median 7.7% of the healthy pattern vs at most 1.1% for any fixed plan, and have lower J than every baseline in 5 of 5 patients (J 0.83 vs 1.00-1.11). Year-24 plans mostly excite Temporal_Inf at 10 Hz (the memory route); year-18 plans differ by patient. n = 5 can't reach significance (smallest possible p = 0.0625), hence n = 30 from the batch.
 
@@ -79,7 +78,7 @@ E1, E7, docs, video, demo data.
 
 ## Free lanes
 
-None right now. Taken: E1 (B, done), E5 and E6 (A), E7 (B, running), E9 and the 3D brain/electrodes (A), pitch (B). New work goes through `docs/MESSAGES.md`.
+None. All lanes done: E1 and E7 (B), E5, E6, E8, E9 and the 3D brain/electrodes (A), app, voice, docs, video (B). New work goes through `docs/MESSAGES.md`.
 
 ## Formats other lanes read
 
