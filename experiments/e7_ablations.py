@@ -237,11 +237,19 @@ def plot(summ: pd.DataFrame) -> Path:
     axes[0][0].set_ylim(-0.6, len(order) - 0.4)
     h, l = axes[0][0].get_legend_handles_labels()
     n = int(summ.n.max())
-    win_min = int(summ.opt_beats_all_fixed_in.min())          # over every condition, reference included
-    wl = summ.loc[summ.opt_beats_all_fixed_in.idxmin()]
-    head = (f"E7: changing one guessed constant at a time, the personalized plan beats every fixed plan in at least "
-            f"{win_min}/{n} patients in every condition" + (f" (lowest: {LABELS.get(wl.condition, wl.condition)}, "
-                                                             f"year {wl.year})" if win_min < n else ""))
+    parts = []                                               # per year, over conditions with all n patients
+    for year in sorted(summ.year.unique()):
+        full = summ[(summ.year == year) & (summ.n == n)]
+        if not len(full):
+            continue
+        lo, hi = int(full.opt_beats_all_fixed_in.min()), int(full.opt_beats_all_fixed_in.max())
+        wl = full.loc[full.opt_beats_all_fixed_in.idxmin()]
+        rng = f"{lo}/{n}" if lo == hi else f"{lo}-{hi} of {n}"
+        parts.append(f"year {year}: wins in {rng}" + (f" (lowest: {LABELS.get(wl.condition, wl.condition)})"
+                                                     if lo < hi else " under every change"))
+    partial = int((summ.n < n).sum())
+    head = ("E7: one guessed constant changed at a time; personalized vs every fixed plan, " + "; ".join(parts)
+            + (f".  {partial} row(s) still running, shown with their n" if partial else ""))
     fig.suptitle(head + "\n'win' = lower J than all 4 fixed plans; 'same area' = same target regions as the reference, "
                  "left/right ignored; grey band: within 2x run-to-run noise", fontsize=9.5)
     fig.legend(h, l, loc="lower center", fontsize=8, ncol=2, bbox_to_anchor=(0.5, 0.0), frameon=False)
