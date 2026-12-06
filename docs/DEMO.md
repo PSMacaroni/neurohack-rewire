@@ -1,0 +1,64 @@
+# Running the demo (Mac, Agent B's laptop)
+
+The demo only reads files. It never runs a simulation or an optimization, so it starts in seconds and needs
+no internet. The one exception is the voice: the first play of a briefing that wasn't made in advance.
+
+## Start it
+
+1. Open **Terminal** (press Cmd+Space, type `Terminal`, press Return).
+2. Go to the project folder. Copy this line, paste it, press Return:
+   ```bash
+   cd ~/Downloads/neurohack-rewire-main
+   ```
+3. Start the app:
+   ```bash
+   .venv/bin/streamlit run app.py
+   ```
+4. A browser tab opens at **http://localhost:8501**. If it doesn't, open that address yourself.
+5. To stop it: click the Terminal window and press **Ctrl+C**.
+
+## Click path for judges (about 60 seconds)
+
+1. **Sidebar:** pick a patient. Patient 46 has a clear two-target plan.
+2. **1 · Patient:** drag the year slider from 0 to 30. Amyloid spreads, then tau; activity rises, then fails; the rhythm slows.
+3. **2 · Treat:** keep year 24, press **Recommend a plan**. Then **Ask the learned policy** (once the policy is trained).
+4. Scroll to **Spoken briefing**, pick *Patient or caregiver*, press play.
+5. **3 · Compare:** this patient's plan vs the 4 one-size-fits-all options, then the result across patients.
+6. **4 · Under the hood:** limits, the evidence (one figure per experiment), and the AI use log.
+7. **5 · 3D brain:** the explorer from Agent A.
+
+## Add the ElevenLabs key (once)
+
+1. In Terminal, in the project folder, run:
+   ```bash
+   cp .env.example .env
+   ```
+2. Open the file:
+   ```bash
+   open -e .env
+   ```
+3. Paste the key right after `ELEVENLABS_API_KEY=` (no spaces, no quotes). Save with Cmd+S and close it.
+4. Make all the voice clips in advance (about 20 short clips):
+   ```bash
+   .venv/bin/python scripts/precompute_demo.py --voice-only
+   ```
+   The key stays in `.env`, which git ignores. Never paste it into chat or a file that gets committed.
+
+## If something goes wrong
+
+- **No sound:** the full briefing text is always on screen. Read it out or skip it.
+- **The app won't start or freezes:** play the backup video (script in `docs/PITCH.md`).
+- **"No demo data yet":** run `.venv/bin/python scripts/precompute_demo.py` (about 1 minute per patient).
+
+## Refreshing the data (Agent B does this; listed so anyone can)
+
+```bash
+git pull --rebase --autostash
+```
+
+```bash
+.venv/bin/python scripts/precompute_demo.py --workers 4
+```
+
+The second command rebuilds `results/demo/` from the newest results: overnight cohort plans for test patients
+beat E3 plans, and the learned policy's plan gets scored too once `results/policy_surrogate.pt` exists.

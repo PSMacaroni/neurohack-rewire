@@ -35,6 +35,14 @@ SOURCE_LABELS = {"cohort": "overnight cohort run (60 search trials)", "e3": "E3 
                  "quick": "QUICK DEV RUN (12 trials): replace before the demo"}
 OURS, POLICY, GREY, HEALTHY = "#d95f02", "#fdae6b", "#9e9e9e", "#1b9e77"
 NOISE_PCT = 200 * config.NOISE_FLOOR_D          # % restored within 2x the run-to-run noise of D
+EVIDENCE = [("e1", "E1 · Does the simulated disease behave like the published model?"),
+            ("e2", "E2 · Where does stimulating a single region help at all?"),
+            ("e3", "E3 · Does a personalized plan beat one-size-fits-all?"),
+            ("e4", "E4 · How often does a patient's best target differ from the average brain's?"),
+            ("e5", "E5 · Do hub regions matter?"),
+            ("e6", "E6 · Does the best move change with disease stage?"),
+            ("e7", "E7 · Is the answer fragile to the constants we guessed? (and ablations)"),
+            ("e8", "E8 · Does the learned policy work on patients it never saw?")]
 
 
 # ---------- loading (files only) ----------
@@ -379,6 +387,17 @@ with tab_h:
     }""")
     doc = config.ROOT / "docs" / "UNDER_THE_HOOD.md"
     st.markdown(doc.read_text(encoding="utf-8") if doc.exists() else "_docs/UNDER_THE_HOOD.md is missing._")
+
+    st.subheader("The evidence, one experiment at a time")
+    st.caption("Each figure's title states what it found. Figures are made by `experiments/e*.py` and loaded from "
+               "`results/figures/`; the full record of every number and decision is in `docs/LAB_NOTEBOOK.md`.")
+    for prefix, question in EVIDENCE:
+        figs = sorted(config.FIG_DIR.glob(f"{prefix}_*.png"))
+        figs = [f for f in figs if f.stem.endswith("_cohort")] or figs      # prefer the n = 30 cohort version
+        if figs:
+            with st.expander(question, expanded=prefix == "e3"):
+                for f in figs:
+                    st.image(str(f), width="stretch")
     with st.expander("AI use log (AI_LOG.md): every Claude session, what it was asked, which files changed"):
         st.markdown((config.ROOT / "AI_LOG.md").read_text(encoding="utf-8"))
 
