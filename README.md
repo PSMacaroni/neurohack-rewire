@@ -43,6 +43,8 @@ decision in [`docs/LAB_NOTEBOOK.md`](docs/LAB_NOTEBOOK.md).
   at year 24, 19 of 30 a different region but only 5 of 30 a different area (left/right ignored). Early on every
   brain needs its own target; late, the target converges on the inferior temporal memory route and the plan
   personalizes side and rhythm.
+- **E9, a real device could deliver it:** translated into the nearest scalp-electrode montage (≤ 2 mA, illustrative),
+  plans keep 77% of the optimizer's benefit at year 18 and 98% at year 24; every year-24 plan is scalp-reachable.
 - **E7, robustness:** halving or doubling each constant we guessed, one at a time, and re-optimizing 10
   held-out patients. In progress; the personalized plan has kept beating every fixed plan in 8-10 of 10
   patients in every condition finished so far.

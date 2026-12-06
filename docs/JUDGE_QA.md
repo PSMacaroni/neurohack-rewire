@@ -1,7 +1,7 @@
 # Questions judges are likely to ask, and honest answers
 
 For whoever presents. Short answers first; the file and the number to point at follow. Numbers marked
-*(interim)* change when the n = 30 runs finish; check `docs/STATUS.md` for the latest.
+*(interim)* are from runs still finishing (E7, the learned policy); check `docs/STATUS.md` for the latest.
 
 ## About the science
 
@@ -44,6 +44,11 @@ whole space (which regions, sign, strength, rhythm, up to 2 targets), learn acro
 and translate the result back into a real montage. They found 9 of 10 patients' best target differed from the
 average brain's; we find 30 of 30 at year 18, but late in the disease the target converges (only 5 of 30 differ
 by area at year 24).
+
+**Could a real device do this?**
+That's E9. We translate each plan into the nearest scalp-electrode montage (≤ 2 mA) and simulate that instead. It
+keeps 77% of the benefit at year 18 and 98% at year 24; every year-24 plan is reachable from the scalp. The field
+model is simple (point sources, no skull), so this says "plausible", not "this is the montage to use".
 
 **Why does the model sometimes say "no stimulation"?**
 Because "do nothing" always competes. A plan has to beat no treatment after paying for its dose; with our

@@ -107,10 +107,11 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
   **30 of 30** (Wilcoxon, Bonferroni ×4, p < 0.001 each). Year 24's gain is mostly **memory**: recall rises from
   **0.30** to **0.42** (healthy 0.93), higher than every fixed plan in **30 of 30**; the fixed plans leave it at ~0.30.
   (`results/e3_summary_cohort.csv`, `results/figures/e3_vs_baselines_cohort.png`, `results/figures/e3_memory_cohort.png`)
-- **A real device could deliver it (E9).** Each plan translated into the nearest scalp montage (standard 10-10
-  positions; currents illustrative) reaches a median **66-69%** of the intended strength and keeps about
-  **82-84%** of the optimizer's benefit. Every target was within scalp reach. *(interim, 14 patient-stages,
-  `results/e9_summary.csv`)*
+- **A real device could deliver it (E9, 30 held-out patients).** Each plan translated into the nearest scalp montage
+  (standard 10-10 positions, at most 2 mA; currents illustrative) keeps **77%** of the optimizer's benefit at year 18
+  and **98%** at year 24 (where the optimizer beats the noise). Every year-24 plan is reachable from the scalp, usually
+  with the anode and cathode on the two temporal sides; 3 of 27 year-18 plans would need deep stimulation.
+  (`results/e9_summary.csv`, notebook section 16)
 - **Personalization (E4).** Compared with the plan for an "average brain" (the template patient), at year 18
   **30 of 30** held-out patients get a different target area; at year 24, 19 of 30 get a different region but only
   5 of 30 a different area (most differ by side). Early, every brain needs its own target; late, the target
@@ -171,7 +172,7 @@ the spoken briefing is a fixed template that ElevenLabs reads.
 | 0:20–0:50 | "This is a simulated brain: 80 regions wired like a real human connectome. Watch the pathways as Alzheimer's spreads over 30 years: green is working, orange weakened, red lost." | **1 · 3D brain** (opens first): drag the year slider; highlight a memory region with "Only their pathways" |
 | 0:50–1:00 | "Amyloid and tau follow a published model, and the brain shows the real signature: hyperactive first, then the rhythm slows from 10.5 to 8.6 hertz and memory fails." | **2 · Patient**: drag the year slider 0 → 30 |
 | 1:00–1:40 | "For this patient at year 24, the optimizer tried hundreds of plans: which regions, excite or calm, how strong, which rhythm. Here's its pick. Look at one memory: untreated, 70 of its 200 neurons recall it wrong; with the plan, 17. And here it is as real electrodes on a head." | **3 · Treat**: press **Recommend**; scroll to **One memory, before and after**; flip **Show the electrodes on the head (3D)**. Play ~10 s of the **patient** voice briefing |
-| 1:40–2:20 | "Across 30 held-out patients, personalized plans restored 5.9% of the healthy pattern vs 1.7% for the best fixed plan at year 18, and beat every fixed plan in 30 of 30 at year 24, where they work through memory: recall 0.30 to 0.42. And the plan survives translation to a real scalp montage, keeping about four fifths of its benefit." | **4 · Compare**: every patient side by side, then the E3 figure |
+| 1:40–2:20 | "Across 30 held-out patients, personalized plans restored 5.9% of the healthy pattern vs 1.7% for the best fixed plan at year 18, and beat every fixed plan in 30 of 30 at year 24, where they work through memory: recall 0.30 to 0.42. And the plan survives translation to real scalp electrodes, keeping 77-98% of its benefit." | **4 · Compare**: every patient side by side, then the E3 figure |
 | 2:20–2:45 | "We also checked whether this is fragile. Halving or doubling every constant we guessed, ⟨fill from E7⟩." ⟨or, if the policy wins: "A trained model now gives the plan in milliseconds for patients it never saw."⟩ | E7 figure (or E8) |
 | 2:45–3:00 | "Limits: it's a simulation, the memory link is an assumption, and doses are model units, not milliamps. All our AI use is logged in the app. Twenty years from now, we think treatment gets chosen this way." | **5 · Under the hood** |
 
