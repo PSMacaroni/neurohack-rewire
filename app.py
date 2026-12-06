@@ -357,6 +357,29 @@ with tab_p:
         st.caption("Amyloid spreads first and makes regions hyperactive; tau follows from the temporal lobe, "
                    "regions quiet down and the alpha rhythm slows. Memory loss starts once tau reaches the memory regions.")
 
+        TR = B.get("tracts")
+        if TR:
+            st.subheader("The major pathways Alzheimer's damages")
+            tdf = pd.concat([pd.DataFrame({"year": TR["years"], "integrity": v, "pathway": k})
+                             for k, v in TR["integrity"].items()])
+            now_tr = tdf[tdf.year == min(TR["years"], key=lambda y_: abs(y_ - year))]
+            lines = alt.Chart(tdf).mark_line(point=True, strokeWidth=2).encode(
+                x=alt.X("year:Q", title="disease year"),
+                y=alt.Y("integrity:Q", title="connection strength left (1 = healthy)", scale=alt.Scale(domain=[0, 1.05])),
+                color=alt.Color("pathway:N", legend=alt.Legend(orient="right", title=None, labelLimit=260)),
+                tooltip=["pathway:N", "year:Q", alt.Tooltip("integrity:Q", format=".2f")])
+            rule = alt.Chart(pd.DataFrame({"year": [year]})).mark_rule(color="black", strokeDash=[4, 2]).encode(x="year:Q")
+            c1, c2 = st.columns([2.2, 1])
+            c1.altair_chart((lines + rule).properties(height=300), width="stretch")
+            c2.dataframe(now_tr.sort_values("integrity")[["pathway", "integrity"]].rename(
+                columns={"integrity": f"left at year {year}"}).round(2), hide_index=True, width="stretch")
+            miss = "; ".join(f"**{k}** ({v})" for k, v in TR.get("missing", {}).items())
+            st.caption("Each pathway is the set of connectome links between the cortical regions at its two ends "
+                       "(our 80 regions are cortex only, so this is a stand-in for the real white-matter tract). "
+                       "In this model the pathways fail almost together, around years 21-27; in real Alzheimer's the "
+                       "parahippocampal cingulum and fornix go first, a known limit of our spread model."
+                       + (f" Not shown: {miss}." if miss else ""))
+
 # ---------- 2. Treat ----------
 with tab_t:
     if is_open(tab_t):

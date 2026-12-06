@@ -172,7 +172,7 @@ def build(job) -> str:
            "freqs": np.round(healthy.freqs[healthy.freqs <= SPEC_MAX_HZ], 3).tolist(),
            "healthy": {"peak_hz": healthy.peak_freq, "cog_hz": healthy.cog_freq, "spectrum": spectrum(healthy),
                        "recall": mem.recall_score(0.0, 1.0, p.seed)},
-           "years": years, "stages": stages, "seconds": round(time.time() - t0, 1)}
+           "years": years, "stages": stages, "tracts": tract_series(p), "seconds": round(time.time() - t0, 1)}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"p{pid}.json").write_text(json.dumps(rec, separators=(",", ":"), default=float))
     return f"p{pid}: stages {list(stages)} from {sorted({s['source'] for s in stages.values()})} ({rec['seconds']} s)"
@@ -183,6 +183,26 @@ def saved_ids() -> list[int]:
     test = set(cohort.split_ids(cohort.make_cohort())["test"])    # cohort: show held-out patients only
     ids |= {int(f.stem.split("_")[0][1:]) for f in config.PATIENT_DIR.glob("p*_y*.json")} & test
     return sorted(ids)
+
+
+def tract_series(p) -> dict:
+    """Named-tract integrity (damaged / healthy weight) at every disease snapshot. Disease ODE only, ~3 s."""
+    from rewire import tracts
+    C, _ = brain.load_connectome(conn_noise_sigma=p.conn_noise_sigma, seed=p.seed)
+    edges = tracts.tract_edges(C)
+    snaps = disease.progress(p, C)
+    per = [tracts.tract_integrity(C, s.W, edges) for s in snaps]
+    return {"years": [s.year for s in snaps], "names": list(per[0]),
+            "integrity": {n: [round(x[n], 4) for x in per] for n in per[0]},
+            "edges": {n: len(e) for n, e in edges.items()}, "missing": tracts.MISSING}
+
+
+def add_tracts(path: str) -> str:
+    f = Path(path)
+    rec = json.loads(f.read_text())
+    rec["tracts"] = tract_series(cohort.make_cohort()[rec["patient_id"]])
+    f.write_text(json.dumps(rec, separators=(",", ":"), default=float))
+    return f"{f.stem}: tracts added"
 
 
 def make_voice(ids: list[int] | None = None, years: list[int] | None = None, budget: int = 8000):
@@ -216,11 +236,17 @@ def main():
     ap.add_argument("--quick", action="store_true", help="dev only: light search when no saved plan exists")
     ap.add_argument("--voice", action="store_true", help="also generate ElevenLabs clips for every bundle")
     ap.add_argument("--voice-only", action="store_true")
+    ap.add_argument("--tracts-only", action="store_true", help="add named-tract integrity to existing bundles (fast)")
     ap.add_argument("--voice-ids", type=int, nargs="+", help="make clips for these patients only (in this order)")
     ap.add_argument("--voice-years", type=int, nargs="+", help="make clips for these stages only, e.g. 24")
     ap.add_argument("--voice-budget", type=int, default=8000, help="max new characters sent to ElevenLabs")
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
+    if a.tracts_only:
+        with Pool(min(a.workers, 4)) as pool:
+            for msg in pool.imap_unordered(add_tracts, [str(f) for f in sorted(OUT.glob("p*.json"))]):
+                print(msg, flush=True)
+        return
     if not a.voice_only:
         ids = a.ids or saved_ids()
         if not ids:
