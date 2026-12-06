@@ -1374,7 +1374,13 @@ def compare_figure(patient: PatientParams, year: float, *, height: int = 620, **
                       title=dict(text=""), margin=dict(t=30), updatemenus=[],
                       uirevision="brain3d_compare")
     fig.layout.scene.domain = dict(x=[0, 0.5])
-    fig.layout.legend.x = 0.505                      # legend under the right (patient) brain, not over the healthy one
+    for sc in (fig.layout.scene, fig.layout.scene2):  # each scene is half as wide: move the eye out so nothing is cropped
+        cam = sc.camera.to_plotly_json()
+        c = cam.get("center", dict(x=0, y=0, z=0))
+        cam["eye"] = {k: float(c[k] + config.BRAIN3D_COMPARE_ZOOM_OUT * (v - c[k])) for k, v in cam["eye"].items()}
+        sc.camera = cam
+    fig.update_layout(legend=dict(orientation="h", x=0, xanchor="left", y=0, yanchor="top",   # one strip under both
+                                  bgcolor="rgba(0,0,0,0)"), margin=dict(t=30, b=70))       # brains, clear of the bar
     for ann in fig.layout.annotations:
         ann.font = dict(size=13, color="#e6e6e6")
     return fig

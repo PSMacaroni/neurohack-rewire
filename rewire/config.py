@@ -251,3 +251,4 @@ BRAIN3D_DECLINE_SUBFRAMES = 6  # decline animation frames per 3-year snapshot (p
 BRAIN3D_FLOW_SIZE = (2.5, 9.0)  # particle size at 0% and 100% of healthy (re-tuned: must stand out from the bundle) (our guess)
 BRAIN3D_FLOW_SIZE = (4.0, 13.0) # (re-tuned again after a screenshot: beads must read over the bundle) (our guess)
 BRAIN3D_FLOW_SIZE = (5.0, 14.0) # (final after screenshots) (our guess)
+BRAIN3D_COMPARE_ZOOM_OUT = 1.3   # compare view: camera distance x this, since each scene is half as wide (our guess)
