@@ -131,6 +131,27 @@ def capture(frames_dir: Path) -> list[tuple[Path, float]]:
         else:
             frame("Rewire: a simulated brain with Alzheimer's, and a model that plans where to stimulate it", 4.0)
 
+        # The decline animation (Agent A's 3D tab): 30 years in a few seconds, captured as a short sequence.
+        dec = text("Play the decline")
+        if dec.count():
+            try:
+                dec.click()
+                settle(page, 1.0)
+                text("Show the animation").click()
+                settle(page, 2.0)
+                page.wait_for_timeout(5000)              # figure + camera fix
+                plot = page.locator(".js-plotly-plot").last
+                plot.scroll_into_view_if_needed()
+                page.wait_for_timeout(800)
+                frame("Play the decline: 30 years of Alzheimer's in the simulated brain", 1.6, top=plot)
+                page.get_by_text("Play decline").first.click()
+                for k in range(8):                       # one frame every ~0.9 s while it plays
+                    page.wait_for_timeout(900)
+                    frame("Amyloid first, then overactivity, then tau and the tracts fading" if k < 5 else
+                          "By year 30 most long-range pathways are lost", 1.1)
+            except Exception as e:                       # the video must still come out if the 3D tab changes
+                print(f"decline sequence skipped: {type(e).__name__}: {e}")
+
         # Patient: 30 years of disease.
         tab("Patient", wait_for="Disease year")
         slider = page.get_by_role("slider").first
