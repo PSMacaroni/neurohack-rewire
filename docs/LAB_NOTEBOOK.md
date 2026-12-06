@@ -504,6 +504,37 @@ region is a hypothesis. ⟨final numbers and the heavy conditions (spread 10/40 
   fix had stopped. Re-applying the figure's own camera fixes it; a page-wide watcher that keeps doing so was tested
   in the page and handed to Agent B for `app.py`.
 
+## 19. Device model: electrodes to model units (Agent A, built 9-11 PM; summary written 1:10 AM)
+
+**Question.** The optimizer picks regions and model strengths. What would a real device have to do, and what
+reaches which region? (Prakhar asked for "pins" that reactivate pathways.)
+
+**Method** (`rewire/electrodes.py`; every constant in `config.py`, guesses marked):
+1. **Electrodes.** 86 positions of the 10-10 system (FieldTrip `standard_1020`, MNI head) in
+   `data/electrodes_1020.csv`. A montage is a list of (electrode, mA) with currents summing to zero and at most
+   `DEVICE_MAX_MA` = 2 mA injected.
+2. **Field.** Each electrode is a softened point current source, E = I (r - r_k) / (4 pi sigma (|r - r_k|^2 + s^2)^1.5),
+   sigma 0.33 S/m, s 10 mm for pad size and skull (guesses). One global scale is set so F3 anode / Fp2 return at
+   2 mA gives 0.40 V/m at the cortex (99th percentile), inside the 0.2-0.55 V/m range of Caulfield et al. 2022.
+3. **Sign.** Inward current under the anode excites, outward under the cathode calms (radial component at the
+   region centre). Rough for medial cortex, which faces sideways.
+4. **To a Plan.** Strength = A_MAX_STIM x min(1, |E| / 0.5 V/m). Only regions at >= 0.6 of the peak field count
+   (Luppi et al. 2026), at most 2. One montage runs one rhythm. Then `stim.py` adds its own spread and dose cap,
+   like any plan.
+5. **Plan to montage** (`plan_to_montage`): tries every electrode pair and every 4x1 ring at 0.5-2 mA, scores
+   fraction of the plan delivered minus 0.25 x off-target strength. In E9, below 0.3 delivered, a DBS lead is
+   tried (Fusiform stands in for the hippocampus; field falls off as exp(-d / 10 mm); 3 mA cap).
+6. **Reactivation** (`reactivation`): one `evaluate()` with the device plan on the same noise seed as untreated.
+   A pathway counts as reactivated if its FC moves >= 0.02 closer to healthy; a region if its amplitude moves
+   >= 0.05 closer. These are what the 3D brain paints green. One simulation, never an optimization.
+
+**Checks.** `tests/test_electrodes.py`: currents balance and the cap holds, the field falls with distance and
+depth, the anode side excites and the cathode side calms, the calibration lands in Caulfield's range, presets
+make valid plans, a plan maps to a nearby anode, reactivation runs exactly one evaluate(). E9 (section 16) uses step 5 on every test patient.
+
+**Limits.** Point sources in an infinite medium, not a finite-element head model (SimNIBS). mA and V/m only
+map a device onto model units; they are not doses or device settings, and nothing here is medical advice.
+
 ## Deviations from the paper and brief
 
 | Item | Paper or brief | What we did | Reason |
