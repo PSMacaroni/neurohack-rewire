@@ -115,3 +115,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 - 2026-12-06 01:06 · Agent A · Compare view: each brain zoomed out to fit its half (BRAIN3D_COMPARE_ZOOM_OUT 1.3), legend as one strip under both brains, clear of the colour bar; preview regenerated · rewire/brain3d.py, rewire/config.py, results/figures/brain3d_compare_y24.html
 - 2026-12-06 01:08 · Agent B · README: healthy-vs-year-24 3D image after Agent A's compare layout fix; smoke test OK (266 s) · README.md, docs/img/8_healthy_vs_year24.jpg
 - 2026-12-06 01:09 · Agent B · Devpost cover rebuilt in the app's design (void black, signal-blue mono labels) around the year-0 vs year-24 3D view · scripts/make_cover.py, docs/img/cover.jpg
+- 2026-12-06 01:16 · Agent A · Policy retrained automatically at 50 train patients (102 patient-stages; val RMSE of J 0.0096 vs SD 0.0109) · results/policy_surrogate.pt
