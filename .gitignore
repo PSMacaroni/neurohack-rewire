@@ -9,3 +9,6 @@ results/audio/
 .DS_Store
 results/*.log
 results/*.err
+results/figures/brain3d_*.html
+!results/figures/brain3d_y24.html
+!results/figures/brain3d_y18_stim_precuneus.html

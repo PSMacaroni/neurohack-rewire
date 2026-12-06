@@ -139,3 +139,32 @@ POLICY_AMP_STEPS = 8             # strength grid for recommend(): A_max/8 .. A_m
 ELEVEN_MODEL_ID = "eleven_multilingual_v2"
 ELEVEN_DEFAULT_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"  # change to any voice in your library
 ELEVEN_PATIENT_VOICE_ID = "EXAVITQu4vr4xnAxKTSf"  # plain-language "patient" briefing voice (premade "Sarah"; our pick)
+
+# ---------- 3D brain explorer ----------
+EDGE_WORKING_RATIO = 0.8       # pathway now/healthy >= this -> "working" (our guess)
+EDGE_LOST_RATIO = 0.4          # < this -> "lost"; between -> "weakened" (our guess)
+NODE_DAMAGE_WEIGHTS = (0.5, 0.5)  # node damage = w_beta * q_beta + w_tau * q_tau (our guess)
+HYPERACTIVE_RATIO = 1.2        # region amplitude / healthy >= this -> "hyperactive" (our guess)
+QUIET_RATIO = 0.8              # <= this -> "quiet" (our guess)
+BRAIN3D_DETAIL_EDGES = {"low": 300, "medium": 700, "high": 1500}   # pathways drawn per detail level (our guess)
+BRAIN3D_DETAIL_SUBFIBRES = {"low": 1, "medium": 3, "high": 5}     # fibres per bundle for the strongest pathways (our guess)
+BRAIN3D_DETAIL_NEURONS = {"low": 12, "medium": 25, "high": 40}    # decorative "neuron" points per region (our guess)
+BRAIN3D_DEFAULT_DETAIL = "medium"
+BRAIN3D_SEED = 7               # seed for fibre jitter and neuron clouds (visual only)
+BRAIN3D_CURVE_POINTS = 12      # points per Bezier fibre
+BRAIN3D_FIBRE_BOW = 0.35       # control point pulled this fraction of the way from the midpoint to the brain centre (our guess)
+BRAIN3D_FIBRE_JITTER = 4.0     # SD of a sub-fibre's control-point offset, region-coordinate units (~mm) (our guess)
+BRAIN3D_ENDPOINT_JITTER = 2.0  # SD of a sub-fibre's end offsets, so bundles fan into the region (our guess)
+BRAIN3D_EDGE_WIDTHS = (1.0, 2.0, 3.5)       # line width for the weakest / middle / strongest third (our guess)
+BRAIN3D_EDGE_OPACITY = (0.25, 0.45, 0.75)   # opacity for the same thirds (our guess)
+BRAIN3D_NEURON_RADIUS = 4.0    # SD of the neuron cloud around a region centre (~mm) (our guess)
+BRAIN3D_DAMAGED = 0.5          # node damage >= this -> neurons drawn as "damaged" (our guess)
+BRAIN3D_SURFACE_OPACITY = 0.12 # glass cortex (our guess)
+BRAIN3D_MESH_FIT = (1.266, 1.401, 1.135)  # fsaverage5 pial (MNI mm) -> region-table units, per-axis scale fitted
+                               # by minimising region-to-surface distance (median 3 units); centred on the regions' bbox
+BRAIN3D_PULSE_FRAMES = 24      # animation frames for the stimulation pulse (our guess)
+BRAIN3D_PULSE_WEAK_SPEED = 0.5 # pulse along weakened pathways moves at this fraction of the speed (our guess)
+BRAIN3D_PULSE_MAX_EDGES = 40   # strongest pathways from the target that carry a pulse (our guess)
+BRAIN3D_MIN_WEIGHT = 0.0       # default minimum healthy weight (max weight is 1)
+BRAIN3D_HULL_SCALE = 1.15      # fallback shell (no mesh file) pushed out from the centroid (our guess)
+BRAIN3D_FOCUS_ZOOM = 0.6       # camera distance when focused on a region (default view ~1.4) (our guess)
