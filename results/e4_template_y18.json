@@ -1,7 +1,15 @@
 {
  "year": 18,
- "plan": "No stimulation.",
- "targets": [],
- "J": 1.0,
- "D": 1.0
+ "plan": "Excite occipital sup r (steady, strength 0.99).",
+ "targets": [
+  {
+   "region": 47,
+   "sign": 1,
+   "amplitude": 0.9949538905650025,
+   "waveform": "steady",
+   "duty": 1.0
+  }
+ ],
+ "J": 0.9725673780114402,
+ "D": 0.9229700482374228
 }
