@@ -1494,6 +1494,7 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
     b3.button("No tracts", key="b3d_t_none", on_click=lambda: st.session_state.update(b3d_tracts=[]))
     one = d3.selectbox("Highlight one tract", [None] + all_tracts, key="b3d_one",
                        format_func=lambda t: "none" if t is None else tract_label(t))
+    top = st.container()            # the plot goes here, right under the main controls (filled further down)
 
     cnt = state["counts"]
     m1, m2, m3, m4 = st.columns(4)
@@ -1581,8 +1582,8 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
     common = dict(edge_status=tuple(status), hemisphere=hemi, networks=nets or None, min_weight=min_w,
                   top_n_edges=top_n, detail=detail, surface_by=surf, show_neurons=neurons, tracts=chosen or "none",
                   highlight_tract=one, view=view, color_mode=cmode)
-    compare = st.toggle("Compare with healthy (the same patient at year 0, side by side)", False, key="b3d_compare")
-    plot_col, card_col = st.columns([4, 1]) if hl else (st.container(), None)
+    compare = top.toggle("Compare with healthy (the same patient at year 0, side by side)", False, key="b3d_compare")
+    plot_col, card_col = top.columns([4, 1]) if hl else (top.container(), None)
     with plot_col:
         if compare:
             cnodes = color_by if color_by in ("disease", "lobe", "damage", "tau", "amyloid") else "disease"
@@ -1601,7 +1602,7 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
             pick = hl[0] if len(hl) == 1 else st.selectbox("Region numbers", hl, key="b3d_card",
                                                             format_func=lambda i: names[i])
             _region_panel(st, patient, year, pick)
-    st.caption(f"Colour = strength as % of healthy, the same scale on tracts, background pathways and the cortex "
+    top.caption(f"Colour = strength as % of healthy, the same scale on tracts, background pathways and the cortex "
                f"tint: :blue-background[cyan 100%] → :green-background[green 96%] → :orange-background[yellow-orange "
                f"88-70%] → :red-background[red 0%] (lost tracts are dashed). The named tracts are bright with a glow; "
                f"the thin faint lines underneath are the other simulated connections. The glass cortex is grey-blue "
