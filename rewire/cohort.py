@@ -5,8 +5,8 @@ Contract:
     split_ids(cohort, seed) -> dict(train=[ids], val=[ids], test=[ids])    split BY PATIENT (7e)
     to_frame(cohort) -> DataFrame   (save as results/cohort.parquet)
 
-PLACEHOLDER(Unit7): Latin hypercube sampling is implemented. Still to do: 7c sanity filter,
-resumable batch runner (scripts/run_cohort.py).
+Latin hypercube sampling over the continuous knobs (7b); categorical knobs drawn uniformly.
+7c sanity filter and the resumable parallel runner live in scripts/run_cohort.py.
 """
 from __future__ import annotations
 

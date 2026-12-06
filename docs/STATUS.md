@@ -1,6 +1,6 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sat Dec 5, 6:40 PM CST, by Agent A. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sat Dec 5, 6:55 PM CST, by Agent A. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
@@ -25,6 +25,7 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 | 3 Readouts (`rewire/readouts.py`) | Parabolic peak, alpha centre of gravity, alpha-envelope FC, D with noise-floored normalizers | Untreated D = 1 by construction; healthy ≈ 0.09; noise floor of D = 0.017 (effects under 0.034 are noise) |
 | 4 Memory (`rewire/memory.py`) | Hebbian Hopfield, 200 neurons, 20 patterns, Glauber recall at T = 0.2; compensation from stimulation that reaches the memory regions | Recall 0.95 healthy, 0.57 at d = 0.5; compensation gets d = 0.5 back to 0.77. 0.05 s per call |
 | 5 Stimulation (`rewire/stim.py`) | Steady = excitability shift, 10/40 Hz = sine input, Gaussian field spread (20 mm) | At strength 1: excite x1.57 amplitude, calm x0.58; best single plans move D by about 10% at yr 24 |
+| 6-7 Optimizer, cohort (`rewire/optimize.py`, `scripts/run_cohort.py`) | Scan + Optuna + fresh-seed recheck of top 3 plans and "no treatment"; parallel resumable runner with sanity filter | One run 2.5 s with 7 workers; cohort job 177 runs (scan at strength 0.25 only) ≈ 7 min |
 | Repo | GitHub PSMacaroni/neurohack-rewire (private), README map, lane table, auto-push | 21 tests pass; `scripts/smoke_test.py` prints SMOKE TEST OK |
 
 **Cohort stages are years 18 and 24** (`config.COHORT_STAGES`), not 12/18 as in the brief: at year 12 nothing has changed yet. **Memory damage is 0 until year 18** in every patient and 0.6-0.8 at year 24, so the recall term only matters at year 24.
@@ -33,7 +34,6 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 
 | What | Files | State |
 | --- | --- | --- |
-| Units 6-7 optimizer and cohort | `rewire/optimize.py`, `rewire/pipeline.py`, `rewire/cohort.py`, `scripts/run_cohort.py` | Written, testing: fresh-seed recheck of the top 3 plans plus "no treatment" (6d), global dose counted in the energy term, 7c sanity filter, parallel resumable runner |
 | E3 headline: personalized vs 4 baselines | `experiments/e3_vs_baselines.py` → `results/e3/`, `results/e3_summary.csv`, `results/figures/e3_vs_baselines.png` | Running on 5 test patients x years 18, 24 |
 | E2 where one target helps | `experiments/e2_region_scan.py` (reads E3's saved scans) → `results/figures/e2_region_scan.png` | Written, runs once E3 finishes |
 | Overnight cohort batch | `python scripts\run_cohort.py` | Starts about 10:30 PM. Budget is tight: about 9 min per patient-stage, so 200 x 2 ≈ 8.5 h on 7 cores. May cut to fewer patients or a lighter scan |

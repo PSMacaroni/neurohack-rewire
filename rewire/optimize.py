@@ -6,8 +6,11 @@ Contract:
     baseline_plans() -> dict[name, Plan]                                     6h
     run_baselines(ctx) -> dict[name, TreatmentResult]
 
-The Optuna search below is real; it gets meaningful only once brain/disease/readouts are real.
-TODO(6d): re-check the top 3 plans on 3 fresh noise seeds. TODO(6f): caching via rewire.cache.
+All trials of one patient share one noise seed (paired, 6d). best_plan then re-scores the top
+RECHECK_TOP_N distinct plans on RECHECK_SEEDS fresh seeds (offset RECHECK_SEED_OFFSET, each paired with
+an untreated run on the same seed) and keeps the best average: guards against a plan that won by luck.
+Experiments judge on yet other seeds (EVAL_SEED_OFFSET), so this selection doesn't bias them.
+6f caching: skipped; every experiment and the cohort runner save results to disk and resume.
 """
 from __future__ import annotations
 
@@ -78,5 +81,21 @@ def best_plan(ctx: PatientContext, n_trials: int = config.OPTUNA_TRIALS,
     study.enqueue_trial({"r1": int(s0.region), "s1": int(s0.sign), "A1": float(s0.amplitude),
                          "w1": "steady", "use2": False})
     study.optimize(objective, n_trials=n_trials)
-    best = make_plan(optuna.trial.FixedTrial(study.best_params))
-    return evaluate(ctx, best)
+    cands, seen = [Plan(label="optimized")], set()   # "do nothing" competes too: J > 1 plans never win
+    for t in sorted((t for t in study.trials if t.value is not None), key=lambda t: t.value):
+        plan = make_plan(optuna.trial.FixedTrial(t.params))
+        if plan.to_text() not in seen:
+            seen.add(plan.to_text())
+            cands.append(plan)
+        if len(cands) == config.RECHECK_TOP_N + 1:
+            break
+    return min((recheck(ctx, p) for p in cands), key=lambda r: r.J)
+
+
+def recheck(ctx: PatientContext, plan: Plan) -> TreatmentResult:
+    """6d: plan scored on RECHECK_SEEDS fresh noise seeds; J, D, recall, percent restored averaged."""
+    seeds = [ctx.noise_seed + config.RECHECK_SEED_OFFSET + k for k in range(config.RECHECK_SEEDS)]
+    rs = [evaluate(ctx, plan, noise_seed=s) for s in seeds]
+    mean = lambda f: float(sum(getattr(r, f) for r in rs) / len(rs))  # noqa: E731
+    return TreatmentResult(plan=rs[0].plan, J=mean("J"), D=mean("D"), recall=mean("recall"),
+                           percent_restored=mean("percent_restored"), readouts=rs[0].readouts)

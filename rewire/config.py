@@ -98,6 +98,8 @@ LAMBDA_E = 0.1                 # energy (our guess)
 LAMBDA_S = 0.05                # target count (our guess)
 LAMBDA_R = 1.0                 # recall (our guess)
 SCAN_AMPLITUDE_FRACTIONS = (0.25, 0.5, 1.0)
+COHORT_SCAN_FRACTIONS = (0.25,)  # cohort runner's lighter 6b scan: ranks regions like the 3-level scan (top-15 overlap
+                               # 12-15 of 15 on 7 E3 scans; best J is at 0.25 for 90% of regions). 177 runs/job vs 370
 TOP_K_REGIONS = 15
 OPTUNA_TRIALS = 150
 OPTUNA_TRIALS_LIGHT = 60       # cohort labeling

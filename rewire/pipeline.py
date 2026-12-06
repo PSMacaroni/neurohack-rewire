@@ -84,8 +84,9 @@ def untreated_at(ctx: PatientContext, seed: int) -> Readouts:
 
 def objective_J(D: float, plan: Plan, recall: float, ctx: PatientContext) -> float:
     """Brief 6a. Untreated patient -> J = 1."""
-    energy = sum(t.amplitude ** 2 * t.duty for t in plan.targets) / config.A_MAX_STIM ** 2
-    energy += (plan.global_amplitude ** 2) * 0  # TODO: count global dose consistently with targets
+    energy = sum(t.amplitude ** 2 * t.duty for t in plan.targets)
+    energy += config.N_REGIONS * plan.global_amplitude ** 2      # global plan = N_REGIONS targets at that amplitude
+    energy /= config.A_MAX_STIM ** 2
     sparsity = plan.n_targets() / config.MAX_TARGETS
     denom = max(ctx.recall_healthy - ctx.recall_untreated, 1e-6)
     recall_gain = (recall - ctx.recall_untreated) / denom

@@ -263,6 +263,33 @@ Memory damage in the cohort (first 8 patients): d = 0 at years 6, 12 and 18 in e
 
 **Open issues.** Memory loss appears only at year 24. HOP_KAPPA = 1 is a guess, and with it the best temporal target adds up to about c = 1.45.
 
+## 8. Units 6-7: optimizer recheck, cohort runner
+
+**Goal.** Make the optimizer's answer trustworthy (6d) and make the overnight cohort run fit the night (7c-7d).
+
+**What we did.**
+- `optimize.best_plan`: after the Optuna search (all trials on the patient's search seed), the top 3 distinct plans plus "no treatment" are re-scored on 3 fresh seeds (`seed + 500 + k`), each paired with an untreated run on the same seed, and the best average J wins. So the optimizer can answer "don't stimulate" when nothing beats doing nothing.
+- Experiments judge on yet other seeds (`seed + 1000 + k`), so the recheck's selection doesn't flatter E3.
+- `pipeline.objective_J`: the global plan's dose now counts in the energy term (N regions x amplitude squared). Before, the global 40 Hz baseline had zero energy.
+- `scripts/run_cohort.py`: one patient-stage per core (multiprocessing Pool), patient by patient so a cut-short run leaves complete patients, resumable, writes `results/cohort.parquet`, ETA per line. 7c sanity filter: a patient-stage is dropped (JSON with a reason) if the simulation is not finite or untreated D < 0.5.
+- 6f cache: skipped. Every experiment and the runner save results to disk and resume, so reruns already cost nothing.
+
+**Numbers.**
+- Simulation cost with 7 workers at once: about 2.5 s per run (single run alone: 1.3 s). Measured from E3's scan files: 290 runs in 12.3 min per worker.
+- Full job (3-strength scan 288 + 60 trials + recheck 15 + baselines 4) = about 370 runs = 15 min. 400 jobs would take about 15 h on 7 cores. Too long for 10:30 PM to 6 AM.
+- On 7 E3 scans, the region with the best J was at strength 0.25 for 90% of regions (stimulation mostly costs more in the energy and target-count terms than it gains in D). Ranking regions by the 0.25 scan alone matches the 3-strength top 15 in 12 to 15 of 15 regions (Spearman 0.81 to 1.0). The 1.0 scan alone matches only 6 to 13.
+- Smoke test with the recheck: the optimized plan's J is 0.994 on fresh seeds (was 1.001 to 1.013 on the search seed before).
+
+**Decisions and why.**
+
+| Decision | Alternatives considered | Why |
+| --- | --- | --- |
+| Cohort scan at strength 0.25 only (`COHORT_SCAN_FRACTIONS`) | 3 strengths; fewer patients (100) | Same top-15 ranking, 177 runs per job, 200 x 2 fits in about 7 h. Optuna still searches strength freely. E3 keeps the full 3-strength scan |
+| "No treatment" is a recheck candidate | Always return a stimulation plan | An optimizer that never says "don't" invents benefit |
+| Recheck seeds differ from judge seeds | Same fresh seeds | Selecting and judging on the same seeds is the winner's curse again |
+
+**Open issues.** Stimulation mostly hurts J at the scanned strengths: the energy (lambda_E 0.1) and target-count (lambda_S 0.05) penalties are of the same size as the best D gains (about 0.1 at year 24). The lambdas are guesses. E7 should test them.
+
 ---
 
 ## Deviations from the paper and brief
@@ -285,6 +312,7 @@ Memory damage in the cohort (first 8 patients): d = 0 at years 6, 12 and 18 in e
 | Steady stimulation | Input on x | Shift in lambda | x push is sign-symmetric |
 | dt | 0.1 ms | 0.2 ms | 2.3x faster, same peak |
 | Hopfield temperature | T about 0.3 | 0.2 | Healthy recall 0.95 |
+| Cohort scan | 3 strengths | 1 strength (0.25) | Same region ranking, half the runtime |
 | Memory compensation | Direct hit on memory region = 1 | Reach by field spread + connectome, averaged over memory regions | Our memory proxies are partly scalp-reachable |
 
 ## Open issues
@@ -294,6 +322,7 @@ Memory damage in the cohort (first 8 patients): d = 0 at years 6, 12 and 18 in e
 3. FC is noise in 10 s runs. It cannot be a treatment target.
 4. Field-spread results are from the template patient. Re-check on the cohort. Best plan depends on stage (year 24: 10 Hz; year 18: steady excite).
 5. STIM_SPREAD_MM, STIM_LAM_GAIN, STIM_OSC_GAIN, rho, HOP constants are our guesses. Run a sensitivity check.
-6. Optimizer scores all plans on one seed: run the fresh-seed recheck. Noise floors came from the template patient only.
+6. Noise floors came from the template patient only. (Fresh-seed recheck: done, section 8.)
+9. Penalty weights lambda_E, lambda_S are as large as the best D gains, so most single targets score worse than no treatment. Test in E7.
 7. Memory damage is 0 until year 18 and 0.6 to 0.8 at year 24: recall only matters at year 24. Consider amyloid weakening (brief 4d option) if earlier memory loss is wanted.
 8. Doses are model units. Do not present any result as a clinical dose or advice.
