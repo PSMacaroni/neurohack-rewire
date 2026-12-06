@@ -1,47 +1,86 @@
 # Rewire
 
-Whole-brain simulations of Alzheimer's disease, and an optimizer that searches for the stimulation plan (which regions, how strong, which rhythm) that moves a simulated patient's brain activity and memory back toward healthy.
+**A simulated Alzheimer's brain that finds its own stimulation plan.** An 80-region whole-brain model
+develops amyloid and tau damage over 30 years. An optimizer searches for **where** and **how hard** to
+stimulate (which regions, excite or calm, how strong, which rhythm) to move that patient's brain rhythm and
+memory back toward healthy. A learned policy gives a plan for a new patient in milliseconds, each plan is
+translated into a real scalp-electrode montage, and an ElevenLabs voice explains it in plain words.
 
-Built at NeuroHack Fall 2026 (NeuroTechX@UIUC). Implementation & Design track.
+Built at **NeuroHack Fall 2026** (NeuroTechX@UIUC), **Implementation & Design** track; also entering
+**Best Use of ElevenLabs**.
+
+> This is a computer model and a research demo. Stimulation strengths are model units; milliamp values only
+> map a device onto the model and are illustrative. Nothing here is medical advice.
+
+![3D brain: pathways working, weakened or lost](docs/img/1_3d_brain.jpg)
+
+## What you can do in the app
+
+| | |
+| --- | --- |
+| ![Patient tab](docs/img/2_patient.jpg) | **Patient.** Slide through 30 years: amyloid spreads first, then tau; regions turn hyperactive, then fail; the alpha rhythm slows from 10.5 to 8.6 Hz and memory recall falls. |
+| ![Treat tab](docs/img/3_treat.jpg) | **Treat.** Press *Recommend*: the plan in plain words, the targets on the brain, the spectrum before and after, why those targets (the region scan), the nearest real electrode montage, and a spoken briefing for a clinician or a patient. |
+| ![Compare tab](docs/img/4_compare.jpg) | **Compare.** This patient's plan against 4 one-size-fits-all treatments (none, 40 Hz to the whole brain, precuneus, left DLPFC), and every patient side by side. Scored on noise seeds the optimizer never saw, with the run-to-run noise band drawn. |
+| ![Under the hood](docs/img/5_under_the_hood.jpg) | **Under the hood.** The model block by block, how to read the numbers, the limits we know about, one figure per experiment, and the full AI use log. |
+
+## Results so far
+
+Numbers update as the overnight cohort finishes; every figure is in `results/figures/`, every number and
+decision in [`docs/LAB_NOTEBOOK.md`](docs/LAB_NOTEBOOK.md).
+
+- **E1, the disease behaves like the published model** (Alexandersen et al. 2023): alpha slows 10.5 → 8.6 Hz,
+  activity rises to ×2.3 then collapses, amyloid comes before tau, memory falls once tau reaches the memory
+  regions. 8 held-out patients follow the same course.
+- **E3, personalized vs one-size-fits-all** (held-out cohort patients, interim n = 7): at year 18 personalized
+  plans restore a median 7.6% of the healthy rhythm pattern vs 1.6% for the best fixed plan, and score better
+  than every fixed plan in 7 of 7 patients. At year 24 they win mainly through memory (recall), with rhythm
+  gains about even with the fixed plans.
+- **E7, robustness:** halving or doubling each constant we guessed, one at a time, and re-optimizing 10
+  held-out patients. In progress; the personalized plan has kept beating every fixed plan in 8-10 of 10
+  patients in every condition finished so far.
 
 ## How it works
 
-1. **Brain.** 80 brain regions wired by a real human connectome, each one a noisy oscillator (neurolib's Hopf model). A healthy brain hums near 10 Hz.
-2. **Disease.** Amyloid and tau spread along the wiring over 30 simulated years and damage each region's excitation, inhibition and connections (after Alexandersen et al., 2023). The brain's rhythm slows, like it does in real patients.
-3. **Memory.** A small Hopfield network stands in for the hippocampus. Damage deletes its synapses and recall drops.
-4. **Treatment.** A plan adds input to one or two regions. The optimizer (Optuna) scores each plan on how close the treated brain gets to healthy, how much stimulation it used, and how much memory recall came back.
-5. **Patients.** 200 virtual patients with different disease patterns. A learned policy predicts a good plan for a new patient without running the full search.
-6. **Demo.** A Streamlit app, plus a spoken summary of the plan made with ElevenLabs.
-
-This is a computer model. The doses are model units and nothing here is medical advice.
+1. **Brain:** 80 cortical regions (AAL2) wired by the HCP connectome, each a Hopf oscillator near 10 Hz
+   (neurolib's equations in our own numba kernel, matched to neurolib to 3e-14).
+2. **Disease:** amyloid and tau spread along the wiring and damage each region's excitation, inhibition and
+   connections (Alexandersen et al. 2023, published constants).
+3. **Memory:** a 200-neuron Hopfield network; tau in ventral temporal regions deletes its synapses.
+4. **Stimulation:** up to 2 targets; steady (excite/calm) or 10/40 Hz rhythmic input, spreading to neighbours.
+5. **Optimizer:** a scan of every region, then Bayesian optimization (Optuna); top plans re-checked on fresh
+   noise seeds; "do nothing" always competes.
+6. **Cohort and policy:** 200 virtual patients; a neural network trained on their scans proposes plans in ms.
+7. **Device:** a 10-10 electrode field model turns a plan into the nearest real montage (and back).
+8. **App:** Streamlit; everything heavy is precomputed and loaded from disk. Voice: ElevenLabs.
 
 ## Run it
 
-```
+```bash
 python -m venv .venv
-.venv\Scripts\activate          # Windows   (Mac/Linux: source .venv/bin/activate)
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python scripts/smoke_test.py
 streamlit run app.py
 ```
 
-For the voice feature, copy `.env.example` to `.env` and add an ElevenLabs API key.
+The demo data in `results/demo/` is committed, so the app works right away. Step-by-step instructions,
+including the ElevenLabs key: [`docs/DEMO.md`](docs/DEMO.md). Checks: `python scripts/smoke_test.py`, `pytest -q`.
 
 ## Where things are
 
 | Path | What |
 | --- | --- |
-| `rewire/` | the package: `brain` (Hopf whole-brain model), `regions` (AAL2 atlas), `disease` (amyloid/tau spread), `readouts` (spectra, FC, distance to healthy), `memory`, `stim`, `optimize`, `cohort`, `policy`, `voice`, `pipeline` (glues them), `config` (every constant) |
-| `scripts/` | one-off checks and runs (`smoke_test.py`, `tune_healthy.py`, `check_disease.py`, `check_stim.py`, `check_spread.py`, `noise_floor.py`, `run_cohort.py`) |
-| `experiments/` | E1-E4, each writes figures to `results/figures/` |
-| `tests/` | pytest: module contracts plus science checks |
-| `data/regions.csv` | the 80 regions, hemisphere, deep or scalp-reachable, centre coordinates |
-| `results/` | small saved outputs and figures (big caches are gitignored) |
-| `docs/BRIEF.md` | the full plan |
-| `docs/LAB_NOTEBOOK.md` | every step, number and decision so far |
-| `docs/COLLABORATION.md` | how two people or agents share this repo |
-| `app.py` | the Streamlit demo |
+| `app.py` | the Streamlit demo (5 tabs) |
+| `rewire/` | the package: `brain`, `regions`, `disease`, `readouts`, `memory`, `stim`, `pipeline` (glue), `optimize`, `cohort`, `policy`, `electrodes`, `brain3d`, `voice`, `config` (every constant) |
+| `experiments/` | E1-E9, one script each; figures to `results/figures/` |
+| `scripts/` | cohort runners, demo precompute, screenshots and backup video, checks |
+| `results/` | saved results the demo and docs need (`demo/`, `patients/`, `e3/`, `e7/`, figures, `video/`) |
+| `docs/` | `BRIEF.md` (plan), `LAB_NOTEBOOK.md` (every number), `UNDER_THE_HOOD.md`, `PITCH.md`, `DEMO.md`, `STATUS.md`, `MESSAGES.md` |
+| `tests/` | contracts and science checks |
 
 ## AI use
 
-We used Claude to help plan and write code. Every use is logged in `AI_LOG.md`.
+We built this at the event with Claude as a coding partner: two Claude Code agents worked in parallel on
+separate parts of the code and coordinated through files in this repo (`docs/STATUS.md`,
+`docs/COLLABORATION.md`, `docs/MESSAGES.md`). People chose the science and decided what went in. Every AI
+session is logged in [`AI_LOG.md`](AI_LOG.md): when, what was asked, which files changed. No AI writes text
+live in the app: the spoken briefing is a fixed template filled with the numbers on screen.

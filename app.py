@@ -170,7 +170,7 @@ def cohort_chart(ct: pd.DataFrame) -> alt.Chart:
     long = ct.melt(id_vars=["patient", "plan", "best fixed"], value_vars=["personalized", "best fixed plan"],
                    var_name="method", value_name="% restored")
     order = list(ct.sort_values("personalized", ascending=False).patient)
-    y = alt.Y("patient:N", sort=order, title=None)
+    y = alt.Y("patient:N", sort=order, title=None, axis=alt.Axis(labelOverlap=False, labelFontSize=12))
     band = alt.Chart(pd.DataFrame({"lo": [-NOISE_PCT], "hi": [NOISE_PCT]})).mark_rect(
         color="#9e9e9e", opacity=0.18).encode(x="lo:Q", x2="hi:Q")
     rule = alt.Chart(ct).mark_rule(color="#888").encode(y=y, x="best fixed plan:Q", x2="personalized:Q")
@@ -179,7 +179,7 @@ def cohort_chart(ct: pd.DataFrame) -> alt.Chart:
         color=alt.Color("method:N", scale=alt.Scale(domain=["personalized", "best fixed plan"], range=[OURS, GREY]),
                         legend=alt.Legend(orient="top", title=None)),
         tooltip=["patient:N", "method:N", alt.Tooltip("% restored:Q", format=".1f"), "plan:N", "best fixed:N"])
-    return (band + rule + pts).properties(height=max(160, 24 * len(ct) + 40))
+    return (band + rule + pts).properties(height=max(160, 30 * len(ct) + 40))
 
 
 def method_bars(mt: pd.DataFrame) -> alt.Chart:
