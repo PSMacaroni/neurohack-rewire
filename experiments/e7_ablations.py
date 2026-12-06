@@ -1,4 +1,4 @@
-"""E4: learned policy vs nearest neighbor vs per-patient optimizer on held-out test patients. Report J gap and wall-clock speedup.
+"""E7 (brief numbering; was e3): ablations. Drop the memory term (LAMBDA_R=0), drop sparsity, single-region only, steady-only waveform. Shows each piece earns its place.
 
 Run after scripts/run_cohort.py has filled results/patients/.
 TODO(Unit9): implement. Load with load_results() below.

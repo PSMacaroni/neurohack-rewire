@@ -234,6 +234,35 @@ Figures: [healthy spectrum](../results/figures/healthy_spectrum.png), [disease p
 - Noise floors were measured on the template patient only.
 - `spread_matrix` is cached per process.
 
+## 7. Unit 4: memory layer (Hopfield + Glauber)
+
+**Goal.** One recall number in [0, 1] that falls with damage in the memory regions and that stimulation can partly restore (brief 4a-4h).
+
+**What we did.** `rewire/memory.py`: 200 neurons, 20 random patterns (load 0.1), Hebbian weights with zero diagonal. Damage d = mean tau damage over MEMORY_REGIONS deletes a fraction 0.8 d of synapses with a fixed symmetric mask per patient (nested: more damage removes a superset). Survivors are scaled by compensation c, capped at 1/(1 - 0.8 d). Recall: cues with 20% of bits flipped, 20 asynchronous Glauber sweeps at temperature T, mean overlap over 20 patterns and 3 noise seeds. All 60 runs go as one batch, neuron by neuron: 0.05 s per call. Same synapse seed gives the same mask and noise, so treated vs untreated recall is paired. `scripts/check_memory.py` makes the two curves; `tests/test_memory.py` checks them.
+
+**Numbers.**
+
+| T | recall at d = 0, 0.2, 0.4, 0.6, 0.8, 1 |
+| --- | --- |
+| 0.2 (chosen) | 0.95, 0.91, 0.75, 0.41, 0.27, 0.11 |
+| 0.3 (brief's starting guess) | 0.82, 0.68, 0.43, 0.28, 0.14, 0.05 |
+| 0.4 | 0.59, 0.34, 0.29, 0.20, 0.10, 0.04 |
+
+Compensation at its cap (3 seeds): d = 0.3: 0.82 to 0.90; d = 0.5: 0.57 to 0.77; d = 0.7: 0.32 to 0.60. Healthy 0.95. Partial, as intended.
+
+Memory damage in the cohort (first 8 patients): d = 0 at years 6, 12 and 18 in every patient; 0.61 to 0.77 at year 24. Tau reaches the memory regions late in our disease model, so the recall term only matters at year 24.
+
+**Decisions and why.**
+
+| Decision | Alternatives considered | Why |
+| --- | --- | --- |
+| T = 0.2 | Brief's guess 0.3 | 0.3 gives healthy recall 0.82; the brief asks for about 0.95 |
+| Symmetric, nested deletion mask | Independent mask per damage level | Symmetric keeps an energy function; nested makes recall vs d smooth and monotone for one patient |
+| Compensation from reach: s = sum of amplitude x mean over memory regions of (field spread + connectome link); only exciting targets count | Brief: a direct hit counts as 1 | The brief's memory region (hippocampus) is deep, so no scalp target hits it directly. Our proxies include Temporal_Inf, which is scalp-reachable: counting a direct hit as 1 would make "excite Temporal_Inf" the answer for every year-24 patient. Measured reach: Temporal_Inf 0.45, Temporal_Mid 0.33, median region 0.012 |
+| Tau damage only | Rowan's variant: also weaken synapses by amyloid | Kept to the brief's main rule; amyloid weakening would give memory loss before year 24. Open question |
+
+**Open issues.** Memory loss appears only at year 24. HOP_KAPPA = 1 is a guess, and with it the best temporal target adds up to about c = 1.45.
+
 ---
 
 ## Deviations from the paper and brief
@@ -255,6 +284,8 @@ Figures: [healthy spectrum](../results/figures/healthy_spectrum.png), [disease p
 | Cohort years | 12 and 18 | 18 and 24 | Year 12 has no memory damage |
 | Steady stimulation | Input on x | Shift in lambda | x push is sign-symmetric |
 | dt | 0.1 ms | 0.2 ms | 2.3x faster, same peak |
+| Hopfield temperature | T about 0.3 | 0.2 | Healthy recall 0.95 |
+| Memory compensation | Direct hit on memory region = 1 | Reach by field spread + connectome, averaged over memory regions | Our memory proxies are partly scalp-reachable |
 
 ## Open issues
 
@@ -264,5 +295,5 @@ Figures: [healthy spectrum](../results/figures/healthy_spectrum.png), [disease p
 4. Field-spread results are from the template patient. Re-check on the cohort. Best plan depends on stage (year 24: 10 Hz; year 18: steady excite).
 5. STIM_SPREAD_MM, STIM_LAM_GAIN, STIM_OSC_GAIN, rho, HOP constants are our guesses. Run a sensitivity check.
 6. Optimizer scores all plans on one seed: run the fresh-seed recheck. Noise floors came from the template patient only.
-7. Memory layer (Unit 4) is still a stub. Recall results are not real yet.
+7. Memory damage is 0 until year 18 and 0.6 to 0.8 at year 24: recall only matters at year 24. Consider amyloid weakening (brief 4d option) if earlier memory loss is wanted.
 8. Doses are model units. Do not present any result as a clinical dose or advice.

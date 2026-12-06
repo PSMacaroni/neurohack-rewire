@@ -1,4 +1,4 @@
-"""E1: optimized plan vs the 4 baselines across the cohort (headline result). Paired Wilcoxon on J per patient, report median and IQR of percent restored. Figure: results/figures/e1_bars.png
+"""E8 (brief numbering; was e4): learned policy vs nearest neighbor vs per-patient optimizer on held-out test patients. Report J gap and wall-clock speedup.
 
 Run after scripts/run_cohort.py has filled results/patients/.
 TODO(Unit9): implement. Load with load_results() below.

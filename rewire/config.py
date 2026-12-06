@@ -73,7 +73,7 @@ NOISE_FLOOR_D = 0.017          # 3i: SD of untreated D over 5 new noise seeds (y
 # ---------- Unit 4: memory layer ----------
 HOP_N = 200
 HOP_P = 20
-HOP_T = 0.3                    # temperature (our guess) -> healthy recall ~0.95
+HOP_T = 0.2                    # 4c: measured, healthy recall 0.95 (T=0.3 gives 0.82)
 HOP_LAMBDA = 0.8               # max fraction of synapses deleted at full damage (our guess)
 HOP_KAPPA = 1.0                # compensation gain from stimulation (our guess)
 HOP_CUE_FLIP = 0.2
@@ -104,6 +104,8 @@ OPTUNA_TRIALS_LIGHT = 60       # cohort labeling
 OPTUNA_STARTUP = 20
 RECHECK_TOP_N = 3
 RECHECK_SEEDS = 3
+RECHECK_SEED_OFFSET = 500        # 6d: optimizer's fresh seeds = noise_seed + 500 + k
+EVAL_SEED_OFFSET = 1000          # experiments judge plans on noise_seed + 1000 + k (never seen by the optimizer)
 
 # ---------- Unit 7: cohort ----------
 COHORT_SIZE = 200
@@ -115,6 +117,8 @@ VARIATION = {                  # +/- fraction, all (our guess)
     "k_beta": 0.20, "k_tau": 0.20,
 }
 CONN_NOISE_SIGMA = 0.2
+SANITY_MIN_D_UNTREATED = 0.5   # 7c: drop a patient-stage whose untreated D is below this, i.e. most of
+                               # D's terms are within noise of healthy (our guess)
 
 # ---------- Unit 10: voice ----------
 ELEVEN_MODEL_ID = "eleven_multilingual_v2"

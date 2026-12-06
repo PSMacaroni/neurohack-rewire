@@ -1,4 +1,4 @@
-"""E3: ablations. Drop the memory term (LAMBDA_R=0), drop sparsity, single-region only, steady-only waveform. Shows each piece earns its place.
+"""E6 (brief numbering; was e2): does the best target move as disease advances? Compare best regions at years 12 vs 18 (Sankey or counts table). This is the 'rewiring pathways' story.
 
 Run after scripts/run_cohort.py has filled results/patients/.
 TODO(Unit9): implement. Load with load_results() below.
