@@ -70,6 +70,21 @@ def main():
         time.sleep(1.5)
         shot("3_treat")
 
+        # 3b. Same memory before/after, and the device version on a 3D head.
+        el = page.get_by_text("One memory, before and after", exact=False)
+        if el.count():
+            el.first.evaluate("e => e.scrollIntoView({block: 'start'})")
+            page.mouse.wheel(0, -120)
+            time.sleep(1.5)
+            shot("6_memory_before_after")
+        tog = page.get_by_text("Show the electrodes on the head (3D)", exact=False)
+        if tog.count():
+            tog.first.click()
+            settle(page, 6)
+            page.locator(".js-plotly-plot").last.evaluate("e => e.scrollIntoView({block: 'center'})")
+            time.sleep(3)
+            shot("7_device_on_head")
+
         # 4. Compare: every patient side by side.
         open_tab(page, "Compare")
         el = page.get_by_text("Every patient in this demo", exact=False)
