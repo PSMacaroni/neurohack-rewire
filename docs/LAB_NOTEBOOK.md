@@ -318,6 +318,14 @@ Memory damage in the cohort (first 8 patients): d = 0 at years 6, 12 and 18 in e
 
 **Decisions.** Report year 18 as it is: in this model, at these cost weights, stimulation only pays off once memory damage starts. Whether to lower lambda_E / lambda_S is a choice for E7 (sensitivity) and for Prakhar, not something to tune until the headline looks good.
 
+## 10. E4 on 5 test patients (personalization count)
+
+**What we did.** Average brain = the template patient (all disease rates x1, all 12 amyloid seeds, both tau seeds, template connectome), optimized with the same search as E3 (3-strength scan, 150 trials, recheck). Each patient's main target (strongest) is compared with it. `experiments/e4_personalization.py`, `results/e4_personalization.csv`, templates in `results/e4_template_y18.json` and `_y24.json`.
+
+**Numbers.** Year 18: template and all 5 patients get "no stimulation". Year 24: template = excite Temporal_Inf_L at 10 Hz (0.78). 4 of 5 patients get a different main target; 3 of these are Temporal_Inf_R (same area, other side). Ignoring side: 1 of 5 differs (patient 56 calms Calcarine_L + Precuneus_R). Move (excite vs calm) differs in 1 of 5.
+
+**Decision.** Report both counts. A left/right swap is real personalization (it follows which side tau hit harder) but weaker than a different strategy; counting only exact region would overstate it.
+
 ---
 
 ## Deviations from the paper and brief

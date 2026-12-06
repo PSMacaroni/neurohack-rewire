@@ -1,0 +1,11 @@
+patient_id,year,target,move,template_target,template_move,different_target,different_area,different_move
+14,18,none,none,none,none,False,False,False
+32,18,none,none,none,none,False,False,False
+46,18,none,none,none,none,False,False,False
+56,18,none,none,none,none,False,False,False
+58,18,none,none,none,none,False,False,False
+14,24,Temporal_Inf_R,excite,Temporal_Inf_L,excite,True,False,False
+32,24,Temporal_Inf_R,excite,Temporal_Inf_L,excite,True,False,False
+46,24,Temporal_Inf_R,excite,Temporal_Inf_L,excite,True,False,False
+56,24,Calcarine_L,calm,Temporal_Inf_L,excite,True,True,True
+58,24,Temporal_Inf_L,excite,Temporal_Inf_L,excite,False,False,False

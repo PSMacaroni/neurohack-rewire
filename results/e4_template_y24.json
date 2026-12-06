@@ -1,0 +1,15 @@
+{
+ "year": 24,
+ "plan": "Excite temporal inf l (at 10 hz, strength 0.78).",
+ "targets": [
+  {
+   "region": 78,
+   "sign": 1,
+   "amplitude": 0.7792899892749496,
+   "waveform": "10hz",
+   "duty": 1.0
+  }
+ ],
+ "J": 0.8444431067669452,
+ "D": 0.9707786599100078
+}

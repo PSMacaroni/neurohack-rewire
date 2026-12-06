@@ -4,7 +4,8 @@ Average brain = the template patient (no individual variation: all disease rates
 both tau seeds, template connectome). Its plan is optimized once per stage with the same search as E3 and
 cached in results/e4_template_y<year>.json. Each patient's personalized plan (E3 files, or the overnight
 batch with --from-cohort) is compared with it on the main target (first region, by strength) and on the
-move (excite vs calm). Mirrors Luppi et al.'s "9 of 10 patients get a different best target".
+move (excite vs calm). Also reported ignoring the side (Temporal_Inf_L vs _R count as the same area),
+because a left/right swap is a weaker kind of "different". Mirrors Luppi et al.'s "9 of 10 patients get a different best target".
 
     python experiments\\e4_personalization.py
     python experiments\\e4_personalization.py --from-cohort      # test patients of the overnight batch
@@ -53,6 +54,11 @@ def main_target(targets: list[dict]) -> tuple[str, str]:
     return regions.names()[t["region"]], "excite" if t["sign"] > 0 else "calm"
 
 
+def area(name: str) -> str:
+    """Region without its side: Temporal_Inf_L and Temporal_Inf_R are the same area."""
+    return name[:-2] if name.endswith(("_L", "_R")) else name
+
+
 def patient_plans(from_cohort: bool) -> list[dict]:
     if from_cohort:
         test = set(cohort.split_ids(cohort.make_cohort())["test"])
@@ -78,7 +84,8 @@ def main():
         (reg, move), (treg, tmove) = main_target(p["targets"]), main_target(t["targets"])
         rows.append({"patient_id": p["patient_id"], "year": p["year"], "target": reg, "move": move,
                      "template_target": treg, "template_move": tmove,
-                     "different_target": reg != treg, "different_move": move != tmove})
+                     "different_target": reg != treg, "different_area": area(reg) != area(treg),
+                     "different_move": move != tmove})
     df = pd.DataFrame(rows).sort_values(["year", "patient_id"])
     tag = "_cohort" if a.from_cohort else ""
     df.to_csv(config.RESULTS_DIR / f"e4_personalization{tag}.csv", index=False)
@@ -86,7 +93,7 @@ def main():
     for year, g in df.groupby("year"):
         print(f"year {year}: {int(g.different_target.sum())} of {len(g)} patients get a different main target "
               f"than the average brain ({g.template_target.iloc[0]}, {g.template_move.iloc[0]}); "
-              f"{int(g.different_move.sum())} a different move")
+              f"{int(g.different_area.sum())} a different area ignoring side; {int(g.different_move.sum())} a different move")
 
 
 if __name__ == "__main__":
