@@ -10,6 +10,8 @@ The field is an illustrative mapping of a device onto the model, not a dose. Not
 """
 from __future__ import annotations
 
+from rewire import config
+
 import numpy as np
 
 from . import brain3d, electrodes, regions, voice
@@ -31,8 +33,8 @@ def device_figure(montage, targets=(), mode: str = "tdcs", height: int = 560):
         traces.append(go.Mesh3d(x=V[:, 0], y=V[:, 1], z=V[:, 2], i=F[:, 0], j=F[:, 1], k=F[:, 2],
                                 intensity=field[mesh["nearest"]], cmin=0, cmax=fmax, colorscale=FIELD_SCALE,
                                 opacity=0.5, flatshading=False, hoverinfo="skip", name="cortex",
-                                colorbar=dict(title=dict(text="field, V/m<br>(illustrative)", font=dict(color="#e6e6e6")),
-                                              tickfont=dict(color="#e6e6e6"), x=1.0, len=0.7),
+                                colorbar=dict(title=dict(text="field, V/m<br>(illustrative)", font=dict(color="#e6e6e6", size=12)),
+                                              tickfont=dict(color="#e6e6e6"), x=0.86, len=0.7, thickness=14),
                                 lighting=dict(ambient=0.55, diffuse=0.6, specular=0.2, roughness=0.7)))
     traces.append(go.Scatter3d(
         x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2], mode="markers", name="regions",
@@ -61,5 +63,5 @@ def device_figure(montage, targets=(), mode: str = "tdcs", height: int = 560):
         legend=dict(x=0.01, y=0.95, bgcolor="rgba(0,0,0,0.35)", font=dict(size=11, color="#e6e6e6")),
         scene=dict(xaxis=dict(axis, range=[lo[0], hi[0]]), yaxis=dict(axis, range=[lo[1], hi[1]]),
                    zaxis=dict(axis, range=[lo[2], hi[2]]), aspectmode="data", bgcolor="#0c0f14",
-                   camera=dict(eye=dict(x=-0.75, y=1.05, z=0.45))))   # front-left: both temporal sides, forehead
+                   camera=dict(eye=dict(zip("xyz", (v * config.DEVICE_VIEW_ZOOM_OUT for v in config.DEVICE_VIEW_EYE))))))   # front-left: both temporal sides, forehead
     return fig
