@@ -10,6 +10,13 @@ Simple steps, one at a time. Everything you need to copy is in `docs/PITCH.md`; 
 
 ## Before you start (5 minutes)
 
+0. **The voice (for the ElevenLabs prize).** Without the ElevenLabs key the app shows the briefing as text only,
+   and the "Best Use of ElevenLabs" entry has nothing to hear. On this Mac: in the project folder, copy
+   `.env.example` to `.env`, open `.env`, paste the key after `ELEVENLABS_API_KEY=`, save. Never paste the key
+   in chat or a file that gets committed. Then make the clips once (needs internet, about a minute):
+   ```bash
+   .venv/bin/python scripts/precompute_demo.py --voice-only --voice-ids 46 14 --voice-years 24
+   ```
 1. **Make the GitHub repo visible to judges.** It is private now, so judges can't open the code or the README.
    Either make it public (github.com/PSMacaroni/neurohack-rewire → **Settings** → bottom of the page → **Change
    visibility** → **Public**), or ask the organizers how judges get access. Check that `.env` (the ElevenLabs
@@ -39,7 +46,9 @@ Simple steps, one at a time. Everything you need to copy is in `docs/PITCH.md`; 
 
 ## Live judging (needed for prizes)
 
-1. Laptop plugged in, app already open on tab 1 (`streamlit run app.py`), patient 46, year 24.
+1. Laptop plugged in. **Start the app fresh** shortly before judging (stop any old one with Ctrl+C, then
+   `.venv/bin/streamlit run app.py`), so it surely runs the final code; open tab 1 once to warm it up
+   (`docs/DEMO.md`, "Before judges arrive"). Patient 46, year 24.
 2. Follow `docs/DEMO.md` (about 3 minutes). Video `results/video/rewire_demo.mp4` open in another window as backup.
 3. Hard questions: `docs/JUDGE_QA.md`. Say "model units, not a dose; not medical advice" whenever mA comes up.
 

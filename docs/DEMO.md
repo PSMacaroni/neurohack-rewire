@@ -1,7 +1,8 @@
 # Running the demo (Mac, Agent B's laptop)
 
-The demo only reads files. It never runs a simulation or an optimization, so it starts in seconds and needs
-no internet. The one exception is the voice: the first play of a briefing that wasn't made in advance.
+The demo reads precomputed files: it never runs an optimization, so it starts in seconds and needs no internet.
+Two exceptions: the 3D tab's optional "Stimulate" buttons run one simulation each (a few seconds), and the voice
+makes a briefing the first time it is played if it wasn't made in advance (needs internet and the key).
 
 ## Start it
 
