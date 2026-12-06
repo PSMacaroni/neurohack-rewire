@@ -427,6 +427,27 @@ added `scripts/run_cohort_mac.py` (reuses `run_cohort.run_one`, so files, settin
 | Show a "typical" memory | Always memory #0 | #0 is unrepresentative at high damage |
 | Tracts as end-region edges, fornix omitted | Draw a fornix anyway | Cortex-only model; drawing it would be invented |
 
+## 15. Final results on the 30 test patients (Agent A, 11:40 PM)
+
+All 30 test patients and 30 val patients finished by 11:40 PM (the batch now runs train patients, ETA about 5 AM). Test patients were never used to train the policy. Each plan is scored on 3 fresh judge seeds (`seed + 1000 + k`) paired with untreated runs on the same seeds; numbers are medians over patients. Weights lambda_E 0.04, lambda_S 0.02, lambda_R 1.
+
+**E3, personalized vs one-size-fits-all (n = 30 per stage).**
+
+| Year | Personalized % restored (IQR) | Best fixed plan | Personalized J | Lower J than every baseline |
+| --- | --- | --- | --- | --- |
+| 18 | 5.9% (4.0-7.7) | precuneus 1.7%; DLPFC -1.4%; 40 Hz all 0.0% | 0.980 | 26-30 of 30 per baseline, Wilcoxon p < 0.001 each (Bonferroni x4) |
+| 24 | 2.7% (0.7-5.9) | DLPFC 1.2%; precuneus 1.1%; 40 Hz all 0.0% | 0.839 | 30 of 30 vs every baseline, p < 0.001 each |
+
+Year 24's J gain is mostly memory: median recall untreated 0.30, personalized 0.42, healthy 0.93 (about 19% of the deficit recovered). At year 18 memory is still intact (memory damage 0, recall 0.92) and the gain is in the rhythms. Year 18's 26 of 30 vs no treatment: in the other 4 the best plan was no stimulation. Figure: `results/figures/e3_vs_baselines_cohort.png`.
+
+**E4, does the best target differ from the average brain's?** Year 18: 30 of 30 patients get a different main region than the template (Occipital_Sup_R), 30 a different area ignoring side, 3 a different move. Year 24: 19 of 30 differ by region, but only 5 of 30 by area ignoring side (most are Temporal_Inf_L vs _R), 1 by move. Honest reading: early on, personalization picks genuinely different targets; late, the target is nearly universal (inferior temporal, the memory route) and personalization mostly picks the side and the rhythm.
+
+**E5, hubs (78 patients with results at that time).** Spearman between hub score and single-target benefit: year 18 r = -0.01, year 24 r = 0.28 (vs times picked: -0.07 and 0.27). Luppi et al. found 0.43. Hubs don't predict the best target early; they weakly do late.
+
+**E6, stage shift (78 patients).** Year 18 plans: 83% excite, 10% no stimulation, 4% calm, 3% mixed; almost all steady (68 of 78); targets spread over motor/frontal areas (SMA_R, Frontal_Inf_Orb_2_R, Rolandic_Oper_R, Paracentral). Year 24: 83% excite, 17% mixed (excite one, calm another), 0% none; mostly 10 Hz (56 of 78), some 40 Hz (7); targets inferior temporal L/R (62 of 78). So the shift is in where and which rhythm (steady and spread out early, 10 Hz on the temporal memory route late), not "calm early, excite late".
+
+**E2, single-target scan (78 patients).** Year 18 top-5 regions are spread out (SMA_R in 17 of 78 patients' top 5, the most common). Year 24 converges: Temporal_Inf_L in 66 of 78, Temporal_Inf_R 64, Temporal_Mid_R 56, Temporal_Mid_L 52.
+
 ## Deviations from the paper and brief
 
 | Item | Paper or brief | What we did | Reason |
