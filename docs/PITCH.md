@@ -32,8 +32,10 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
 - **A 3D brain you can explore.** A glass cortex with its wiring drawn as fibre bundles: pathways turn from
   working to weakened to lost as the disease advances. Filter them, highlight a region and only its
   pathways, colour regions by damage or activity, and stimulate a region to see which others react.
-  ⟨fill: named Alzheimer's tracts (cingulum, fornix, uncinate, ...) and electrode pins, once Agent A's
-  versions are in⟩
+  Named Alzheimer's tracts (cingulum, uncinate, inferior longitudinal, ...) glow by strength, signals flow
+  along them (a drawing, not measured traffic), "Play the decline" runs 30 years while the camera orbits, and
+  "Compare with healthy" puts the same brain at year 0 beside it. A region card gives its amyloid, tau,
+  pathways left and whether scalp electrodes can reach it.
 - **Inside the memory network.** One stored memory drawn as 200 model neurons, each recalled right (blue) or
   wrong (orange): healthy at year 0, mostly orange by year 24, and back to mostly blue with the recommended plan
   (patient 46: 70 → 17 neurons wrong).
@@ -169,7 +171,7 @@ the spoken briefing is a fixed template that ElevenLabs reads.
 | Time | Say | Show |
 | --- | --- | --- |
 | 0:00–0:20 | "Implementation & Design. Every Alzheimer's brain breaks differently, but stimulation trials give everyone the same treatment, and the results come out mixed. We asked: what if a model of *your* brain picked the treatment?" | App title |
-| 0:20–0:50 | "This is a simulated brain: 80 regions wired like a real human connectome. Watch the pathways as Alzheimer's spreads over 30 years: green is working, orange weakened, red lost." | **1 · 3D brain** (opens first): drag the year slider; highlight a memory region with "Only their pathways" |
+| 0:20–0:50 | "This is a simulated brain: 80 regions wired like a real human connectome. Watch the pathways as Alzheimer's spreads over 30 years: green is working, orange weakened, red lost." | **1 · 3D brain** (opens first): **Play the decline** with orbit; then **Compare with healthy** at year 24; highlight the uncinate |
 | 0:50–1:00 | "Amyloid and tau follow a published model, and the brain shows the real signature: hyperactive first, then the rhythm slows from 10.5 to 8.6 hertz and memory fails." | **2 · Patient**: drag the year slider 0 → 30 |
 | 1:00–1:40 | "For this patient at year 24, the optimizer tried hundreds of plans: which regions, excite or calm, how strong, which rhythm. Here's its pick. Look at one memory: untreated, 70 of its 200 neurons recall it wrong; with the plan, 17. And here it is as real electrodes on a head." | **3 · Treat**: press **Recommend**; scroll to **One memory, before and after**; flip **Show the electrodes on the head (3D)**. Play ~10 s of the **patient** voice briefing |
 | 1:40–2:20 | "Across 30 held-out patients, personalized plans restored 5.9% of the healthy pattern vs 1.7% for the best fixed plan at year 18, and beat every fixed plan in 30 of 30 at year 24, where they work through memory: recall 0.30 to 0.42. And the plan survives translation to real scalp electrodes, keeping 77-98% of its benefit." | **4 · Compare**: every patient side by side, then the E3 figure |
@@ -187,7 +189,7 @@ voice briefing is in the recording. Pick **Patient 46** in the sidebar (two-targ
 
 | Time | Do | Say (or caption) |
 | --- | --- | --- |
-| 0–12 s | 3D brain tab: let it draw, drag the year slider, rotate a little | "A simulated brain: its pathways go from working to weakened to lost as Alzheimer's spreads." |
+| 0–12 s | 3D brain tab: Orbit, Play the decline, Compare with healthy, highlight the uncinate | "A simulated brain: its pathways go from working to weakened to lost as Alzheimer's spreads." |
 | 12–20 s | Patient tab, drag the slider from 0 to 30 | "Amyloid, then tau; hyperactive, then failing; the rhythm slows." |
 | 10–25 s | Treat tab, year 24, press **Recommend a plan** | "The optimizer picks where and how hard to stimulate this patient. Here are the targets and the spectrum before and after." |
 | 25–40 s | Scroll to Spoken briefing, choose "Patient or caregiver", press play | (let the voice play) |
