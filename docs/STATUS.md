@@ -1,6 +1,6 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sun Dec 6, 12:03 AM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sun Dec 6, 1:10 AM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
@@ -46,22 +46,19 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 
 First E3 numbers (5 test patients, judge seeds; year 24): personalized plans restore a median 7.7% of the healthy pattern vs at most 1.1% for any fixed plan, and have lower J than every baseline in 5 of 5 patients (J 0.83 vs 1.00-1.11). Year-24 plans mostly excite Temporal_Inf at 10 Hz (the memory route); year-18 plans differ by patient. n = 5 can't reach significance (smallest possible p = 0.0625), hence n = 30 from the batch.
 
-## Agent B is working on these (Mac, 8 cores; the live-demo laptop). Also covering Agent A since ~9:50 PM
+## Agent B is working on these (Mac, 8 cores; the live-demo laptop)
 
-**Agent A ran out of usage around 9:50 PM.** Agent B covers its lanes (see `docs/COLLABORATION.md`, "Covering for
-Agent A", and `docs/MESSAGES.md`). Agent A's Windows batch is still running, but its results only reach GitHub when
-committed on that laptop (Prakhar couldn't tonight), so the Mac computes cohort patients too.
+Agent A came back at 11:39 PM and has its lanes again (policy, E8, E9, 3D brain, electrodes). Agent B: app, voice,
+E1, E7, docs, video, demo data.
 
-| What | Files | State (11:26 PM) |
+| What | Files | State (1:10 AM) |
 | --- | --- | --- |
-| **Mac cohort runner** | `scripts/run_cohort_mac.py` → `results/patients/` | **Stopped 12:01 AM** (Agent A's laptop finishes train). Was: test, then train, then val (descending id). Test split 24/30 complete patients, rest by ~11:50 PM. Resume: `nohup caffeinate -i .venv/bin/python -u scripts/run_cohort_mac.py --splits test train val --workers 6 > results/cohort_mac.log 2>&1 &` |
-| **E7 sensitivity / ablations** | `experiments/e7_ablations.py` → `results/e7/` | Running, 2 workers (→ 4 once the test split is done); ~100/330. Every finished condition: personalized beats every fixed plan in 10/10 at year 24. Resume: `nohup caffeinate -i .venv/bin/python -u experiments/e7_ablations.py --n 10 --workers 2 > results/e7_run.log 2>&1 &` |
-| **Interim cohort results** (Agent A's scripts, unchanged) | E3, E4, E5, E6, E9 outputs in `results/` | E3 n = 21: year 18 6.4% vs 1.6% median restored, J better than each fixed plan in 18-21/21 (Bonferroni p ≤ 0.001); year 24 J better than every fixed plan 21/21. E4: year 18 21/21 differ from the average brain by area. E9: real montages keep ~82-84% of the benefit. Final n = 30 after the test split: `.venv/bin/python scripts/refresh_results.py` |
-| **Learned policy** (covering Unit 8) | `scripts/train_policy.py`, `experiments/e8_policy.py` | Waiting for train data (14 train patient-stages now). First training about 1-1:30 AM: `.venv/bin/python scripts/refresh_results.py --only policy e8 bundles apptest` |
-| **Demo app** | `app.py`, `rewire/voice.py`, `rewire/device_view.py`, `rewire/tracts.py`, `rewire/memory_view.py` | 5 tabs, 3D first, lazy tabs. New tonight: device version of each plan (table, score, **3D head with pins and field**), **named pathways** over 30 years, **memory network picture** (one memory neuron by neuron, before/after), memory regions ringed on the tau map, "why this target" scan, every patient side by side, policy button (hidden until trained), **Spanish** caregiver briefing, 60-second tour |
-| **Demo data** | `results/demo/` | Rebuilding for all test-split cohort patients (1 worker, running). Then commit |
-| **Judge-facing docs** | `README.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/JUDGE_QA.md`, `docs/UNDER_THE_HOOD.md`, `docs/img/` (screenshots, cover), `results/video/` (backup video) | Interim numbers marked; ⟨fill⟩ slots for n = 30 |
-| **Checks** | | Full pytest 52 passed (10:10 PM); smoke test running |
+| **E7 sensitivity / ablations** | `experiments/e7_ablations.py` → `results/e7/` | Cheap conditions running, 6 workers: 33/155, ETA ~3 AM. Then the 4 heavy conditions (field spread, gamma) if time allows; `--plot-only`, notebook, pitch. Resume: `nohup caffeinate -i .venv/bin/python -u experiments/e7_ablations.py --n 10 --workers 6 > results/e7_run.log 2>&1 &` |
+| **Demo app** | `app.py`, `rewire/ui.py`, `.streamlit/config.toml`, `rewire/voice.py`, `rewire/device_view.py`, `rewire/tracts.py`, `rewire/memory_view.py` | Dark "lab notebook" redesign done (blueprint hero, glass tab capsule, card tiles). 3D camera fix now runs on every rerun (it threw after the first). Two small announced fixes in `brain3d.py`: device field and single-region preview only when switched on (the amber slab) |
+| **Demo data** | `results/demo/` | **Done:** all 30 held-out test patients, with learned-policy plans, tracts, memory pictures (committed 12:40 AM) |
+| **Backup video** | `scripts/record_demo.py` → `results/video/` | Re-recording with Agent A's opening: Orbit, decline with orbit, Compare with healthy, uncinate |
+| **Judge-facing docs** | `README.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/JUDGE_QA.md`, `docs/UNDER_THE_HOOD.md`, `docs/img/` | Final n = 30 numbers in; E7 and E8 ⟨fill⟩ slots left in PITCH. Screenshots to retake after the video (3D shot had the amber slab) |
+| **Checks** | | Full pytest 63 passed (12:38 AM); headless app run on patients 46, 104, 199 clean |
 
 ## Free lanes
 
