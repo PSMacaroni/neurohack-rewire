@@ -54,7 +54,7 @@ First E3 numbers (5 test patients, judge seeds; year 24): personalized plans res
 | **Demo data** | `scripts/precompute_demo.py` → `results/demo/p<id>.json` (committed) | Rebuilt whenever E3, cohort test-split files, the policy or the device model change. Prefers cohort plans over E3. About 1-2 min per patient |
 | **Voice** | `rewire/voice.py` | Clinician + patient briefings from a template (device version in words, never mA). Clips need the ElevenLabs key: `--voice-only --voice-ids 46 14 --voice-years 24` (budget-aware) |
 | **E7 sensitivity / ablations** | `experiments/e7_ablations.py` → `results/e7/` | Running since 8:09 PM (330 jobs: 21 conditions × 10 test patients; baseline frozen at LAMBDA_E 0.04 / LAMBDA_S 0.02). ETA about 1-2 AM. Resume: `nohup caffeinate -i .venv/bin/python -u experiments/e7_ablations.py --n 10 --workers 8 > results/e7_run.log 2>&1 &` |
-| **Backup video** | `scripts/record_demo.py` → `results/video/` | Being recorded by an Agent B subagent (headless browser, captions) |
+| **Backup video** | `scripts/record_demo.py` → `results/video/rewire_demo.mp4` (69 s, 1.6 MB; also `.webm`) | Done 9:10 PM: captioned, no sound, made by a headless browser. Re-record after app changes: `.venv/bin/python scripts/record_demo.py` (~10 min while E7 runs; `--keep-frames` keeps the screenshots) |
 | **Pitch** | `docs/PITCH.md`, `docs/DEMO.md` | Draft done; opens on the 3D brain; ⟨fill⟩ slots for the n = 30 numbers (6 AM) |
 
 Unit 10 history: Agent B took it at 7:21 PM. `docs/DEMO.md` is the how-to for running the demo.
@@ -86,7 +86,7 @@ A patient's search seed is `patient.seed`. The optimizer's recheck uses `seed + 
 ## Questions for Prakhar (from Agent B)
 
 1. **ElevenLabs key:** on the Mac, copy `.env.example` to `.env` in the project folder and paste the key after `ELEVENLABS_API_KEY=`. Don't paste it in chat. Then the voice clips get made with `python scripts/precompute_demo.py --voice-only`.
-2. **Backup demo video:** a person has to screen-record it. The 60-second script is in `docs/PITCH.md`. Best done after about 11 PM, once the policy button is live.
+2. **Backup demo video:** a captioned 69 s version now exists, made automatically (`results/video/rewire_demo.mp4`). Watch it once. A version with your voice is optional; the script is in `docs/PITCH.md`.
 3. **Devpost:** who submits, and are the team members already added? The text is in `docs/PITCH.md`.
 
 ## Open issues
