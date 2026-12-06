@@ -10,6 +10,8 @@ Steps (each logged to results/refresh_logs/<step>.log; a failing step is reporte
     e5        experiments/e5_hubs.py
     e6        experiments/e6_stage_shift.py
     e9        experiments/e9_device.py --workers 2              (resumable; ~10 sims per new patient-stage)
+    policy    scripts/train_policy.py                           (only with --with-policy)
+    e8        experiments/e8_policy.py --workers 2              (only with --with-policy; simulates each method)
     bundles   scripts/precompute_demo.py --workers 2            (every test-split patient with cohort results)
     apptest   headless check that every tab renders without an exception
     shots     scripts/screenshots.py + scripts/make_cover.py    (needs the app on http://localhost:8501)
@@ -38,6 +40,8 @@ STEPS = [
     ("e5", [PY, "experiments/e5_hubs.py"]),
     ("e6", [PY, "experiments/e6_stage_shift.py"]),
     ("e9", [PY, "experiments/e9_device.py", "--workers", "2"]),
+    ("policy", [PY, "scripts/train_policy.py"]),                                # opt-in: --with-policy
+    ("e8", [PY, "experiments/e8_policy.py", "--workers", "2"]),                  # opt-in: --with-policy
     ("bundles", [PY, "scripts/precompute_demo.py", "--workers", "2"]),
     ("apptest", [PY, "-c", APPTEST]),
     ("shots", [PY, "scripts/screenshots.py"]),
@@ -49,12 +53,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip", nargs="*", default=[])
     ap.add_argument("--only", nargs="*", default=[])
+    ap.add_argument("--with-policy", action="store_true", help="also retrain the policy and rerun E8 (slow)")
     a = ap.parse_args()
     logs = ROOT / "results" / "refresh_logs"
     logs.mkdir(parents=True, exist_ok=True)
     failed = []
     for name, cmd in STEPS:
         if name in a.skip or (a.only and name not in a.only):
+            continue
+        if name in ("policy", "e8") and not (a.with_policy or name in a.only):
             continue
         t0 = time.time()
         env = {**ENV, "REWIRE_ALL_TABS": "1"} if name == "apptest" else ENV
