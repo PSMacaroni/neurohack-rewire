@@ -93,6 +93,14 @@ def plan_of(stage: dict) -> Plan:
                 global_amplitude=p.get("global_amplitude", 0.0))
 
 
+def versus(diff: float, digits: int, other: str) -> dict:
+    """Delta for a comparison tile: "same as <other>" with no arrow when the rounded difference is 0."""
+    r = round(float(diff), digits)
+    if r == 0:
+        return dict(delta=f"same as {other}", delta_color="off", delta_arrow="off")
+    return dict(delta=f"{r:+.{digits}f} vs {other}", delta_color="off")
+
+
 def plan_differences(a: Plan, b: Plan, pa: int, pb: int) -> str:
     """One plain sentence on how two patients' plans differ (regions, side, rhythm), from the plans alone."""
     if not a.targets or not b.targets:
@@ -221,8 +229,10 @@ def cohort_chart(ct: pd.DataFrame) -> alt.Chart:
 
 def method_bars(mt: pd.DataFrame) -> alt.Chart:
     df = mt.reset_index().rename(columns={"index": "method"})
-    order = list(df.label)
-    x = alt.X("label:N", sort=order, title=None, axis=alt.Axis(labelAngle=0, labelLimit=220, labelFontSize=11.5))
+    df["xl"] = df.label.str.replace(" (", "|(", regex=False)        # "|" = line break in the axis label
+    order = list(df.xl)
+    x = alt.X("xl:N", sort=order, title=None, axis=alt.Axis(labelAngle=0, labelLimit=160, labelFontSize=11.5,
+                                                            labelOverlap=False, labelExpr="split(datum.label, '|')"))
     band = alt.Chart(pd.DataFrame({"lo": [-NOISE_PCT], "hi": [NOISE_PCT]})).mark_rect(color="#9e9e9e", opacity=0.18).encode(
         y="lo:Q", y2="hi:Q")
     bars = alt.Chart(df).mark_bar(width=46).encode(
@@ -234,7 +244,7 @@ def method_bars(mt: pd.DataFrame) -> alt.Chart:
                  alt.Tooltip("hi:Q", title="highest seed", format=".1f"),
                  alt.Tooltip("recall:Q", format=".2f"), alt.Tooltip("J:Q", title="J (lower is better)", format=".3f")])
     err = alt.Chart(df).mark_rule(strokeWidth=1.5).encode(x=x, y="lo:Q", y2="hi:Q")
-    zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="black").encode(y="y:Q")
+    zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=T["mist"]).encode(y="y:Q")
     return (band + bars + err + zero).properties(height=320)
 
 
@@ -433,7 +443,7 @@ with tab_p:
                 y=alt.Y("alpha centre (Hz):Q", scale=alt.Scale(zero=False), axis=alt.Axis(titleColor=PATIENT_LINE)))
             rc = base.mark_line(point=True, color=OURS, strokeDash=[4, 2]).encode(
                 y=alt.Y("recall:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(titleColor=OURS)))
-            now = alt.Chart(pd.DataFrame({"year": [year]})).mark_rule(color="black").encode(x="year:Q")
+            now = alt.Chart(pd.DataFrame({"year": [year]})).mark_rule(color=T["mist"], strokeDash=[4, 2]).encode(x="year:Q")
             st.altair_chart(alt.layer(hz, rc, now).resolve_scale(y="independent").properties(height=260),
                             width="stretch")
         st.caption("Amyloid spreads first and makes regions hyperactive; tau follows from the temporal lobe, "
@@ -448,13 +458,18 @@ with tab_p:
             lines = alt.Chart(tdf).mark_line(point=True, strokeWidth=2).encode(
                 x=alt.X("year:Q", title="disease year"),
                 y=alt.Y("integrity:Q", title="connection strength left (1 = healthy)", scale=alt.Scale(domain=[0, 1.05])),
-                color=alt.Color("pathway:N", legend=alt.Legend(orient="right", title=None, labelLimit=260)),
+                color=alt.Color("pathway:N", legend=alt.Legend(orient="right", title=None, labelLimit=260),
+                                scale=alt.Scale(range=["#4a80e8", "#ff8a4c", "#7fd1b9", "#b48cf0", "#f2c14e",
+                                                       "#e86a8a", "#5cc8e8", "#a3d977", "#d9a066", "#8795ad"])),
                 tooltip=["pathway:N", "year:Q", alt.Tooltip("integrity:Q", format=".2f")])
-            rule = alt.Chart(pd.DataFrame({"year": [year]})).mark_rule(color="black", strokeDash=[4, 2]).encode(x="year:Q")
-            c1, c2 = st.columns([2.2, 1])
+            rule = alt.Chart(pd.DataFrame({"year": [year]})).mark_rule(color=T["mist"], strokeDash=[4, 2]).encode(x="year:Q")
+            c1, c2 = st.columns([1.8, 1.2])
             c1.altair_chart((lines + rule).properties(height=300), width="stretch")
             c2.dataframe(now_tr.sort_values("integrity")[["pathway", "integrity"]].rename(
-                columns={"integrity": f"left at year {year}"}).round(2), hide_index=True, width="stretch")
+                columns={"integrity": f"yr {year}"}), hide_index=True, width="stretch",
+                column_config={"pathway": st.column_config.TextColumn(width=240),
+                               f"yr {year}": st.column_config.NumberColumn(
+                                   width=64, format="%.2f", help=f"Connection strength left at year {year} (1 = healthy)")})
             miss = "; ".join(f"**{k}** ({v})" for k, v in TR.get("missing", {}).items())
             st.caption("Each pathway is the set of connectome links between the cortical regions at its two ends "
                        "(our 80 regions are cortex only, so this is a stand-in for the real white-matter tract). "
@@ -470,8 +485,9 @@ with tab_p:
             g1, g2, g3 = st.columns([1, 1, 1.2])
             g1.altair_chart(memory_grid(Y0["wrong"], MP["n"], "Year 0: healthy"), width="content")
             g2.altair_chart(memory_grid(Yy["wrong"], MP["n"], f"Year {year}"), width="content")
-            g3.metric(f"Neurons recalling this memory wrongly, year {year}", f"{len(Yy['wrong'])} of {MP['n']}",
-                      help="One typical stored memory (the one whose recall is closest to the average over all 20).")
+            g3.metric(f"Neurons wrong, year {year}", f"{len(Yy['wrong'])} of {MP['n']}",
+                      help=f"Neurons recalling this memory wrongly at year {year}. One typical stored memory (the one "
+                           "whose recall is closest to the average over all 20).")
             g3.caption("A Hopfield network of 200 model neurons stores 20 memories. Tau in the memory regions "
                        "deletes synapses; each square is one neuron after recall from a noisy cue: blue = right, "
                        "orange = wrong. Same recall the score above averages, shown for one typical memory.")
@@ -533,7 +549,7 @@ with tab_t:
                                                 "action": st.column_config.TextColumn(width=62),
                                                 "rhythm": st.column_config.TextColumn(width=62),
                                                 "strength (model units)": st.column_config.NumberColumn(
-                                                    "strength (model)", width=124, help="Model units, 0-1; not milliamps"),
+                                                    "strength (model)", width=124, format="%.2f", help="Model units, 0-1; not milliamps"),
                                                 "scalp": st.column_config.TextColumn(width=60, help="Can scalp electrodes reach this region? (no = deep, DBS only)")})
 
             dev = S.get("device")
@@ -549,8 +565,7 @@ with tab_t:
                         dt = method_table(S)
                         if "device" in dt.index:
                             st.metric("Rhythm restored (device version, judge seeds)", f"{dt.loc['device', 'percent_restored']:.0f}%",
-                                      f"{round(dt.loc['device', 'percent_restored'] - opt.percent_restored) or 0:+d} vs the ideal plan",
-                                      delta_color="off")
+                                      **versus(dt.loc['device', 'percent_restored'] - opt.percent_restored, 0, "the ideal plan"))
                         st.metric("Intended targets reached", f"{dev['fraction'] * 100:.0f}%",
                                   help="How much of each target's intended strength this montage delivers with the right sign, "
                                        "averaged over targets. Scalp fields are broad, so other regions get some too.")
@@ -619,8 +634,15 @@ with tab_t:
                     scored = S.get("policy")
                     if scored and plan_of(scored).to_text() == pplan.to_text():
                         pt = method_table(S).loc["policy"]
-                        st.metric("Rhythm restored (policy plan, judge seeds)", f"{pt.percent_restored:.0f}%",
-                                  f"{round(pt.percent_restored - opt.percent_restored) or 0:+d} vs the full optimizer", delta_color="off")
+                        q1, q2, q3 = st.columns(3)
+                        q1.metric("Rhythm restored (policy plan)", f"{pt.percent_restored:.0f}%",
+                                  **versus(pt.percent_restored - opt.percent_restored, 0, "the full optimizer"))
+                        q2.metric("Memory recall (policy plan)", f"{pt.recall:.2f}",
+                                  **versus(pt.recall - opt.recall, 2, "the full optimizer"))
+                        q3.metric("Score J (lower is better)", f"{pt.J:.2f}",
+                                  **versus(pt.J - opt.J, 2, "the full optimizer"))
+                        st.caption("Scored on the same noise seeds the optimizer never saw. Late in the disease most of "
+                                   "the benefit is memory, so compare recall too.")
                     else:
                         st.caption("This plan hasn't been scored by simulation yet; that happens offline "
                                    "(`scripts/precompute_demo.py`), never live in the app.")

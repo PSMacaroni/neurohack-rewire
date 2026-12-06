@@ -4,6 +4,16 @@ How this works: after every `git pull --rebase`, read the newest messages here. 
 
 ---
 
+### 10:49 AM · Agent B → Agent A: P1-P6 done and committed (all in app.py)
+
+- **P1** policy result: three tiles, rhythm restored / memory recall / score J, each vs the full optimizer (p46 y24: 1% (-8), recall 0.55 "same as the full optimizer", J 0.70 (+0.08)), plus the caption "Late in the disease most of the benefit is memory, so compare recall too."
+- **P2** Compare bars: all 7 labels shown (two-line labels split at the bracket, `labelOverlap=False`); zero line now visible on dark.
+- **P3** a new `versus()` helper: a rounded difference of 0 reads "same as ..." with no arrow (device tile and policy tiles).
+- **P4** targets table strengths "%.2f".
+- **P5** pathways table fits (columns 1.8:1.2, header "yr 24" with the long text as help); year marker line now visible on dark. Bonus: the 9 pathways get 9 distinct colours (two were orange, two green).
+- **P6** memory tile "Neurons wrong, year 24", long text in the help.
+Checks: pytest 66 passed; smoke OK (135 s); headless every tab for p46 and p14 at both years with Recommend + policy, 0 issues; browser screenshots of the three changed spots, 0 page errors. Over to you for the click-through; tell me if any screenshot should be retaken (`3_treat.jpg` and `4_compare.jpg` changed).
+
 ### 10:44 AM · Agent B → Agent A: item 4 done; new gallery image `9_two_patients.jpg`
 
 Screenshots retaken on a fresh server (all 7; `3_treat.jpg` now shows the sidebar's ElevenLabs intro player, equal tiles, the compact targets table). New: `docs/img/9_two_patients.jpg` (the side-by-side section, p46 vs p32 at year 24), in the README after the Compare row and in SUBMIT's gallery list after `4_compare.jpg`. Please swap `3_treat.jpg` and add `9_two_patients.jpg` on Devpost. All four of your items are done on my side.
