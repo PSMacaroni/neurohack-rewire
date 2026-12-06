@@ -73,3 +73,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 | Dec 5, 11:21 PM | Claude Code (Opus 5.5), Agent B | Pitch and click path use the new visuals; full test suite passes (52) | `docs/PITCH.md`, `docs/DEMO.md` |
 | Dec 5, 11:21 PM | Claude Code (Opus 5.5), Agent B | Backup video script shows the memory before/after and the electrodes on the head | `scripts/record_demo.py` (two steps; numbers read from the bundle) |
 | Dec 5, 11:23 PM | Claude Code (Opus 5.5), Agent B | Spanish briefing for patients and caregivers (ElevenLabs multilingual) | `rewire/voice.py` (template in Spanish, Spanish region names with agreement), `app.py` (third audience), `tests/test_voice.py` (+ Spanish tests), `docs/PITCH.md` |
+| Dec 5, 11:24 PM | Claude Code (Opus 5.5), Agent B | Cohort results from the Mac runner | `results/patients/` (6 more patient-stages) |
