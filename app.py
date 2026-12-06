@@ -610,6 +610,11 @@ with tab_c:
             if fig.exists():
                 st.image(str(fig), caption=f"Personalized vs baselines, {label}. Scored on noise seeds the optimizer "
                                            "never saw; paired Wilcoxon on J, Bonferroni x4.")
+                memfig = config.FIG_DIR / "e3_memory_cohort.png"
+                if tag == "_cohort" and memfig.exists():
+                    st.image(str(memfig), caption="The same patients and seeds: memory recall and the overall score J. "
+                                                  "Late in the disease the plans work through memory, which the "
+                                                  "rhythm figure above can't show.")
                 shown = True
             if summ.exists():
                 s = pd.read_csv(summ)
