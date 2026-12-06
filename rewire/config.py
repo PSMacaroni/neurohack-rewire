@@ -215,3 +215,5 @@ ELECTRODE_AMP_REACTIVATE_MIN = 0.05  # region "reactivated" if amplitude moves t
 BRAIN3D_COLOR_MODE = "ramp"    # "ramp": continuous colour by now/healthy; "bins": the three status colours
 BRAIN3D_RAMP = ((0.0, "#ff4040"), (0.4, "#ff5a30"), (0.8, "#ffb020"), (0.9, "#e8e070"), (1.0, "#2ee6d6"))
                                # now/healthy -> colour. Stretched near 1 so the early 1-5% losses show (our guess)
+BRAIN3D_DEVICE_GLOW_MIN = 0.4  # device field glow drawn where |E| >= this fraction of its peak (our guess)
+BRAIN3D_REACTIVATED_MAX_EDGES = 80  # at most this many reactivated pathways drawn (strongest first) (our guess)

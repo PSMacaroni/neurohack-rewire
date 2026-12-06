@@ -59,7 +59,7 @@ def test_detail_figure_fast_and_deterministic():
     a = brain3d.figure(s, detail="high", color_nodes_by="lobe", surface_by="damage")
     assert time.perf_counter() - t0 < 2.0
     b = brain3d.figure(s, detail="high", color_nodes_by="lobe", surface_by="damage")
-    lines = [i for i, d in enumerate(a.data) if d.type == "scatter3d" and d.mode == "lines"]
+    lines = [i for i, d in enumerate(a.data) if d.type == "scatter3d" and d.mode == "lines" and d.x[0] is not None]
     assert lines and all(np.array_equal(a.data[i].x, b.data[i].x, equal_nan=True) for i in lines)  # seeded
     st_ = brain3d.region_states(s)
     assert set(st_) <= set(brain3d.NEURON_COLORS) and "damaged" in set(st_)
@@ -72,3 +72,52 @@ def test_stim_effect_excite_raises_target():
     assert np.argmax(np.abs(ch)) == PREC and ch[PREC] > 10     # measured: about +40%
     fig = brain3d.figure(brain3d.pathway_state(P, 18), stim=eff)
     assert len(fig.frames) == brain3d.config.BRAIN3D_PULSE_FRAMES      # activity pulse animation
+    toward = eff["toward_healthy"]                                    # reactivation is consistent with its rule
+    assert set(eff["reactivated_regions"]) == set(np.flatnonzero(toward >= brain3d.config.BRAIN3D_REACTIVATE_MIN))
+
+
+def test_tracts_table_and_state():
+    t = brain3d.load_tracts()
+    need = {"cingulum", "fornix", "uncinate", "phc_cingulum", "ilf", "ifof", "slf", "cc_genu", "cc_body",
+            "cc_splenium", "dmn_mpfc", "dmn_angular", "atr", "str", "ptr"}
+    assert need <= set(t["tract"])
+    names = set(regions.names())
+    for pairs in t["pairs"]:
+        for p in pairs.split(";"):
+            assert all(n == "*" or n in names for n in p.split("-"))
+    xyz = brain3d.pathway_state(P, 0)["nodes"][["x", "y", "z"]].to_numpy()
+    lo, hi = xyz.min(0) - 30, xyz.max(0) + 30          # waypoints mapped into region space land in the brain
+    assert all(((w >= lo) & (w <= hi)).all() for w in t["waypoints"])
+    assert (brain3d.tract_state(brain3d.pathway_state(P, 0))["status"] == "working").all()
+    s18 = brain3d.tract_state(brain3d.pathway_state(P, 18)).groupby("tract")["ratio"].mean()
+    assert s18["fornix"] < s18["cc_body"]               # medial-temporal tracts fade first (tau starts there)
+    late = brain3d.tract_state(brain3d.pathway_state(P, 27))
+    assert (late["status"] == "lost").all()
+
+
+def test_views_tracts_memory_decline():
+    s = brain3d.pathway_state(P, 21)
+    mem = brain3d.memory_state(P, 21)
+    assert set(mem["regions"]) == set(regions.indices_of(brain3d.config.MEMORY_REGIONS))
+    assert 0 <= mem["recall"] <= mem["recall_healthy"] + 0.05
+    for kw in (dict(view="memory"), dict(view="medial", highlight_tract="fornix"), dict(view="top", tracts="all"),
+               dict(stim_region=PREC, color_mode="bins"), dict(surface_by="disease", tracts=["cingulum"])):
+        t0 = time.perf_counter()
+        fig = brain3d.figure(s, memory=mem, **kw)
+        assert time.perf_counter() - t0 < 2.0 and len(fig.data) > 5
+    assert len(brain3d.tracts_carrying(s, PREC)) > 0
+    dec = brain3d.decline_figure(P)
+    assert len(dec.frames) == len(range(0, brain3d.config.YEARS + 1, brain3d.config.YEAR_STEP))
+    assert brain3d.reactivated_regions({"reactivated_regions": [1, 2]}) == [1, 2]
+    assert brain3d.reactivated_regions(np.r_[True, np.zeros(79, bool)]) == [0]
+
+
+def test_device_mode_optional():
+    el = brain3d.electrodes_module()
+    if el is None:                                   # tab must still work without rewire/electrodes.py
+        return
+    name, pr = next(iter(el.PRESETS.items()))
+    m, mode = tuple(map(tuple, pr["montage"])), pr.get("mode", "tdcs")
+    f = el.field_values(m, mode)
+    fig = brain3d.figure(brain3d.pathway_state(P, 18), field=f, extra_traces=el.pin_traces(m, mode))
+    assert any(d.name == "Device field on the cortex" for d in fig.data)

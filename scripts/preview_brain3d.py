@@ -1,4 +1,5 @@
-"""Write a few 3D brain explorer figures to results/figures/brain3d_*.html and print pathway status per year.
+"""Write 3D brain explorer figures to results/figures/brain3d_*.html, print pathway and tract status per year,
+and time each figure build.
 
     python scripts/preview_brain3d.py
 """
@@ -12,9 +13,10 @@ import numpy as np
 
 from rewire import brain3d, config, regions
 
-P = brain3d.get_patient(brain3d.TEMPLATE_ID)
 OUT = config.FIG_DIR
 OUT.mkdir(parents=True, exist_ok=True)
+T = brain3d.get_patient(brain3d.TEMPLATE_ID)
+DEMO = brain3d.get_patient(brain3d.demo_patient_ids()[0]) if brain3d.demo_patient_ids() else T
 
 
 def save(make, name):
@@ -22,36 +24,53 @@ def save(make, name):
     fig = make()
     dt = time.perf_counter() - t0
     path = OUT / f"brain3d_{name}.html"
-    fig.write_html(path, include_plotlyjs="cdn")
+    fig.write_html(path, include_plotlyjs="cdn", auto_play=False)
     print(f"wrote {path.name}: figure built in {dt:.2f} s, {path.stat().st_size // 1024} KB")
 
 
 print("template patient: pathways working / weakened / lost")
 for y in range(0, config.YEARS + 1, config.YEAR_STEP):
-    c = brain3d.pathway_state(P, y)["counts"]
+    c = brain3d.pathway_state(T, y)["counts"]
     print(f"  year {y:2d}: {c['working']:4d} / {c['weakened']:4d} / {c['lost']:4d}")
+print("template patient: tract strength, % of healthy (mean of both sides)")
+tr = {y: brain3d.tract_state(brain3d.pathway_state(T, y)).groupby("tract")["pct"].mean()
+      for y in range(0, config.YEARS + 1, config.YEAR_STEP)}
+for t in tr[0].index:
+    print(f"  {t:13s} " + " ".join(f"{tr[y][t]:5.1f}" for y in tr))
+m = brain3d.memory_state(T, 24)
+print(f"memory regions {config.MEMORY_REGIONS}; recall at year 24: {m['recall']:.2f} vs healthy {m['recall_healthy']:.2f}")
 
 brain3d.brain_mesh()                     # load the cortex mesh once (cached), so timings are per figure
-save(lambda: brain3d.figure(brain3d.pathway_state(P, 0)), "y0")
-save(lambda: brain3d.figure(brain3d.pathway_state(P, 0), detail="high", color_nodes_by="lobe"), "y0_high_lobes")
-s24 = brain3d.pathway_state(P, 24)
-save(lambda: brain3d.figure(s24, surface_by="damage"), "y24")
-save(lambda: brain3d.figure(s24, color_nodes_by="tau", edge_status=("weakened", "lost"), hemisphere="left",
-                            networks=["Default mode", "Memory / temporal"]), "y24_filtered")
+for y in range(0, config.YEARS + 1, config.YEAR_STEP):
+    brain3d.pathway_state(DEMO, y)        # the tab precomputes every snapshot too
 prec = regions.indices_of(["Precuneus_L"])[0]
-save(lambda: brain3d.figure(brain3d.pathway_state(P, 21), highlight_regions=[prec], only_highlight_pathways=True,
-                            focus_camera=True), "y21_precuneus")
-print(brain3d.pathway_table(brain3d.pathway_state(P, 21), [prec]).head(8).to_string())
+s21 = brain3d.pathway_state(T, 21)
+save(lambda: brain3d.figure(brain3d.pathway_state(T, 0)), "y0")
+save(lambda: brain3d.figure(brain3d.pathway_state(T, 0), detail="high", color_nodes_by="lobe", tracts="all"),
+     "y0_high_lobes_all_tracts")
+save(lambda: brain3d.figure(brain3d.pathway_state(DEMO, 18), surface_by="disease",
+                            activity=brain3d.activity_at(DEMO, 18), memory=brain3d.memory_state(DEMO, 18)),
+     "demo_y18_amyloid_hyperactive")
+save(lambda: brain3d.figure(brain3d.pathway_state(DEMO, 24), surface_by="disease",
+                            memory=brain3d.memory_state(DEMO, 24)), "demo_y24")
+save(lambda: brain3d.figure(brain3d.pathway_state(T, 24), color_nodes_by="tau", edge_status=("weakened", "lost"),
+                            hemisphere="left", networks=["Default mode", "Memory / temporal"], color_mode="bins"),
+     "y24_filtered_bins")
+save(lambda: brain3d.figure(s21, view="memory", memory=brain3d.memory_state(T, 21),
+                            tracts=["fornix", "phc_cingulum", "cingulum"]), "y21_memory_circuit")
+save(lambda: brain3d.figure(s21, highlight_tract="uncinate"), "y21_highlight_uncinate")
+save(lambda: brain3d.figure(s21, highlight_regions=[prec], only_highlight_pathways=True, focus_camera=True),
+     "y21_precuneus")
+save(lambda: brain3d.figure(s21, stim_region=prec, view="lateral"), "y21_field_preview_precuneus")
+print(brain3d.pathway_table(s21, [prec]).head(5).to_string())
 
 t0 = time.perf_counter()
-eff = brain3d.stim_effect(P, 18, prec, +1, 1.0, "steady")
+eff = brain3d.stim_effect(T, 18, prec, +1, 1.0, "steady")
 print(f"stim_effect {time.perf_counter() - t0:.1f} s: {eff['plan_text']}")
-top = np.argsort(-np.abs(eff["change_pct"]))[:5]
-for i in top:
+for i in np.argsort(-np.abs(eff["change_pct"]))[:5]:
     print(f"  {regions.names()[i]:22s} {eff['change_pct'][i]:+6.1f}%")
 print(f"  D {eff['D_before']:.2f} -> {eff['D_after']:.2f} ({eff['percent_restored']:.0f}% restored), "
-      f"recall {eff['recall_before']:.2f} -> {eff['recall_after']:.2f}")
-save(lambda: brain3d.figure(brain3d.pathway_state(P, 18), stim=eff, activity=eff["treated"]), "y18_stim_precuneus")
-eff24 = brain3d.stim_effect(P, 24, prec, +1, 1.0, "steady")      # pulse slows on weakened pathways
-save(lambda: brain3d.figure(brain3d.pathway_state(P, 24), stim=eff24, activity=eff24["treated"]),
-     "y24_stim_precuneus")
+      f"recall {eff['recall_before']:.2f} -> {eff['recall_after']:.2f}, "
+      f"reactivated regions: {[regions.names()[i] for i in eff['reactivated_regions']]}")
+save(lambda: brain3d.figure(brain3d.pathway_state(T, 18), stim=eff), "y18_stim_precuneus")
+save(lambda: brain3d.decline_figure(DEMO), "decline_demo")
