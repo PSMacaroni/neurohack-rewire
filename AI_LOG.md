@@ -147,3 +147,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 - 2026-12-06 10:50 · Agent B · Screenshots retaken after polish P1-P6 · docs/img/*.jpg
 - 2026-12-06 10:53 · Agent B · Under the hood: pipeline diagram top-to-bottom (readable), limit 10 uses the final E3 numbers (5.9% / 2.7%, recall 0.30 → 0.42) · app.py, docs/UNDER_THE_HOOD.md
 - 2026-12-06 10:53 · Agent B · DEMO click path: intro player, policy tiles, saved briefing clips, two-patients section · docs/DEMO.md
+- 2026-12-06 10:55 · Agent B · Screenshots retaken after the final polish (new pipeline diagram) · docs/img/*.jpg
