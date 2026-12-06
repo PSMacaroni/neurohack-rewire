@@ -48,6 +48,16 @@ def test_briefing_no_stimulation(audience):
     assert "doing nothing" in text and voice.DISCLAIMER in text
 
 
+@pytest.mark.parametrize("audience", voice.AUDIENCES)
+def test_briefing_device_version_never_says_milliamps(audience):
+    b = _bundle([TARGET])
+    b["stages"]["24"]["device"] = {"montage": [["T9", 2.0], ["T10", -2.0]], "fraction": 0.9, "spill": 0.0,
+                                   "text": "anode T9, cathode T10, 2.0 mA", "kind": "pair", "rows": []}
+    text = voice.briefing_from_bundle(b, 24, audience)
+    assert "mA" not in text and "milliamps" not in text.replace("not milliamps", "")
+    assert ("T9" in text) == (audience == "clinician")
+
+
 def test_briefing_skips_memory_without_deficit():
     text = voice.briefing_from_bundle(_bundle([TARGET], recall_untreated=0.94, recall_healthy=0.95), 24, "clinician")
     assert "negligible" in text and "Recall rises" not in text

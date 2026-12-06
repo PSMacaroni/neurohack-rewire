@@ -128,13 +128,29 @@ def briefing_from_bundle(bundle: dict, year: int, audience: str = "clinician",
         return f"Simulated patient {pid}, disease year {year}. Amyloid is highest in the {' and '.join(top_amy)}. " \
                f"After the search, {core} {DISCLAIMER}"
 
+    dev = st.get("device") or {}
+    dev_txt = ""
+    if dev.get("montage"):
+        pos = [n for n, mA in dev["montage"] if mA > 0]
+        neg = [n for n, mA in dev["montage"] if mA < 0]
+        if audience == "patient":
+            dev_txt = (" In the model, a few electrodes on the scalp could deliver"
+                       f" {'most' if dev['fraction'] >= 0.6 else 'part'} of this.")
+        else:
+            dev_txt = (f" The closest scalp montage, anode over {', '.join(pos)} and return over {', '.join(neg)}, reaches "
+                       f"{dev['fraction'] * 100:.0f} percent of the planned strength in the model; an illustrative mapping, "
+                       f"not a device setting.")
+    elif dev:
+        dev_txt = ("" if audience == "patient" else
+                   " No scalp montage reaches these targets in the model; they would need deep stimulation.")
+
     if audience == "patient":
         mem = (f" In the model, the memory score went from {rec0 * 100:.0f} to {rec1 * 100:.0f} out of 100."
                if memory_matters else " Memory in the model was still close to normal at this stage.")
         return (f"This is a simulated patient, {year} years into the disease. Protein build-up is heaviest in the "
                 f"{top_amy[0]}. The computer model suggests {spoken_plan(plan, names)}. "
                 f"In the simulation, that moved the brain's rhythm about {max(opt['percent_restored'], 0):.0f} "
-                f"percent of the way back to a healthy pattern.{mem} {DISCLAIMER}")
+                f"percent of the way back to a healthy pattern.{mem}{dev_txt} {DISCLAIMER}")
 
     tau = f" Tau is concentrated in the {' and '.join(top_tau)}." if top_tau else " Tau has not yet spread."
     mem = (f" Recall rises from {rec0:.2f} to {rec1:.2f}; healthy is {st['recall_healthy']:.2f}."
@@ -144,7 +160,7 @@ def briefing_from_bundle(bundle: dict, year: int, audience: str = "clinician",
     return (f"Simulated patient {pid}, disease year {year}. Amyloid is concentrated in the "
             f"{' and '.join(top_amy)}.{tau} The model recommends {spoken_plan(plan, names)}. "
             f"On fresh noise seeds the optimizer never saw, this restores {opt['percent_restored']:.0f} percent "
-            f"of the healthy rhythm pattern.{mem}{cmp_} Doses are in model units, not milliamps. {DISCLAIMER}")
+            f"of the healthy rhythm pattern.{mem}{cmp_}{dev_txt} Doses are in model units, not milliamps. {DISCLAIMER}")
 
 
 def voice_for(audience: str | None) -> str:
