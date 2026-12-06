@@ -596,4 +596,5 @@ when predicted J >= 1) returns automatically.
 
 Year 18 now matches nearest neighbour; year 24 still trails, likely because a third of year-24 optimizer plans
 use 2 targets (memory regions plus rhythm) and the surrogate proposes one. Final numbers: E8 on all 30 test
-patients after the last retrain (~5:30 AM).
+patients after the last retrain (~4:45 AM). Honesty note: the "always stimulate" choice was made after seeing
+these 6 test stages, which are part of the 30 in the final E8; no further changes will be judged on test patients.
