@@ -28,8 +28,18 @@ import plotly.graph_objects as go
 from . import brain, config, disease, pipeline, regions
 from .types import PatientParams, Plan, Target
 
-STATUS_COLORS = {"working": "#2ecc71", "weakened": "#f5a623", "lost": "#e74c3c"}
+BG = "#04060c"
+STATUS_COLORS = {"working": "#2ee6d6", "weakened": "#ffb020", "lost": "#ff4040",
+                 "reactivated": config.BRAIN3D_COLOR_REACTIVATED}
+STATUS_WORDS = {"working": "Pathways working, 80%+ of healthy", "weakened": "Pathways weakened, 40-80%",
+                "lost": "Pathways lost, under 40%"}
+TRACT_WORDS = {"working": "working (80%+ of healthy)", "weakened": "weakened (40-80%)",
+               "lost": "lost (under 40%, dashed)", "reactivated": "reactivated by stimulation"}
 NEURON_COLORS = {"healthy": "#8fd3ff", "hyperactive": "#ff5a36", "quiet": "#7b6cff", "damaged": "#8c7b6b"}
+NEURON_WORDS = {"healthy": "Region tissue: healthy", "hyperactive": "Region tissue: overactive",
+                "quiet": "Region tissue: quiet", "damaged": "Region tissue: damaged"}
+MEMORY_COLOR = "#ff4fd8"
+RAMP = [[r, c] for r, c in config.BRAIN3D_RAMP]
 LOBE_COLORS = {"Frontal": "#4e9af1", "Parietal": "#f1c40f", "Temporal": "#2ecc71", "Occipital": "#e67e22",
                "Cingulate": "#e84393", "Insula": "#00cec9"}
 # Lobes as AAL2 base names (our grouping; orbitofrontal and medial frontal counted as frontal)
@@ -138,7 +148,7 @@ def pathway_state(patient: PatientParams, year: float) -> dict:
                       np.where(ratio >= config.EDGE_LOST_RATIO, "weakened", "lost"))
     edges = pd.DataFrame({"i": i, "j": j, "w_healthy": wh, "w_now": wn, "ratio": ratio, "status": status})
     state = {"patient_id": patient.patient_id, "year": snap.year, "nodes": nodes, "edges": edges,
-             "counts": {s: int((status == s).sum()) for s in STATUS_COLORS}}
+             "C": C, "W": snap.W, "counts": {s: int((status == s).sum()) for s in STATUS_WORDS}}
     _STATE[key] = state
     return state
 
@@ -181,6 +191,9 @@ def stim_effect(patient: PatientParams, year: float, region: int, sign: int, amp
     plan = Plan([Target(int(region), int(sign), float(amplitude), waveform)], label="explorer")
     res = pipeline.evaluate(ctx, plan)
     change = res.readouts.hyperactivity / ctx.untreated.hyperactivity
+    # reactivation: amplitude moved back toward healthy (1), paired on the same noise seed. The alpha-envelope
+    # FC is not used: it is noise-dominated per 10 s run (config.D_TERM_FLOOR, LAB_NOTEBOOK 3i).
+    toward = np.abs(ctx.untreated.hyperactivity - 1) - np.abs(res.readouts.hyperactivity - 1)
     out = {"region": int(region), "sign": int(sign), "amplitude": float(amplitude), "waveform": waveform,
            "plan_text": plan.to_text(regions.names()),
            "amp_change": change,                     # treated / untreated amplitude per region
@@ -189,6 +202,8 @@ def stim_effect(patient: PatientParams, year: float, region: int, sign: int, amp
            "percent_restored": float(res.percent_restored),
            "recall_before": float(ctx.recall_untreated), "recall_after": float(res.recall),
            "recall_healthy": float(ctx.recall_healthy),
+           "toward_healthy": toward,
+           "reactivated_regions": np.flatnonzero(toward >= config.BRAIN3D_REACTIVATE_MIN).tolist(),
            "treated": _activity_from(ctx, res.readouts), "untreated": _activity_from(ctx, ctx.untreated)}
     _STIM[key] = out
     return out
@@ -254,10 +269,12 @@ def build_brain_mesh(path=MESH_FILE) -> None:
         sulc.append(surface.load_surf_data(fs[f"sulc_{h}"]))
     V = np.vstack(vs)
     xyz = regions.load_region_table()[["x", "y", "z"]].to_numpy(float)
-    V = (V - (V.max(0) + V.min(0)) / 2) * np.array(config.BRAIN3D_MESH_FIT) + (xyz.max(0) + xyz.min(0)) / 2
+    mni_mid, region_mid = (V.max(0) + V.min(0)) / 2, (xyz.max(0) + xyz.min(0)) / 2
+    V = (V - mni_mid) * np.array(config.BRAIN3D_MESH_FIT) + region_mid
     _, nearest = cKDTree(xyz).query(V)
     np.savez_compressed(path, vertices=V.astype(np.float32), faces=np.vstack(fs_).astype(np.int32),
-                        nearest=nearest.astype(np.int16), sulc=np.concatenate(sulc).astype(np.float32))
+                        nearest=nearest.astype(np.int16), sulc=np.concatenate(sulc).astype(np.float32),
+                        mni_mid=mni_mid, region_mid=region_mid, n_left=np.array(len(vs[0])))
 
 
 @lru_cache(maxsize=1)
@@ -300,9 +317,10 @@ def _control(A, B, centre):
     return M + config.BRAIN3D_FIBRE_BOW * (centre - M)
 
 
-def _fibres(e: pd.DataFrame, xyz, centre, n_sub: int) -> np.ndarray:
+def _fibres(e: pd.DataFrame, xyz, centre, n_sub: int, values=None):
     """Curved fibres (bowing toward the brain centre), strongest pathways split into up to n_sub jittered
-    sub-fibres. Returns points (m, 3) with NaN rows between fibres, for one Scatter3d trace."""
+    sub-fibres. Returns points (m, 3) with NaN rows between fibres, for one Scatter3d trace; with `values`
+    (one per edge) also returns the matching per-point values (for a per-point colour ramp)."""
     i, j, w = e["i"].to_numpy(), e["j"].to_numpy(), e["w_healthy"].to_numpy()
     k = 1 + np.round((n_sub - 1) * np.sqrt(w / w.max())).astype(int) if len(w) else np.zeros(0, int)
     ii, jj = np.repeat(i, k), np.repeat(j, k)
@@ -313,27 +331,51 @@ def _fibres(e: pd.DataFrame, xyz, centre, n_sub: int) -> np.ndarray:
     C = _control(xyz[ii], xyz[jj], centre) + ctrl[ii, jj, ff]
     P = _bezier(A, C, B, np.linspace(0, 1, config.BRAIN3D_CURVE_POINTS))
     P = np.concatenate([P, np.full((len(P), 1, 3), np.nan)], axis=1)
-    return P.reshape(-1, 3).astype(np.float32)     # float32 halves the figure payload
+    P = P.reshape(-1, 3).astype(np.float32)        # float32 halves the figure payload
+    if values is None:
+        return P
+    return P, np.repeat(np.repeat(np.asarray(values, float), k), config.BRAIN3D_CURVE_POINTS + 1)
 
 
-def _edge_traces(e: pd.DataFrame, xyz, centre, names, n_sub, width_mult=1.0, opacity_mult=1.0, prefix=""):
-    """One line trace per (status, weight third) plus one hover-marker trace at the fibre midpoints."""
+def _edge_traces(e: pd.DataFrame, xyz, centre, names, n_sub, width_mult=1.0, opacity_mult=1.0, prefix="",
+                 showlegend=True, color=None, label=None, color_mode=config.BRAIN3D_COLOR_MODE):
+    """One line trace per (status, weight third) plus one hover-marker trace at the fibre midpoints.
+    color/label: draw every edge in one colour (used for 'reactivated'). color_mode "ramp": one trace per weight
+    third, each point coloured continuously by its pathway's now/healthy ratio."""
     traces = []
     if e.empty:
         return traces
     q = np.quantile(e["w_healthy"], [1 / 3, 2 / 3]) if len(e) > 2 else [np.inf, np.inf]
     bins = np.digitize(e["w_healthy"], q)
-    for s, col in STATUS_COLORS.items():
-        first = True
+    if color is None and color_mode == "ramp":
         for b, (wd, op) in enumerate(zip(config.BRAIN3D_EDGE_WIDTHS, config.BRAIN3D_EDGE_OPACITY)):
-            sub = e[(e["status"] == s).to_numpy() & (bins == b)]
+            sub = e[bins == b]
+            if sub.empty:
+                continue
+            P, v = _fibres(sub, xyz, centre, n_sub, sub["ratio"])
+            traces.append(go.Scatter3d(
+                x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="lines", hoverinfo="skip", connectgaps=False,
+                line=dict(color=v, colorscale=RAMP, cmin=0, cmax=1, width=wd * width_mult),
+                opacity=min(1.0, op * opacity_mult), showlegend=False, name=f"{prefix}pathways"))
+        if showlegend:
+            traces += [_legend_line(f"{STATUS_WORDS[s]} ({int((e['status'] == s).sum())})", STATUS_COLORS[s])
+                       for s in STATUS_WORDS]
+        groups = []
+    else:
+        groups = [(None, color, label)] if color else [(s, STATUS_COLORS[s], STATUS_WORDS[s]) for s in STATUS_WORDS]
+    for s, col, words in groups:
+        first = showlegend
+        for b, (wd, op) in enumerate(zip(config.BRAIN3D_EDGE_WIDTHS, config.BRAIN3D_EDGE_OPACITY)):
+            m = bins == b if s is None else (e["status"] == s).to_numpy() & (bins == b)
+            sub = e[m]
             if sub.empty:
                 continue
             P = _fibres(sub, xyz, centre, n_sub)
+            n_all = len(e) if s is None else int((e["status"] == s).sum())
             traces.append(go.Scatter3d(
                 x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="lines", line=dict(color=col, width=wd * width_mult),
                 opacity=min(1.0, op * opacity_mult), hoverinfo="skip", connectgaps=False,
-                name=f"{prefix}{s} ({(e['status'] == s).sum()})", legendgroup=prefix + s, showlegend=first))
+                name=f"{prefix}{words} ({n_all})", legendgroup=prefix + str(s), showlegend=first))
             first = False
     i, j = e["i"].to_numpy(), e["j"].to_numpy()
     mid = _bezier(xyz[i], _control(xyz[i], xyz[j], centre), xyz[j], np.array([0.5]))[:, 0]
@@ -346,7 +388,7 @@ def _edge_traces(e: pd.DataFrame, xyz, centre, names, n_sub, width_mult=1.0, opa
 
 
 def region_states(state: dict, activity: dict | None = None) -> np.ndarray:
-    """healthy / hyperactive / quiet / damaged per region (damage wins; activity only if simulated)."""
+    """healthy / hyperactive / quiet / damaged per region (damage wins; activity only if given)."""
     out = np.full(len(state["nodes"]), "healthy", dtype=object)
     if activity is not None:
         out[activity["status"] == "hyperactive"] = "hyperactive"
@@ -355,27 +397,323 @@ def region_states(state: dict, activity: dict | None = None) -> np.ndarray:
     return out
 
 
-def _surface_trace(mesh, nodes, surface_by):
+def disease_colors(state: dict) -> list[str]:
+    """Region colour: healthy -> amyloid colour by q_beta, then -> tau colour by q_tau."""
+    h, a, t = (np.array([int(c[k:k + 2], 16) for k in (1, 3, 5)], float) for c in
+               (config.BRAIN3D_COLOR_HEALTHY, config.BRAIN3D_COLOR_AMYLOID, config.BRAIN3D_COLOR_TAU))
+    qb = state["nodes"]["q_beta"].to_numpy()[:, None]
+    qt = state["nodes"]["q_tau"].to_numpy()[:, None]
+    c = (h * (1 - qb) + a * qb) * (1 - qt) + t * qt
+    return [f"rgb({r:.0f},{g:.0f},{b:.0f})" for r, g, b in c]
+
+
+# ---------- linking the other models (read-only: no optimizations, no contract changes) ----------
+def memory_state(patient: PatientParams, year: float) -> dict:
+    """Regions the Hopfield memory reads (config.MEMORY_REGIONS) and recall untreated vs healthy at this stage,
+    computed as pipeline.build_context does, without any brain simulation."""
+    from . import memory
+    key = ("mem", patient.patient_id, float(year))
+    if key not in _STATE:
+        _, snaps = _progress(patient)
+        snap = disease.snapshot_at(snaps, year)
+        d = memory.memory_damage(snap)
+        mem = memory.HopfieldMemory(seed=patient.seed)
+        _STATE[key] = {"regions": regions.indices_of(config.MEMORY_REGIONS), "damage": d,
+                       "recall": mem.recall_score(d, 1.0, patient.seed),
+                       "recall_healthy": mem.recall_score(0.0, 1.0, patient.seed)}
+    return _STATE[key]
+
+
+@lru_cache(maxsize=16)
+def _demo_json(patient_id: int):
+    import json
+    p = config.RESULTS_DIR / "demo" / f"p{patient_id}.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def activity_at(patient: PatientParams, year: float) -> dict | None:
+    """Precomputed per-region amplitude vs healthy from results/demo, or None (then use activity_state,
+    which runs one simulation)."""
+    d = _demo_json(patient.patient_id)
+    if not d or not d.get("years"):
+        return None
+    y = min(d["years"], key=lambda r: abs(r["year"] - year))
+    amp = np.asarray(y["hyperactivity"], float)
+    status = np.where(amp >= config.HYPERACTIVE_RATIO, "hyperactive",
+                      np.where(amp <= config.QUIET_RATIO, "quiet", "normal"))
+    nan = np.full(len(amp), np.nan)
+    return {"amplitude_ratio": amp, "status": status, "peak_freq": nan, "log_alpha_change": nan,
+            "peak_freq_global": float(y.get("peak_hz", np.nan)), "source": "precomputed"}
+
+
+def precomputed_stage(patient: PatientParams, year: float) -> dict | None:
+    """Optimizer results already saved for this patient and stage (results/demo), or None:
+    {'plan': plan dict, 'methods': DataFrame (method, D, percent_restored, recall), 'scan': single-region scan}."""
+    d = _demo_json(patient.patient_id)
+    st_ = (d or {}).get("stages", {}).get(str(int(round(year))))
+    if not st_:
+        return None
+    rows = pd.DataFrame(st_["rows"]).groupby("method")[["D", "percent_restored", "recall"]].mean()
+    return {"plan": st_["plan"], "methods": rows.reset_index().sort_values("D"),
+            "scan": pd.DataFrame(st_.get("scan_top", [])),
+            "recall_untreated": st_.get("recall_untreated"), "recall_healthy": st_.get("recall_healthy")}
+
+
+def reactivated_regions(result) -> list[int]:
+    """Regions whose activity moved back toward healthy. Accepts a stim_effect() dict, or a device-model result
+    (dict with 'reactivated_regions' / 'regions', or a per-region bool/score array)."""
+    if result is None:
+        return []
+    if isinstance(result, dict):
+        for k in ("reactivated_regions", "regions_reactivated", "regions", "reactivated"):
+            if k in result:
+                return _reactivated_set(result[k])
+        return []
+    return _reactivated_set(result)
+
+
+def _reactivated_edges(result, state) -> pd.DataFrame | None:
+    """Pathways a device result marks as reactivated (electrodes.reactivation: 'pathways' with i, j, reactivated),
+    as rows of state['edges']; None if the result has no pathway list."""
+    pw = result.get("pathways") if isinstance(result, dict) else None
+    if not isinstance(pw, pd.DataFrame) or "reactivated" not in pw:
+        return None
+    pw = pw[pw["reactivated"].astype(bool)]
+    key = set(zip(np.minimum(pw["i"], pw["j"]), np.maximum(pw["i"], pw["j"])))
+    e = state["edges"]
+    return e[[(a, b) in key for a, b in zip(e["i"], e["j"])]]
+
+
+def _reactivated_set(x) -> list[int]:
+    a = np.asarray(x)
+    if a.dtype == bool and a.shape == (config.N_REGIONS,):
+        return np.flatnonzero(a).tolist()
+    if a.dtype.kind == "f" and a.shape == (config.N_REGIONS,):
+        return np.flatnonzero(a >= config.BRAIN3D_REACTIVATE_MIN).tolist()
+    return [int(i) for i in a.ravel()]
+
+
+# ---------- named white-matter tracts (anatomical drawings tied to the simulated connections) ----------
+TRACT_FILE = config.DATA_DIR / "tracts.csv"
+
+
+@lru_cache(maxsize=1)
+def load_tracts() -> pd.DataFrame:
+    """data/tracts.csv (drawings only, keyed to rewire/tracts.py names) plus waypoints mapped from MNI mm into
+    region-table units (the same fit as the cortex). Which edges a tract stands for comes from rewire/tracts.py."""
+    t = pd.read_csv(TRACT_FILE)
+    t["label"] = t["tracts_py_name"]
+    mesh = brain_mesh()
+    if mesh is not None:
+        mni_mid, reg_mid = mesh["mni_mid"], mesh["region_mid"]
+    else:                                        # the values the mesh build stores
+        xyz = regions.load_region_table()[["x", "y", "z"]].to_numpy(float)
+        mni_mid, reg_mid = np.array([0.53, -17.77, 15.41]), (xyz.max(0) + xyz.min(0)) / 2
+    fit = np.array(config.BRAIN3D_MESH_FIT)
+    t["waypoints"] = [(np.array([[float(v) for v in p.split()] for p in w.split(";")]) - mni_mid) * fit + reg_mid
+                      for w in t["waypoints_mni"]]
+    t["ad_relevant"] = t["ad_relevant"].astype(bool)
+    return t
+
+
+def tract_names(ad_only: bool = False) -> list[str]:
+    t = load_tracts()
+    return list(dict.fromkeys(t.loc[t["ad_relevant"] | (not ad_only), "tract"]))
+
+
+def tract_label(tract: str) -> str:
+    t = load_tracts()
+    return t.loc[(t["tract"] == tract) | (t["tract_id"] == tract), "label"].iloc[0]
+
+
+def tract_state(state: dict) -> pd.DataFrame:
+    """Per drawn tract: integrity (damaged / healthy weight) from rewire/tracts.py over that tract's edges on the
+    drawing's side (both sides for midline tracts), at this year."""
+    if "tracts" in state:
+        return state["tracts"]
+    from . import tracts as tracts_mod
+    C, W = state["C"], state["W"]
+    edges = tracts_mod.tract_edges(C)
+    hemi = state["nodes"]["hemisphere"].to_numpy()
+    t = load_tracts().copy()
+    ratios, ends = [], []
+    for name, side in zip(t["tracts_py_name"], t["hemisphere"]):
+        e = [(i, j) for i, j in edges[name] if side == "M" or (hemi[i] == side and hemi[j] == side)] or edges[name]
+        ratios.append(tracts_mod.tract_integrity(C, W, {name: e})[name])
+        ends.append(sorted({k for ij in e for k in ij}))
+    t["ratio"] = ratios
+    t["pct"] = 100 * t["ratio"]
+    t["status"] = np.where(t["ratio"] >= config.EDGE_WORKING_RATIO, "working",
+                           np.where(t["ratio"] >= config.EDGE_LOST_RATIO, "weakened", "lost"))
+    t["regions"] = ends
+    state["tracts"] = t
+    return t
+
+
+def tracts_carrying(state: dict, region: int | None = None, field=None) -> pd.DataFrame:
+    """Tracts with an end region the stimulation reaches: field weight >= BRAIN3D_STIM_TRACT_REACH, using
+    stim.spread_matrix()[region], or a per-region field (normalised to its max) from a device model."""
+    from . import stim as stim_mod
+    if field is not None:
+        f = np.asarray(field, float)
+        w = f / max(f.max(), 1e-12)
+    else:
+        w = stim_mod.spread_matrix()[region]
+    reach = set(np.flatnonzero(w >= config.BRAIN3D_STIM_TRACT_REACH).tolist())
+    t = tract_state(state)
+    return t[[bool(reach & set(r)) for r in t["regions"]]]
+
+
+def _select_tracts(state, tracts) -> pd.DataFrame:
+    t = tract_state(state)
+    if tracts is None or (isinstance(tracts, str) and tracts == "none"):
+        return t.iloc[0:0]
+    if isinstance(tracts, str) and tracts in ("ad", "all"):
+        return t[t["ad_relevant"]] if tracts == "ad" else t
+    tracts = {tracts} if isinstance(tracts, str) else set(tracts)
+    return t[t["tract"].isin(tracts) | t["tract_id"].isin(tracts)]
+
+
+@lru_cache(maxsize=256)
+def _tract_geometry(tract_id: str, n_fibres: int):
+    """(fibres with NaN separators (m, 3) float32, centreline (S, 3)): smooth splines through jittered waypoints,
+    seeded per tract so a bundle always looks the same."""
+    import zlib
+    from scipy.interpolate import make_interp_spline
+    W = load_tracts().set_index("tract_id").loc[tract_id, "waypoints"]
+    s = np.linspace(0, 1, config.BRAIN3D_TRACT_POINTS)
+
+    def spline(P):
+        u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        return make_interp_spline(u / u[-1], P, k=min(3, len(P) - 1))(s)
+
+    rng = np.random.default_rng([config.BRAIN3D_SEED, zlib.crc32(tract_id.encode())])
+    centre = spline(W)
+    fibres = [spline(W + rng.normal(0, config.BRAIN3D_TRACT_RADIUS, W.shape)) for _ in range(n_fibres)]
+    P = np.concatenate([np.vstack([f, np.full((1, 3), np.nan)]) for f in fibres])
+    return P.astype(np.float32), centre
+
+
+def _tract_hover(r, status) -> str:
+    import textwrap
+
+    def wrap(s):
+        return "<br>".join(textwrap.wrap(str(s), 60))
+    side = {"L": "left", "R": "right", "M": "both sides"}[r["hemisphere"]]
+    extra = "<br><b>Reactivated by the stimulation</b>" if status == "reactivated" else ""
+    return (f"<b>{r['label']}</b> ({side})<br>{wrap(r['function'])}<br><b>Now {r['pct']:.0f}% of healthy "
+            f"strength: {r['status']}</b>{extra}<br>Alzheimer's: {wrap(r['ad_note'])}<br><i>{r['source']}</i>")
+
+
+def ramp_color(ratio: float) -> str:
+    from plotly.colors import sample_colorscale
+    return sample_colorscale(RAMP, [float(np.clip(ratio, 0, 1))])[0]
+
+
+def _tract_style(status: str, mult: float = 1.0, ratio: float | None = None,
+                 color_mode: str = config.BRAIN3D_COLOR_MODE) -> dict:
+    """Glow + core line style. Ramp mode colours by ratio (reactivated stays green); opacity follows the status bin."""
+    op = config.BRAIN3D_TRACT_OPACITY.get(status, 0.95) * mult
+    col = ramp_color(ratio) if (color_mode == "ramp" and ratio is not None and status != "reactivated") \
+        else STATUS_COLORS[status]
+    return dict(core=dict(color=col, width=config.BRAIN3D_TRACT_CORE_WIDTH,
+                          dash="dash" if status == "lost" else "solid"),
+                halo=dict(color=col, width=config.BRAIN3D_TRACT_HALO_WIDTH),
+                core_op=min(1.0, op), halo_op=min(1.0, 0.18 * op / 0.8))
+
+
+def _tract_traces(t: pd.DataFrame, n_fibres: int, focus: set | None = None, dim: float = 1.0,
+                  reactivated: set | None = None, color_mode: str = config.BRAIN3D_COLOR_MODE):
+    """Two traces per tract (glow halo + fibre bundle) and one hover-card marker trace for all tracts.
+    focus: tract names/ids at full strength while the rest are dimmed by `dim`. reactivated: tract ids drawn green."""
+    traces, stats = [], []
+    for _, r in t.iterrows():
+        P, centre = _tract_geometry(r["tract_id"], n_fibres)
+        on = focus is None or r["tract"] in focus or r["tract_id"] in focus
+        s = "reactivated" if reactivated and r["tract_id"] in reactivated else r["status"]
+        stats.append(s)
+        sty = _tract_style(s, 1.0 if on else dim, r["ratio"], color_mode)
+        traces.append(go.Scatter3d(x=centre[:, 0], y=centre[:, 1], z=centre[:, 2], mode="lines", line=sty["halo"],
+                                   opacity=sty["halo_op"], hoverinfo="skip", showlegend=False,
+                                   name=f"{r['tract_id']} glow"))
+        traces.append(go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="lines", line=sty["core"],
+                                   opacity=sty["core_op"], hoverinfo="skip", showlegend=False, connectgaps=False,
+                                   name=r["tract_id"]))
+    if len(t):
+        mids = np.array([_tract_geometry(tid, n_fibres)[1][config.BRAIN3D_TRACT_POINTS // 2] for tid in t["tract_id"]])
+        traces.append(go.Scatter3d(
+            x=mids[:, 0], y=mids[:, 1], z=mids[:, 2], mode="markers", hoverinfo="text",
+            hovertext=[_tract_hover(r, s) for (_, r), s in zip(t.iterrows(), stats)], name="tract info",
+            marker=dict(size=5, color=[STATUS_COLORS[s] if (s == "reactivated" or color_mode != "ramp")
+                                       else ramp_color(x) for s, x in zip(stats, t["ratio"])], symbol="diamond",
+                        line=dict(color="white", width=1)), showlegend=False,
+            hoverlabel=dict(bgcolor="#0e1726", font=dict(color="#e6f7ff", size=12))))
+    return traces
+
+
+# ---------- drawing helpers ----------
+def _surface_trace(mesh, nodes, surface_by, left_only=False):
     V, F = mesh["vertices"], mesh["faces"]
+    if left_only:
+        F = F[(F < int(mesh["n_left"])).all(1)]
     if surface_by == "damage":
         inten, scale, lo, hi = nodes["damage"].to_numpy()[mesh["nearest"]], "YlOrRd", 0.0, 1.0
+    elif surface_by == "disease":
+        inten, scale, lo, hi = _disease_intensity(nodes, mesh), DISEASE_SURFACE, 0.0, 2.0
     else:
-        inten, scale, lo, hi = -mesh["sulc"], [[0, "#5a6070"], [1, "#e8ecf4"]], None, None
+        inten, scale, lo, hi = -mesh["sulc"], [[0, "#3c4658"], [1, "#dfe8f5"]], None, None
     return go.Mesh3d(x=V[:, 0], y=V[:, 1], z=V[:, 2], i=F[:, 0], j=F[:, 1], k=F[:, 2], intensity=inten,
                      colorscale=scale, cmin=lo, cmax=hi, showscale=False, opacity=config.BRAIN3D_SURFACE_OPACITY,
                      hoverinfo="skip", name="cortex", flatshading=False,
-                     lighting=dict(ambient=0.55, diffuse=0.6, specular=0.25, roughness=0.6, fresnel=0.4),
-                     lightposition=dict(x=-1000, y=1000, z=2000))
+                     lighting=dict(ambient=0.5, diffuse=0.55, specular=0.35, roughness=0.45, fresnel=0.6),
+                     lightposition=dict(x=-1500, y=1200, z=2500))
 
 
-def _camera_on(box_mid, box_half, xyz_mean, focus) -> dict:
-    """Camera looking at `focus` from outside the brain on its side. The scene cube spans about [-0.5, 0.5]
-    per axis (aspectmode cube, equal ranges), so data -> scene by (p - mid) / (2 * half)."""
+DISEASE_SURFACE = [[0, "#3c4658"], [0.15, "#8a6a40"], [0.5, config.BRAIN3D_COLOR_AMYLOID],
+                   [1, config.BRAIN3D_COLOR_TAU]]
+
+
+def _disease_intensity(nodes, mesh):
+    """Per-vertex amyloid + tau (0..2) of the nearest region: the cortex glows amber, then purple."""
+    return (nodes["q_beta"].to_numpy() + nodes["q_tau"].to_numpy())[mesh["nearest"]].astype(np.float32)
+
+
+def _glow_trace(mesh, w, left_only=False, name="Stimulation field on the cortex", min_w=config.STIM_SPREAD_MIN):
+    """Glow on the cortex: w = per-vertex field weight 0..1, drawn where >= min_w."""
+    F = mesh["faces"]
+    keep = w[F].max(1) >= min_w
+    if left_only:
+        keep &= (F < int(mesh["n_left"])).all(1)
+    F = F[keep]
+    V = mesh["vertices"]
+    return go.Mesh3d(x=V[:, 0], y=V[:, 1], z=V[:, 2], i=F[:, 0], j=F[:, 1], k=F[:, 2], intensity=w,
+                     colorscale=[[0, "#5a1a00"], [0.5, "#ff8c00"], [1, "#fff6a0"]], cmin=0, cmax=1,
+                     showscale=False, opacity=config.BRAIN3D_GLOW_OPACITY, hoverinfo="skip", name=name,
+                     showlegend=True, lighting=dict(ambient=0.9, diffuse=0.3))
+
+
+def _region_glow(mesh, xyz, region):
+    """The same Gaussian as stim.spread_matrix, evaluated at each cortex vertex."""
+    return np.exp(-((mesh["vertices"] - xyz[region]) ** 2).sum(1) / (2 * config.STIM_SPREAD_MM ** 2))
+
+
+def _camera_on(box_mid, box_half, xyz_mean, focus, eye_dir=None) -> dict:
+    """Camera looking at `focus`. The scene cube spans about [-0.5, 0.5] per axis (aspectmode cube, equal
+    ranges), so data -> scene by (p - mid) / (2 * half). eye_dir: view direction (default: from the brain centre
+    out through the focus point)."""
     c = (focus - box_mid) / (2 * box_half)
-    d = focus - xyz_mean
+    d = focus - xyz_mean if eye_dir is None else np.asarray(eye_dir, float)
     d = d / (np.linalg.norm(d) + 1e-9)
     eye = c + d * config.BRAIN3D_FOCUS_ZOOM
     return dict(center=dict(x=c[0], y=c[1], z=c[2]), eye=dict(x=eye[0], y=eye[1], z=eye[2]))
+
+
+def _view_camera(view: str) -> dict:
+    x, y, z = config.BRAIN3D_VIEWS[view]
+    cam = dict(eye=dict(x=x, y=y, z=z))
+    if view == "top":
+        cam["up"] = dict(x=0, y=1, z=0)
+    return cam
 
 
 def _pulse(state, stim, xyz, centre, edge_status):
@@ -394,46 +732,154 @@ def _pulse(state, stim, xyz, centre, edge_status):
     return out
 
 
-def figure(state: dict, *, activity: dict | None = None, stim: dict | None = None, color_nodes_by: str = "damage",
+def _legend_dot(name, color, symbol="circle", size=8):
+    return go.Scatter3d(x=[None], y=[None], z=[None], mode="markers", name=name,
+                        marker=dict(size=size, color=color, symbol=symbol))
+
+
+def _legend_line(name, color, dash="solid"):
+    return go.Scatter3d(x=[None], y=[None], z=[None], mode="lines", name=name,
+                        line=dict(color=color, width=6, dash=dash))
+
+
+def _layout(fig, box, cam, title, height, menus=(), sliders=()):
+    axis = dict(visible=False, showbackground=False)
+    mid, half = box.mean(0), (box[1] - box[0]).max() / 2 * 1.02
+    scene = dict(xaxis=dict(axis, range=[mid[0] - half, mid[0] + half]),
+                 yaxis=dict(axis, range=[mid[1] - half, mid[1] + half]),
+                 zaxis=dict(axis, range=[mid[2] - half, mid[2] + half]),
+                 aspectmode="cube", bgcolor=BG, camera=cam)
+    fig.update_layout(scene=scene, paper_bgcolor=BG, font=dict(color="#e6e6e6"), height=height,
+                      margin=dict(l=0, r=0, t=40, b=0), title=dict(text=title, x=0.01, font=dict(size=14)),
+                      legend=dict(x=0.01, y=0.97, bgcolor="rgba(5,8,16,0.6)", font=dict(size=11, color="#e6e6e6"),
+                                  itemsizing="constant", groupclick="toggleitem"),
+                      updatemenus=list(menus), sliders=list(sliders), uirevision="brain3d")
+    return fig
+
+
+def _box(mesh, xyz, centre):
+    if mesh is not None:
+        return np.vstack([mesh["vertices"].min(0), mesh["vertices"].max(0)])
+    h = centre + (xyz - centre) * config.BRAIN3D_HULL_SCALE
+    return np.vstack([h.min(0), h.max(0)])
+
+
+def _hull_trace(xyz, centre):
+    h = centre + (xyz - centre) * config.BRAIN3D_HULL_SCALE
+    return go.Mesh3d(x=h[:, 0], y=h[:, 1], z=h[:, 2], alphahull=0, color="#d0d4dc", opacity=0.07,
+                     hoverinfo="skip", name="brain")
+
+
+def _title(state, extra=""):
+    who = f"patient p{state['patient_id']}" if state["patient_id"] >= 0 else "template patient"
+    return f"Model brain, {who}, year {state['year']:.0f}{extra}"
+
+
+# ---------- the main figure ----------
+def figure(state: dict, *, activity: dict | None = None, stim: dict | None = None, color_nodes_by: str = "disease",
            edge_status=("working", "weakened", "lost"), hemisphere: str = "both", networks=None,
            min_weight: float = config.BRAIN3D_MIN_WEIGHT, top_n_edges: int | None = None,
            detail: str = config.BRAIN3D_DEFAULT_DETAIL, highlight_regions=(), only_highlight_pathways: bool = False,
            focus_camera: bool = False, show_hull: bool = True, surface_by: str = "plain",
-           show_neurons: bool = True, animate_pulse: bool = True, height: int = 750) -> go.Figure:
-    """3D scene. top_n_edges None = the detail level's count, 0 = all. color_nodes_by: damage | tau | amyloid |
-    activity | lobe. surface_by: plain (sulcal shading) | damage (nearest region's damage).
-    The cortex surface, fibre curves and neuron clouds are drawing detail; the model itself has 80 regions."""
+           show_neurons: bool = True, animate_pulse: bool = True, height: int = 750,
+           tracts="ad", highlight_tract: str | None = None, view: str = "three_quarter",
+           memory: dict | None = None, stim_region: int | None = None, field=None, reactivation=None,
+           extra_traces=(), color_mode: str = config.BRAIN3D_COLOR_MODE) -> go.Figure:
+    """3D scene.
+    top_n_edges: None = the detail level's count, 0 = all. color_nodes_by: disease (amyloid then tau colours) |
+    damage | tau | amyloid | activity | lobe. surface_by: plain | damage | disease (amyloid, then tau glow).
+    tracts: "ad" (Alzheimer's tracts), "all", "none", or tract names / ids from data/tracts.csv.
+    highlight_tract: one tract name or id; everything else is dimmed and the camera zooms to it.
+    view: three_quarter | lateral | medial | top | front | memory (medial and memory show the left half).
+    memory: memory_state(...) rings the memory regions. stim_region: show one region's field spread (no result
+    needed). stim: stim_effect(...) result (regions coloured by its effect, reactivated pathways, pulse).
+    field: per-region field strength from a device model, drawn as a glow. reactivation: regions moved back
+    toward healthy (see reactivated_regions); defaults to the stim result's. extra_traces: e.g. electrode pins.
+    color_mode: "ramp" (continuous by now/healthy, shows the early 1-5% losses) or "bins" (three status colours).
+    The cortex surface, tract paths, fibre curves and neuron clouds are drawing detail; the model has 80 regions."""
     nodes = state["nodes"]
     names = nodes["name"].to_numpy()
     xyz = nodes[["x", "y", "z"]].to_numpy(float)
     centre = xyz.mean(0)
     n_sub = config.BRAIN3D_DETAIL_SUBFIBRES[detail]
+    n_tf = config.BRAIN3D_TRACT_FIBRES[detail]
     top_n = config.BRAIN3D_DETAIL_EDGES[detail] if top_n_edges is None else (top_n_edges or None)
+    left_only = view in ("medial", "memory")
+    if left_only:
+        hemisphere = "left"
+    hem = nodes["hemisphere"].to_numpy()
+    vis = hem == "L" if left_only else np.ones(len(nodes), bool)
     hl = [int(r) for r in highlight_regions]
     if stim is not None and stim["region"] not in hl:
         hl.append(stim["region"])
+    glow_region = stim["region"] if stim is not None else stim_region
+    react_src = reactivation if reactivation is not None else stim
+    react = set(reactivated_regions(react_src))
+    react_edges = _reactivated_edges(react_src, state)
     traces = []
 
     mesh = brain_mesh() if show_hull else None
     if mesh is not None:
-        traces.append(_surface_trace(mesh, nodes, surface_by))
-        box = np.vstack([mesh["vertices"].min(0), mesh["vertices"].max(0)])
-    else:
-        h = centre + (xyz - centre) * config.BRAIN3D_HULL_SCALE
-        if show_hull:
-            traces.append(go.Mesh3d(x=h[:, 0], y=h[:, 1], z=h[:, 2], alphahull=0, color="#d0d4dc", opacity=0.07,
-                                    hoverinfo="skip", name="brain"))
-        box = np.vstack([h.min(0), h.max(0)])
+        traces.append(_surface_trace(mesh, nodes, surface_by, left_only))
+        if field is not None:
+            f = np.asarray(field, float)
+            traces.append(_glow_trace(mesh, (f / max(f.max(), 1e-12))[mesh["nearest"]], left_only,
+                                      "Device field on the cortex", config.BRAIN3D_DEVICE_GLOW_MIN))
+        elif glow_region is not None:
+            traces.append(_glow_trace(mesh, _region_glow(mesh, xyz, int(glow_region)), left_only))
+    elif show_hull:
+        traces.append(_hull_trace(xyz, centre))
+    box = _box(mesh, xyz, centre)
 
+    # which tracts to draw, and which to emphasise
+    tsel = _select_tracts(state, tracts)
+    focus_tracts, dim = None, 1.0
+    carry = None
+    if field is not None:
+        carry = tracts_carrying(state, field=field)
+    elif glow_region is not None:
+        carry = tracts_carrying(state, int(glow_region))
+    if highlight_tract:
+        focus_tracts, dim = {highlight_tract}, config.BRAIN3D_DIM_OTHERS
+        add = _select_tracts(state, [highlight_tract])
+        tsel = pd.concat([tsel, add[~add["tract_id"].isin(tsel["tract_id"])]])
+    elif carry is not None and len(carry):
+        focus_tracts, dim = set(carry["tract_id"]), 0.35
+        tsel = pd.concat([tsel, carry[~carry["tract_id"].isin(tsel["tract_id"])]])
+    if left_only:
+        tsel = tsel[tsel["hemisphere"] != "R"]
+    react_tracts = {tid for tid, rr in zip(tsel["tract_id"], tsel["regions"])
+                    if react and len(react & set(rr)) * 2 >= len(rr)}
+
+    # background region-to-region fibres (dimmer when tracts are shown)
+    bg = config.BRAIN3D_BACKGROUND_DIM if len(tsel) else 1.0
+    if highlight_tract:
+        bg = config.BRAIN3D_DIM_OTHERS
+    elif hl:
+        bg *= 0.5
     if not (only_highlight_pathways and hl):
         e = filter_edges(state, edge_status, hemisphere, networks, min_weight, top_n)
-        traces += _edge_traces(e, xyz, centre, names, n_sub, opacity_mult=0.5 if hl else 1.0)
+        traces += _edge_traces(e, xyz, centre, names, n_sub, opacity_mult=bg, color_mode=color_mode)
     if hl:
         eh = state["edges"]
         eh = eh[(eh["i"].isin(hl) | eh["j"].isin(hl)) & eh["status"].isin(edge_status)
                 & (eh["w_healthy"] >= min_weight)].sort_values("w_healthy", ascending=False)
+        if left_only:
+            eh = eh[(hem[eh["i"]] == "L") & (hem[eh["j"]] == "L")]
         traces += _edge_traces(eh.head(max(top_n or len(eh), 40 * len(hl))), xyz, centre, names, n_sub,
-                               width_mult=2.0, opacity_mult=2.0, prefix="selected: ")
+                               width_mult=2.0, opacity_mult=2.0, prefix="selected: ", showlegend=False,
+                               color_mode=color_mode)
+    if react or (react_edges is not None and len(react_edges)):
+        er = state["edges"]
+        er = er[er["i"].isin(react) & er["j"].isin(react)] if react_edges is None else react_edges
+        er = er.sort_values("w_healthy", ascending=False)
+        if left_only:
+            er = er[(hem[er["i"]] == "L") & (hem[er["j"]] == "L")]
+        n_react = len(er)
+        traces += _edge_traces(er.head(config.BRAIN3D_REACTIVATED_MAX_EDGES), xyz, centre, names, n_sub,
+                               width_mult=1.8, opacity_mult=1.6, color=STATUS_COLORS["reactivated"],
+                               label=f"Pathway reactivated, moved toward healthy (strongest shown of {n_react})")
+    traces += _tract_traces(tsel, n_tf, focus_tracts, dim, react_tracts, color_mode)
 
     # neuron clouds: decoration around each region centre, coloured by the region's state
     if show_neurons:
@@ -441,70 +887,102 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
         cloud = xyz[:, None] + _neuron_offsets(n_per)
         st_ = region_states(state, stim["treated"] if stim is not None else activity)
         for s, col in NEURON_COLORS.items():
-            m = st_ == s
-            if not m.any():
-                continue
-            P = cloud[m].reshape(-1, 3)
-            traces.append(go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="markers", hoverinfo="skip",
-                                       marker=dict(size=1.8, color=col, opacity=0.55),
-                                       name=f"neurons: {s}", legendgroup="neurons_" + s))
+            m = (st_ == s) & vis
+            if m.any():
+                P = cloud[m].reshape(-1, 3)
+                traces.append(go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="markers", hoverinfo="skip",
+                                           marker=dict(size=1.8, color=col, opacity=0.55),
+                                           name=NEURON_WORDS[s], legendgroup="neurons_" + s))
 
     # region markers
     marker = dict(opacity=1.0, line=dict(width=0))
+
+    def cbar(label):
+        return dict(title=dict(text=label, side="right"), thickness=14, len=0.55, x=1.0)
     if stim is not None:
         val = stim["change_pct"]
         m = max(np.abs(val).max(), 1e-6)
-        marker.update(color=val, colorscale="RdBu_r", cmin=-m, cmax=m,
-                      colorbar=dict(title=dict(text="Amplitude change from stim (%)", side="right"),
-                                    thickness=14, len=0.6, x=1.0))
+        marker.update(color=val[vis], colorscale="RdBu_r", cmin=-m, cmax=m,
+                      colorbar=cbar("Amplitude change from stim (%)"))
     elif color_nodes_by == "lobe":
-        marker.update(color=[LOBE_COLORS[lobe_of(n)] for n in names])
-        for lobe, col in LOBE_COLORS.items():          # legend entries
-            traces.append(go.Scatter3d(x=[None], y=[None], z=[None], mode="markers", name=lobe,
-                                       marker=dict(size=8, color=col)))
+        marker["color"] = [LOBE_COLORS[lobe_of(n)] for n in names[vis]]
+        traces += [_legend_dot(f"{lobe} lobe", col) for lobe, col in LOBE_COLORS.items()]
+    elif color_nodes_by == "disease":
+        marker["color"] = [c for c, v in zip(disease_colors(state), vis) if v]
+        traces += [_legend_dot("Region: healthy", config.BRAIN3D_COLOR_HEALTHY),
+                   _legend_dot("Region: amyloid plaques building up", config.BRAIN3D_COLOR_AMYLOID),
+                   _legend_dot("Region: tau tangles (later stage)", config.BRAIN3D_COLOR_TAU)]
     else:
         label, scale, cmin, cmax, cmid = COLOR_METRICS[color_nodes_by]
         if color_nodes_by == "activity":
             if activity is None:
-                raise ValueError("color_nodes_by='activity' needs activity=activity_state(...)")
+                raise ValueError("color_nodes_by='activity' needs activity=activity_state(...) or activity_at(...)")
             val = 100 * (activity["amplitude_ratio"] - 1)
             m = max(np.abs(val).max(), 1e-6)
             cmin, cmax = -m, m
         else:
             val = nodes[{"damage": "damage", "tau": "q_tau", "amyloid": "q_beta"}[color_nodes_by]].to_numpy()
-        marker.update(color=val, colorscale=scale, cmin=cmin, cmax=cmax, cmid=cmid,
-                      colorbar=dict(title=dict(text=label, side="right"), thickness=14, len=0.6, x=1.0))
+        marker.update(color=val[vis], colorscale=scale, cmin=cmin, cmax=cmax, cmid=cmid, colorbar=cbar(label))
     if stim is not None:
         size = 6 + 20 * np.abs(stim["change_pct"]) / max(np.abs(stim["change_pct"]).max(), 1e-6)
     else:
         size = 5 + 13 * nodes["strength"].to_numpy() / nodes["strength"].max()     # hub strength
-    marker["size"] = size
+    marker["size"] = size[vis]
 
+    mem_set = set(memory["regions"]) if memory else set()
     hover = []
     for k, r in nodes.iterrows():
+        if not vis[k]:
+            continue
         s = (f"<b>{r['name']}</b> ({lobe_of(r['name'])}, {r['network']})<br>damage {r['damage']:.2f} "
              f"(amyloid {r['q_beta']:.2f}, tau {r['q_tau']:.2f})")
         if activity is not None:
-            s += (f"<br>amplitude {100 * activity['amplitude_ratio'][k]:.0f}% of healthy "
-                  f"({activity['status'][k]}), peak {activity['peak_freq'][k]:.1f} Hz")
+            s += f"<br>amplitude {100 * activity['amplitude_ratio'][k]:.0f}% of healthy ({activity['status'][k]})"
+            if np.isfinite(activity["peak_freq"][k]):
+                s += f", peak {activity['peak_freq'][k]:.1f} Hz"
+        if k in mem_set:
+            s += "<br>used by the memory (recall) model"
         if stim is not None:
             s += f"<br>stim effect {stim['change_pct'][k]:+.1f}%"
+        if k in react:
+            s += "<br><b>reactivated: activity moved back toward healthy</b>"
         hover.append(s)
-    traces.append(go.Scatter3d(x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2], mode="markers", name="regions",
+    traces.append(go.Scatter3d(x=xyz[vis, 0], y=xyz[vis, 1], z=xyz[vis, 2], mode="markers", name="regions",
                                hoverinfo="text", hovertext=hover, marker=marker, showlegend=False))
 
-    in_net = nodes["network"].isin(networks).to_numpy() if networks else np.ones(len(nodes), bool)
-    if networks and (~in_net).any():          # dim regions outside the chosen networks
-        traces.append(go.Scatter3d(x=xyz[~in_net, 0], y=xyz[~in_net, 1], z=xyz[~in_net, 2], mode="markers",
-                                   marker=dict(size=size[~in_net] + 1, color="rgba(20,22,30,0.7)"),
-                                   hoverinfo="skip", showlegend=False))
+    def rings(idx, color, width, pad, name, text=False):
+        idx = np.array([i for i in idx if vis[i]], int)
+        if len(idx):
+            traces.append(go.Scatter3d(
+                x=xyz[idx, 0], y=xyz[idx, 1], z=xyz[idx, 2], mode="markers+text" if text else "markers",
+                text=names[idx] if text else None, textposition="top center",
+                textfont=dict(color="white", size=12), hoverinfo="skip", name=name,
+                marker=dict(size=size[idx] + pad, color="rgba(0,0,0,0)", line=dict(color=color, width=width))))
+
+    if networks:
+        dimmed = np.flatnonzero(~nodes["network"].isin(networks).to_numpy())
+        idx = np.array([i for i in dimmed if vis[i]], int)
+        if len(idx):
+            traces.append(go.Scatter3d(x=xyz[idx, 0], y=xyz[idx, 1], z=xyz[idx, 2], mode="markers", showlegend=False,
+                                       marker=dict(size=size[idx] + 1, color="rgba(20,22,30,0.7)"), hoverinfo="skip"))
+    if react:
+        rings(sorted(react), STATUS_COLORS["reactivated"], 3, 6, "Region reactivated (moved toward healthy)")
+    if mem_set:
+        rings(sorted(mem_set), MEMORY_COLOR, 3, 8, "Memory regions (used by the recall model)")
     if hl:
-        sel = np.array(hl)
-        traces.append(go.Scatter3d(
-            x=xyz[sel, 0], y=xyz[sel, 1], z=xyz[sel, 2], mode="markers+text", text=names[sel],
-            textposition="top center", textfont=dict(color="white", size=12), hoverinfo="skip",
-            marker=dict(size=size[sel] + 10, color="rgba(0,0,0,0)", line=dict(color="white", width=4)),
-            name="selected", showlegend=False))
+        rings(hl, "white", 4, 10, "Selected regions", text=True)
+    if glow_region is not None and stim is None and field is None:
+        r = int(glow_region)
+        traces.append(go.Scatter3d(x=[xyz[r, 0]], y=[xyz[r, 1]], z=[xyz[r, 2]], mode="markers", hoverinfo="text",
+                                   hovertext=[f"stimulation target: {names[r]}"], name="Stimulation target",
+                                   marker=dict(symbol="diamond", size=14, color="#ffff00",
+                                               line=dict(color="black", width=2))))
+    if len(tsel):
+        shown = set(TRACT_WORDS) if react_tracts else set(TRACT_WORDS) - {"reactivated"}
+        traces += [_legend_line(f"Major tract {TRACT_WORDS[s]}", STATUS_COLORS[s], "dash" if s == "lost" else "solid")
+                   for s in TRACT_WORDS if s in shown]
+    traces += list(extra_traces)
+
     frames, menus = [], []
     if stim is not None:
         r = stim["region"]
@@ -512,12 +990,13 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
             x=[xyz[r, 0]], y=[xyz[r, 1]], z=[xyz[r, 2]], mode="markers", hoverinfo="text",
             hovertext=[f"stimulated: {names[r]}<br>{stim['plan_text']}"],
             marker=dict(symbol="diamond", size=16, color="#ffff00", line=dict(color="black", width=2)),
-            name=f"stimulated ({'excite' if stim['sign'] > 0 else 'calm'})"))
+            name=f"Stimulated region ({'excite' if stim['sign'] > 0 else 'calm'})"))
         if animate_pulse:
             pw, pk = _pulse(state, stim, xyz, centre, edge_status)
             styles = (dict(size=6, color="#fffbe0", opacity=1.0), dict(size=4, color="#f5a623", opacity=0.6))
             n0 = len(traces)
-            for P, mk, nm in zip((pw, pk), styles, ("pulse (working)", "pulse (weakened)")):
+            for P, mk, nm in zip((pw, pk), styles, ("Signal pulse (working pathway)",
+                                                    "Signal pulse (weakened pathway, slower)")):
                 traces.append(go.Scatter3d(x=P[:, 0, 0], y=P[:, 0, 1], z=P[:, 0, 2], mode="markers", marker=mk,
                                            hoverinfo="skip", name=nm))
             frames = [go.Frame(name=str(f), traces=[n0, n0 + 1], data=[
@@ -528,80 +1007,244 @@ def figure(state: dict, *, activity: dict | None = None, stim: dict | None = Non
                                         args=[None, dict(frame=dict(duration=70, redraw=True), fromcurrent=False,
                                                          transition=dict(duration=0))])])]
 
-    axis = dict(visible=False, showbackground=False)
-    box_mid = box.mean(0)
-    box_half = (box[1] - box[0]).max() / 2 * 1.02
-    scene = dict(xaxis=dict(axis, range=[box_mid[0] - box_half, box_mid[0] + box_half]),
-                 yaxis=dict(axis, range=[box_mid[1] - box_half, box_mid[1] + box_half]),
-                 zaxis=dict(axis, range=[box_mid[2] - box_half, box_mid[2] + box_half]),
-                 aspectmode="cube", bgcolor="#05070d")
-    if focus_camera and hl:
-        scene["camera"] = _camera_on(box_mid, box_half, centre, xyz[hl].mean(0))
-    else:
-        scene["camera"] = dict(eye=dict(x=-1.15, y=0.55, z=0.4))
-    title = f"Patient {state['patient_id'] if state['patient_id'] >= 0 else 'template'}, year {state['year']:.0f}"
-    if stim is not None:
-        title += f": {stim['plan_text']}"
+    # camera
+    mid, half = box.mean(0), (box[1] - box[0]).max() / 2 * 1.02
+    cam = _view_camera(view)
+    ht = _select_tracts(state, [highlight_tract]) if highlight_tract else None
+    if ht is not None and left_only:
+        ht = ht[ht["hemisphere"] != "R"]
+    if ht is not None and len(ht):
+        pts = np.vstack([_tract_geometry(tid, n_tf)[1] for tid in ht["tract_id"]])
+        cam = _camera_on(mid, half, centre, pts.mean(0), eye_dir=list(cam["eye"].values()))
+    elif view == "memory":
+        mem_idx = [i for i in regions.indices_of(config.MEMORY_REGIONS) if vis[i]]
+        cam = _camera_on(mid, half, centre, (xyz[mem_idx].mean(0) + centre) / 2, eye_dir=config.BRAIN3D_VIEWS["memory"])
+    elif focus_camera and hl:
+        cam = _camera_on(mid, half, centre, xyz[hl].mean(0))
+    extra = f": {stim['plan_text']}" if stim is not None else ""
+    return _layout(go.Figure(traces, frames=frames), box, cam, _title(state, extra), height, menus)
+
+
+# ---------- disease decline animation ----------
+_DECLINE: dict = {}
+
+
+def decline_figure(patient: PatientParams, *, tracts="ad", detail: str = "low", height: int = 750,
+                   color_mode: str = config.BRAIN3D_COLOR_MODE) -> go.Figure:
+    """Animated 0-30 years, one frame per disease snapshot (no brain simulation; cached per patient):
+    the cortex glows amber as amyloid builds, then purple as tau spreads; regions turn the same colours;
+    neuron dots show the overactive phase (precomputed activity, demo patients only) and then damage;
+    pathways and tracts fade continuously by now/healthy (the medial-temporal ones first)."""
+    key = (patient.patient_id, repr(tracts), detail, height, color_mode)
+    if key in _DECLINE:
+        return _DECLINE[key]
+    years = list(range(0, config.YEARS + 1, config.YEAR_STEP))
+    states = [pathway_state(patient, y) for y in years]
+    acts = [activity_at(patient, y) for y in years]
+    s0 = states[0]
+    nodes = s0["nodes"]
+    xyz = nodes[["x", "y", "z"]].to_numpy(float)
+    centre = xyz.mean(0)
+    mesh = brain_mesh()
+    traces = [_surface_trace(mesh, nodes, "disease")] if mesh is not None else [_hull_trace(xyz, centre)]
+    surf_idx = 0
+    e = filter_edges(s0, top_n_edges=config.BRAIN3D_DETAIL_EDGES[detail])
+    P, _ = _fibres(e, xyz, centre, config.BRAIN3D_DETAIL_SUBFIBRES[detail], e["ratio"])
+    w = e["w_healthy"].to_numpy()                 # same repeat count as _fibres
+    reps = 1 + np.round((config.BRAIN3D_DETAIL_SUBFIBRES[detail] - 1) * np.sqrt(w / w.max())).astype(int)
+    pos = e.index.to_numpy()                       # edge rows are in the same order every year (same connectome)
+
+    def bg_line(s):
+        if color_mode == "ramp":
+            r = s["edges"]["ratio"].to_numpy()[pos]
+            v = np.repeat(np.repeat(r, reps), config.BRAIN3D_CURVE_POINTS + 1).astype(np.float32)
+            return dict(color=v, colorscale=RAMP, cmin=0, cmax=1, width=1.5)
+        st_ = s["edges"]["status"].to_numpy()[pos]
+        return dict(color=STATUS_COLORS[pd.Series(st_).value_counts().idxmax()], width=1.5)
+
+    bg_idx = len(traces)
+    traces.append(go.Scatter3d(x=P[:, 0], y=P[:, 1], z=P[:, 2], mode="lines", hoverinfo="skip",
+                               line=bg_line(s0), opacity=0.3, name="Background pathways", showlegend=False))
+    n_tf = config.BRAIN3D_TRACT_FIBRES[detail]
+    t0 = _select_tracts(s0, tracts)
+    tract_idx = []
+    for _, r in t0.iterrows():
+        Pt, cl = _tract_geometry(r["tract_id"], n_tf)
+        sty = _tract_style(r["status"], ratio=r["ratio"], color_mode=color_mode)
+        tract_idx.append(len(traces))
+        traces.append(go.Scatter3d(x=cl[:, 0], y=cl[:, 1], z=cl[:, 2], mode="lines", line=sty["halo"],
+                                   opacity=sty["halo_op"], hoverinfo="skip", showlegend=False))
+        traces.append(go.Scatter3d(x=Pt[:, 0], y=Pt[:, 1], z=Pt[:, 2], mode="lines", line=sty["core"],
+                                   opacity=sty["core_op"], hoverinfo="skip", showlegend=False, connectgaps=False))
+    n_per = config.BRAIN3D_DETAIL_NEURONS[detail]
+    cloud = (xyz[:, None] + _neuron_offsets(n_per)).reshape(-1, 3)
+
+    codes = {k: i for i, k in enumerate(NEURON_COLORS)}
+    cols = list(NEURON_COLORS.values())
+    nscale = [[j / len(cols) + d, c] for j, c in enumerate(cols) for d in (0, 1 / len(cols))]
+    nscale[-1][0] = 1.0
+
+    def neuron_colors(s, act):       # numeric codes + a stepped colourscale: much faster than colour strings
+        return np.repeat([codes[v] for v in region_states(s, act)], n_per).astype(np.float32)
+
+    def node_size(act):
+        base = 5 + 13 * nodes["strength"].to_numpy() / nodes["strength"].max()
+        return base if act is None else base * np.clip(act["amplitude_ratio"], 0.4, 2.0)
+
+    neuron_idx = len(traces)
+    traces.append(go.Scatter3d(x=cloud[:, 0], y=cloud[:, 1], z=cloud[:, 2], mode="markers", hoverinfo="skip",
+                               marker=dict(size=1.8, color=neuron_colors(s0, acts[0]), opacity=0.55,
+                                           colorscale=nscale, cmin=-0.5, cmax=len(cols) - 0.5),
+                               showlegend=False))
+    node_idx = len(traces)
+    traces.append(go.Scatter3d(x=xyz[:, 0], y=xyz[:, 1], z=xyz[:, 2], mode="markers", hoverinfo="text",
+                               hovertext=list(nodes["name"]),
+                               marker=dict(size=node_size(acts[0]), color=disease_colors(s0)), showlegend=False))
+    traces += [_legend_dot("Region: healthy", config.BRAIN3D_COLOR_HEALTHY),
+               _legend_dot("Region: amyloid plaques building up", config.BRAIN3D_COLOR_AMYLOID),
+               _legend_dot("Region: tau tangles (later stage)", config.BRAIN3D_COLOR_TAU)]
+    if any(a is not None for a in acts):
+        traces += [_legend_dot("Tissue dots: overactive (bigger region = louder)", NEURON_COLORS["hyperactive"], size=5),
+                   _legend_dot("Tissue dots: quiet", NEURON_COLORS["quiet"], size=5)]
+    traces += [_legend_dot("Tissue dots: damaged", NEURON_COLORS["damaged"], size=5)]
+    traces += [_legend_line(f"Pathway / tract {TRACT_WORDS[s]}", STATUS_COLORS[s], "dash" if s == "lost" else "solid")
+               for s in ("working", "weakened", "lost")]
+
+    frames = []
+    for y, s, act in zip(years, states, acts):
+        ts = _select_tracts(s, tracts).set_index("tract_id").loc[t0["tract_id"]]
+        data, idx = [], []
+        if mesh is not None:
+            data.append(go.Mesh3d(intensity=_disease_intensity(s["nodes"], mesh)))
+            idx.append(surf_idx)
+        data.append(go.Scatter3d(line=bg_line(s)))
+        idx.append(bg_idx)
+        for k, (_, r) in zip(tract_idx, ts.iterrows()):
+            sty = _tract_style(r["status"], ratio=r["ratio"], color_mode=color_mode)
+            data += [go.Scatter3d(line=sty["halo"], opacity=sty["halo_op"]),
+                     go.Scatter3d(line=sty["core"], opacity=sty["core_op"])]
+            idx += [k, k + 1]
+        data += [go.Scatter3d(marker=dict(size=1.8, color=neuron_colors(s, act), opacity=0.55, colorscale=nscale,
+                                          cmin=-0.5, cmax=len(cols) - 0.5)),
+                 go.Scatter3d(marker=dict(size=node_size(act), color=disease_colors(s)))]
+        idx += [neuron_idx, node_idx]
+        nd = s["nodes"]
+        stage = ("healthy" if nd["q_beta"].max() < 0.05 else
+                 "amyloid building" if nd["q_tau"].max() < 0.1 else "tau spreading")
+        worst = ts.sort_values("ratio").iloc[0] if len(ts) else None
+        extra = f" ({stage}); weakest tract: {worst['label']} {worst['pct']:.0f}%" if worst is not None else f" ({stage})"
+        frames.append(go.Frame(name=str(y), data=data, traces=idx, layout=dict(title=dict(text=_title(s, extra)))))
+    anim = dict(frame=dict(duration=900, redraw=True), transition=dict(duration=0), fromcurrent=True)
+    menus = [dict(type="buttons", x=0.01, y=0.02, xanchor="left", yanchor="bottom", showactive=False,
+                  buttons=[dict(label="Play decline", method="animate", args=[None, anim]),
+                           dict(label="Pause", method="animate",
+                                args=[[None], dict(frame=dict(duration=0, redraw=False), mode="immediate")])])]
+    sliders = [dict(active=0, x=0.18, len=0.78, y=0.02, currentvalue=dict(prefix="Year "),
+                    steps=[dict(label=str(y), method="animate",
+                                args=[[str(y)], dict(mode="immediate", frame=dict(duration=0, redraw=True))])
+                           for y in years])]
     fig = go.Figure(traces, frames=frames)
-    fig.update_layout(scene=scene, paper_bgcolor="#05070d", font=dict(color="#e6e6e6"), height=height,
-                      margin=dict(l=0, r=0, t=40, b=0), title=dict(text=title, x=0.01, font=dict(size=14)),
-                      legend=dict(x=0.01, y=0.95, bgcolor="rgba(0,0,0,0.35)", font=dict(size=11, color="#e6e6e6"),
-                                  itemsizing="constant"),
-                      updatemenus=menus, uirevision="brain3d")
+    _layout(fig, _box(mesh, xyz, centre), _view_camera("three_quarter"), frames[0].layout.title.text, height,
+            menus, sliders)
+    _DECLINE[key] = fig
     return fig
 
 
+# ---------- device model (rewire/electrodes.py, built separately; optional) ----------
+def electrodes_module():
+    """rewire.electrodes if it exists and has the expected functions, else None."""
+    try:
+        from . import electrodes
+    except ImportError:
+        return None
+    need = ("pin_traces", "field_values", "montage_to_plan")
+    return electrodes if all(hasattr(electrodes, f) for f in need) else None
+
+
 # ---------- Streamlit ----------
+COLOR_CHOICES = {"disease": "Disease stage (amyloid, then tau)", "amyloid": "Amyloid", "tau": "Tau",
+                 "damage": "Combined damage", "activity": "Brain activity vs healthy", "lobe": "Lobe"}
+VIEW_CHOICES = {"three_quarter": "3/4 view", "lateral": "Side (lateral)", "medial": "Inside (medial)",
+                "top": "Top", "front": "Front", "memory": "Memory circuit"}
+
+
 def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) -> None:
-    """Whole explorer UI. In app.py:  with tab: brain3d.streamlit_tab(st, patient_id, year)
-    patient_id / year only set the first view (e.g. the app's sidebar patient); the tab's own controls still work.
-    (Defaults added by Agent B while Agent A was out of usage; Agent A's queued item.)"""
+    """Whole explorer UI. In app.py:  with tab: brain3d.streamlit_tab(st)  or  streamlit_tab(st, 46, 24).
+    patient_id / year only set the widgets' initial values (None: first demo patient, year 21)."""
     names = regions.names()
-    st.subheader("3D brain: which pathways still work")
-    st.caption("A computer model of an Alzheimer's brain. The simulation has 80 cortical regions; the cortex "
-               "surface, curved fibre bundles and neuron dots are drawing detail, not extra simulated neurons. "
-               "Stimulation strengths are model units, not milliamps. Nothing here is medical advice.")
+    st.subheader("3D brain: pathways, tracts and what stimulation reaches")
+    st.caption("A computer model, not this person's scan. The simulation has 80 cortical regions and the "
+               "connections between them. The named tracts are anatomical drawings whose colour comes from the "
+               "simulated connections they stand for; they are not tractography of this patient. The cortex, "
+               "fibre curves and neuron dots are drawing detail, not extra simulated neurons. Strengths are "
+               "model units, not milliamps. Nothing here is medical advice.")
     ids = demo_patient_ids()
     c1, c2, c3 = st.columns([1, 2, 1])
     options = [TEMPLATE_ID] + ids
-    pid = c1.selectbox("Patient", options, key="b3d_patient", index=options.index(patient_id) if patient_id in options else 0,
+    if patient_id is not None and patient_id not in options:
+        options.append(int(patient_id))                 # any cohort patient works; demo ones have saved results
+    start = options.index(patient_id) if patient_id in options else (1 if ids else 0)
+    pid = c1.selectbox("Patient", options, index=start, key="b3d_patient",
                        format_func=lambda i: "template" if i == TEMPLATE_ID else f"p{i}")
-    y0 = 21 if year is None else int(round(year / config.YEAR_STEP) * config.YEAR_STEP)
+    y0 = 21 if year is None else int(np.clip(round(year / config.YEAR_STEP) * config.YEAR_STEP, 0, config.YEARS))
     year = c2.slider("Years since disease onset", 0, config.YEARS, y0, config.YEAR_STEP, key="b3d_year")
-    color_by = c3.selectbox("Colour regions by", list(COLOR_METRICS) + ["lobe"], key="b3d_color",
-                            format_func=lambda k: k + (" (runs a simulation)" if k == "activity" else ""))
+    view = c3.selectbox("View", list(VIEW_CHOICES), key="b3d_view", format_func=VIEW_CHOICES.get)
     patient = get_patient(pid)
-    with st.spinner("Spreading the disease..."):
+    with st.spinner("Spreading the disease (once per patient)..."):
+        for y in range(0, config.YEARS + 1, config.YEAR_STEP):      # every snapshot, so the slider is instant
+            pathway_state(patient, y)
         state = pathway_state(patient, year)
+        mem = memory_state(patient, year)
+
+    all_tracts, ad_tracts = tract_names(), tract_names(ad_only=True)
+    if "b3d_tracts" not in st.session_state:
+        st.session_state["b3d_tracts"] = ad_tracts
+    d1, d2, d3 = st.columns([1, 2, 1])
+    color_by = d1.selectbox("Colour regions by", list(COLOR_CHOICES), key="b3d_color", format_func=COLOR_CHOICES.get)
+    chosen = d2.multiselect("Major tracts", all_tracts, key="b3d_tracts", format_func=tract_label)
+    b1, b2, b3 = d2.columns(3)
+    b1.button("Alzheimer's tracts", key="b3d_t_ad", on_click=lambda: st.session_state.update(b3d_tracts=ad_tracts))
+    b2.button("All tracts", key="b3d_t_all", on_click=lambda: st.session_state.update(b3d_tracts=all_tracts))
+    b3.button("No tracts", key="b3d_t_none", on_click=lambda: st.session_state.update(b3d_tracts=[]))
+    one = d3.selectbox("Highlight one tract", [None] + all_tracts, key="b3d_one",
+                       format_func=lambda t: "none" if t is None else tract_label(t))
+
     cnt = state["counts"]
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Working pathways", cnt["working"])
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Pathways working", cnt["working"])
     m2.metric("Weakened", cnt["weakened"])
     m3.metric("Lost", cnt["lost"])
+    m4.metric("Memory recall (model)", f"{100 * mem['recall']:.0f}%",
+              f"{100 * (mem['recall'] - mem['recall_healthy']):+.0f} pts vs healthy")
 
-    with st.expander("Pathway filters", expanded=False):
+    with st.expander("Background pathways and looks", expanded=False):
         f1, f2 = st.columns(2)
-        status = [s for s in STATUS_COLORS if f1.checkbox(f"Show {s}", True, key=f"b3d_s_{s}")]
+        status = [s for s in ("working", "weakened", "lost") if f1.checkbox(f"Show {s}", True, key=f"b3d_s_{s}")]
         hemi = f1.radio("Hemisphere", ["both", "left", "right", "between"], horizontal=True, key="b3d_hemi")
-        nets = f2.multiselect("Only these networks (both ends inside)", list(NETWORKS), key="b3d_nets")
         detail = f1.select_slider("Detail", list(config.BRAIN3D_DETAIL_EDGES), config.BRAIN3D_DEFAULT_DETAIL,
                                   key="b3d_detail")
-        top_n = f2.slider("Strongest pathways shown", 50, 3200, config.BRAIN3D_DETAIL_EDGES[detail], 50,
-                          key=f"b3d_topn_{detail}")          # new key per level -> resets to that level's count
-        surf = f1.radio("Cortex surface", ["plain", "damage"], horizontal=True, key="b3d_surf",
-                        format_func=lambda k: "glass" if k == "plain" else "tinted by damage")
+        surf = f1.radio("Cortex surface", ["disease", "plain", "damage"], horizontal=True, key="b3d_surf",
+                        format_func={"disease": "glows amyloid, then tau", "plain": "clear glass",
+                                     "damage": "damage heat map"}.get)
+        cmode = f1.radio("Pathway colours", ["ramp", "bins"], horizontal=True, key="b3d_cmode",
+                         format_func={"ramp": "smooth (by % of healthy)", "bins": "three bins"}.get)
         neurons = f1.checkbox("Neuron dots around regions", True, key="b3d_neurons")
+        nets = f2.multiselect("Only these networks (both ends inside)", list(NETWORKS), key="b3d_nets")
+        top_n = f2.slider("Background pathways shown", 50, 3200, config.BRAIN3D_DETAIL_EDGES[detail], 50,
+                          key=f"b3d_topn_{detail}")          # new key per level -> resets to that level's count
         min_w = f2.slider("Minimum healthy weight", 0.0, 0.5, float(config.BRAIN3D_MIN_WEIGHT), 0.01, key="b3d_minw")
+        show_mem = f2.checkbox("Ring the memory regions", True, key="b3d_mem")
 
     h1, h2, h3 = st.columns([3, 1, 1])
     hl = h1.multiselect("Highlight regions", list(range(len(names))), key="b3d_hl", format_func=lambda i: names[i])
     only = h2.checkbox("Only their pathways", False, key="b3d_only")
     focus = h3.checkbox("Focus camera", False, key="b3d_focus")
 
-    stim = None
-    with st.expander("Experiment: stimulate a region", expanded=False):
-        st.caption("Runs one simulation (a few seconds) with and without stimulation on the same noise, and shows "
-                   "what changed. Strength is in model units (0-1).")
+    stim, stim_region, field, reactivation, extra, device_note = None, None, None, None, [], None
+    with st.expander("Experiment: stimulate one region", expanded=False):
+        st.caption("Choosing a region shows its field spread on the cortex and the tracts it reaches (no "
+                   "simulation). 'Stimulate' runs one simulation (a few seconds) with and without stimulation on "
+                   "the same noise. Strength is in model units (0-1).")
         deep = st.checkbox("Deep (DBS) mode: allow regions scalp devices can't focus on", False, key="b3d_deep")
         allowed = regions.allowed_regions("dbs" if deep else "tdcs_tms")
         e1, e2, e3, e4 = st.columns([3, 1, 1, 1])
@@ -609,6 +1252,18 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
         sign = e2.radio("Action", [1, -1], key="b3d_sign", format_func=lambda s: "excite" if s > 0 else "calm")
         amp = e3.slider("Strength", 0.0, 1.0, 0.5, 0.05, key="b3d_amp")
         wave = e4.selectbox("Waveform", list(config.WAVEFORMS), key="b3d_wave")
+        if st.checkbox("Show this region's field on the brain", True, key="b3d_preview"):
+            stim_region = region
+        pre = precomputed_stage(patient, year)
+        if pre is not None:
+            st.write("Already computed for this patient and stage (from the optimizer run, not re-run here):")
+            tbl = pre["methods"].rename(columns={"percent_restored": "% restored"}).round(3)
+            st.dataframe(tbl, hide_index=True, width="stretch")
+            sc = pre["scan"]
+            if len(sc) and (sc["region"] == region).any():
+                r0 = sc[sc["region"] == region].iloc[0]
+                st.caption(f"Saved single-region scan for {names[region]}: D {r0['D']:.2f}, "
+                           f"{r0['percent_restored']:.0f}% restored, recall {r0['recall']:.2f}.")
         if st.button("Stimulate", key="b3d_go"):
             with st.spinner("Simulating..."):
                 st.session_state["b3d_stim"] = (pid, year, stim_effect(patient, year, region, sign, amp, wave))
@@ -619,20 +1274,38 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
                 del st.session_state["b3d_stim"]
                 stim = None
 
-    activity = None
-    if color_by == "activity" or stim is not None:
-        with st.spinner("Simulating brain activity..."):
-            activity = stim["treated"] if stim is not None else activity_state(patient, year)
+    el = electrodes_module()
+    with st.expander("Device: scalp electrodes or a deep (DBS) lead", expanded=False):
+        st.caption("Research model, not medical advice. mA and V/m here are an illustrative mapping of the simulated "
+                   "field to a device setting, not a dose; inside the model, strengths are model units.")
+        if el is None:
+            st.info("The electrode / device model (rewire/electrodes.py) is not available in this build.")
+        else:
+            try:
+                device_note, field, extra, reactivation = _device_panel(st, el, patient, year, pid)
+            except (AttributeError, TypeError, KeyError, ValueError) as err:
+                st.warning(f"Device model error: {err}")
+                field, extra, reactivation = None, [], None
 
-    fig = figure(state, activity=activity, stim=stim, color_nodes_by=color_by, edge_status=tuple(status),
-                 hemisphere=hemi, networks=nets or None, min_weight=min_w, top_n_edges=top_n, detail=detail,
-                 highlight_regions=hl, only_highlight_pathways=only, focus_camera=focus, surface_by=surf,
-                 show_neurons=neurons)
+    activity = stim["treated"] if stim is not None else activity_at(patient, year)   # precomputed: instant
+    if activity is None and color_by == "activity":
+        with st.spinner("Simulating brain activity (one run)..."):
+            activity = activity_state(patient, year)
+
+    fig = figure(state, activity=activity, stim=stim, color_nodes_by=color_by if stim is None else "disease",
+                 edge_status=tuple(status), hemisphere=hemi, networks=nets or None, min_weight=min_w,
+                 top_n_edges=top_n, detail=detail, highlight_regions=hl, only_highlight_pathways=only,
+                 focus_camera=focus, surface_by=surf, show_neurons=neurons, tracts=chosen or "none",
+                 highlight_tract=one, view=view, memory=mem if show_mem else None, stim_region=stim_region,
+                 field=field, reactivation=reactivation, extra_traces=extra, color_mode=cmode)
     st.plotly_chart(fig, width="stretch")
-    st.caption("Green: pathway at 80%+ of healthy strength. Amber: 40-80%. Red: under 40%. Thicker, brighter "
-               "bundles = stronger healthy connection. Big spheres = hub regions (or how much the stimulation moved "
-               "them). Neuron dots: blue healthy, red hyperactive, violet quiet, brown damaged. After a stimulation, "
-               "press Play pulse to watch the signal spread (slower on weakened pathways, none on lost ones).")
+    st.caption(f"Cyan: pathway or tract at 80%+ of its healthy strength. Amber: 40-80%. Red, dashed and faint: "
+               f"under 40% (smooth mode blends between these by the exact %). Bright green: reactivated (the stimulation moved its regions' activity back toward "
+               f"healthy). Pink rings: the regions the memory model reads ({', '.join(config.MEMORY_REGIONS)}); "
+               f"model recall here is {100 * mem['recall']:.0f}% vs {100 * mem['recall_healthy']:.0f}% healthy. "
+               f"Hover a diamond on a tract for what it does and its Alzheimer's note.")
+    if device_note:
+        st.caption(device_note)
 
     if stim is not None:
         a, b, c = st.columns(3)
@@ -640,12 +1313,103 @@ def streamlit_tab(st, patient_id: int | None = None, year: float | None = None) 
                  delta_color="inverse")
         b.metric("% restored", f"{stim['percent_restored']:.0f}%")
         c.metric("Memory recall", f"{stim['recall_after']:.2f}", f"{stim['recall_after'] - stim['recall_before']:+.2f}")
+        carry = tracts_carrying(state, stim["region"])
+        if len(carry):
+            st.write("Tracts this stimulation reaches: " + ", ".join(
+                f"{r['label']} ({r['hemisphere']})" for _, r in carry.iterrows()))
         order = np.argsort(-np.abs(stim["change_pct"]))[:10]
         st.write("Regions the stimulation moved most")
         st.dataframe(pd.DataFrame({"region": [names[i] for i in order],
                                    "network": [network_of(names[i]) for i in order],
-                                   "amplitude change %": np.round(stim["change_pct"][order], 1)}),
+                                   "amplitude change %": np.round(stim["change_pct"][order], 1),
+                                   "reactivated": [i in set(stim["reactivated_regions"]) for i in order]}),
+                     hide_index=True, width="stretch")
+    elif stim_region is not None:
+        carry = tracts_carrying(state, stim_region)
+        if len(carry):
+            st.caption(f"A stimulation at {names[stim_region]} would reach: " + ", ".join(
+                f"{r['label']} ({r['hemisphere']})" for _, r in carry.iterrows()) + ".")
+
+    tt = tract_state(state)
+    tt = tt[tt["tract"].isin(chosen)] if chosen else tt.iloc[0:0]
+    if len(tt):
+        st.write("Major tracts at this stage")
+        st.dataframe(pd.DataFrame({"tract": tt["label"], "side": tt["hemisphere"],
+                                   "% of healthy": tt["pct"].round(0), "status": tt["status"],
+                                   "Alzheimer's note": tt["ad_note"], "source": tt["source"]}),
                      hide_index=True, width="stretch")
     if hl:
         st.write("Pathways of the highlighted regions")
         st.dataframe(pathway_table(state, hl, tuple(status)).round(3), hide_index=True, width="stretch")
+
+    with st.expander("Play the decline: years 0 to 30", expanded=False):
+        st.caption("Amyloid comes first (the cortex and regions glow orange), then, for demo patients, the "
+                   "overactive phase (red tissue dots, bigger regions), then tau spreads from the medial temporal "
+                   "lobe (purple) and the tracts fade from cyan to amber to red, the parahippocampal "
+                   "cingulum and inferior longitudinal tracts first. Built from the saved disease snapshots (no simulation); press Play.")
+        if st.checkbox("Show the animation", False, key="b3d_decline"):
+            st.plotly_chart(decline_figure(patient, tracts=chosen or "ad", color_mode=cmode), width="stretch")
+
+
+def _device_panel(st, el, patient, year, pid):
+    """Device mode on top of rewire/electrodes.py (built separately). Returns (note, field, pin traces, result)."""
+    presets = dict(getattr(el, "PRESETS", {}) or {})
+    sites = el.electrode_table()["name"].tolist() if hasattr(el, "electrode_table") else []
+    modes = (["preset"] if presets else []) + (["custom"] if sites else [])
+    if not modes:
+        st.info("The device model has no presets or 10-20 sites yet.")
+        return None, None, [], None
+    choice = st.radio("Montage", modes, horizontal=True, key="b3d_dev_mode",
+                      format_func=lambda m: "preset from studies" if m == "preset" else "place anode and cathode")
+    if choice == "preset":
+        name = st.selectbox("Preset", list(presets), key="b3d_dev_preset", format_func=lambda k: k.replace("_", " "))
+        pr = presets[name]
+        montage, waveform, mode = tuple(map(tuple, pr["montage"])), pr.get("waveform", "steady"), pr.get("mode", "tdcs")
+        if pr.get("note"):
+            st.caption(pr["note"])
+    else:
+        g1, g2, g3, g4 = st.columns(4)
+        anode = g1.selectbox("Anode (+)", sites, index=sites.index("F3") if "F3" in sites else 0, key="b3d_dev_anode")
+        rest = [x for x in sites if x != anode]
+        cathode = g2.selectbox("Cathode (-)", rest, index=rest.index("Fp2") if "Fp2" in rest else 0,
+                               key="b3d_dev_cathode")
+        cap = float(getattr(config, "DEVICE_MAX_MA", config.BRAIN3D_DEVICE_MAX_MA))
+        ma = g3.slider("Current, mA (illustrative, not a dose)", 0.1, cap, min(2.0, cap), 0.1, key="b3d_dev_ma",
+                       help="Illustrative mapping of the simulated field to a device setting, not a dose.")
+        waveform = g4.selectbox("Waveform", list(config.WAVEFORMS), key="b3d_dev_wave",
+                                format_func={"steady": "steady (tDCS)", "10hz": "10 Hz (tACS)",
+                                             "40hz": "40 Hz (tACS)"}.get)
+        montage, mode = ((anode, ma), (cathode, -ma)), "tdcs"
+    if hasattr(el, "validate"):
+        el.validate(montage, mode)                       # plain ValueError if a real device couldn't do it
+    field = np.asarray(el.field_values(montage, mode), float)
+    pins = list(el.pin_traces(montage, mode))
+    plan = el.montage_to_plan(montage, waveform, mode)
+    st.caption("In the model this becomes: " + plan.to_text(regions.names()))
+    result = None
+    key = (pid, year, montage, waveform, mode)
+    if hasattr(el, "reactivation") and st.button("Stimulate with this device (one simulation)", key="b3d_dev_go"):
+        with st.spinner("Simulating..."):
+            st.session_state["b3d_dev_result"] = (key, el.reactivation(_context(patient, year), montage, waveform, mode))
+    saved = st.session_state.get("b3d_dev_result")
+    note = ("Pins on the scalp (red anode, blue cathode) or the DBS lead. The glow on the cortex is the device "
+            "model's estimated field. mA and V/m are an illustrative mapping of the simulated field to a device "
+            "setting, not a dose. Research model, not medical advice.")
+    if saved is not None and saved[0] == key:
+        result = saved[1]
+        a, b, c, d, e = st.columns(5)
+        a.metric("Distance to healthy (D)", f"{result['D_after']:.2f}", f"{result['D_after'] - result['D_before']:+.2f}",
+                 delta_color="inverse")
+        b.metric("% restored", f"{result['percent_restored']:.0f}%")
+        c.metric("Memory recall", f"{result['recall_after']:.2f}",
+                 f"{result['recall_after'] - result['recall_before']:+.2f}")
+        d.metric("Regions reactivated", len(reactivated_regions(result)), help="Region activity moved back toward "
+                 "healthy: the steadier measure.")
+        e.metric("Pathways reactivated", f"{result.get('n_reactivated', 0)}",
+                 f"{result.get('n_worsened', 0)} worsened", delta_color="off",
+                 help="Pathway FC from one 10 s run is noisy: compare reactivated with worsened.")
+        note += (f" Bright green: {len(reactivated_regions(result))} regions (steadier, by activity) and "
+                 f"{result.get('n_reactivated', 0)} pathways moved back toward healthy, while "
+                 f"{result.get('n_worsened', 0)} pathways moved away. Pathway counts use a noisy measure (one 10 s "
+                 "run): read them as indicative.")
+    return note, field, pins, result

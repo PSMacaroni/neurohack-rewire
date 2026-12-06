@@ -78,19 +78,15 @@ def test_stim_effect_excite_raises_target():
 
 def test_tracts_table_and_state():
     t = brain3d.load_tracts()
-    need = {"cingulum", "fornix", "uncinate", "phc_cingulum", "ilf", "ifof", "slf", "cc_genu", "cc_body",
-            "cc_splenium", "dmn_mpfc", "dmn_angular", "atr", "str", "ptr"}
-    assert need <= set(t["tract"])
-    names = set(regions.names())
-    for pairs in t["pairs"]:
-        for p in pairs.split(";"):
-            assert all(n == "*" or n in names for n in p.split("-"))
+    from rewire import tracts as tracts_mod
+    assert set(t["label"]) == set(tracts_mod.TRACTS)    # one drawing (or more) per rewire/tracts.py tract, nothing else
+    assert "fornix" not in set(t["tract"])               # not in the 80-region model, so not drawn
     xyz = brain3d.pathway_state(P, 0)["nodes"][["x", "y", "z"]].to_numpy()
     lo, hi = xyz.min(0) - 30, xyz.max(0) + 30          # waypoints mapped into region space land in the brain
     assert all(((w >= lo) & (w <= hi)).all() for w in t["waypoints"])
     assert (brain3d.tract_state(brain3d.pathway_state(P, 0))["status"] == "working").all()
     s18 = brain3d.tract_state(brain3d.pathway_state(P, 18)).groupby("tract")["ratio"].mean()
-    assert s18["fornix"] < s18["cc_body"]               # medial-temporal tracts fade first (tau starts there)
+    assert s18["phc_cingulum"] < s18["cc_splenium"]     # medial-temporal tracts fade first (tau starts there)
     late = brain3d.tract_state(brain3d.pathway_state(P, 27))
     assert (late["status"] == "lost").all()
 
@@ -100,7 +96,7 @@ def test_views_tracts_memory_decline():
     mem = brain3d.memory_state(P, 21)
     assert set(mem["regions"]) == set(regions.indices_of(brain3d.config.MEMORY_REGIONS))
     assert 0 <= mem["recall"] <= mem["recall_healthy"] + 0.05
-    for kw in (dict(view="memory"), dict(view="medial", highlight_tract="fornix"), dict(view="top", tracts="all"),
+    for kw in (dict(view="memory"), dict(view="medial", highlight_tract="phc_cingulum"), dict(view="top", tracts="all"),
                dict(stim_region=PREC, color_mode="bins"), dict(surface_by="disease", tracts=["cingulum"])):
         t0 = time.perf_counter()
         fig = brain3d.figure(s, memory=mem, **kw)

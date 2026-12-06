@@ -57,7 +57,7 @@ save(lambda: brain3d.figure(brain3d.pathway_state(T, 24), color_nodes_by="tau", 
                             hemisphere="left", networks=["Default mode", "Memory / temporal"], color_mode="bins"),
      "y24_filtered_bins")
 save(lambda: brain3d.figure(s21, view="memory", memory=brain3d.memory_state(T, 21),
-                            tracts=["fornix", "phc_cingulum", "cingulum"]), "y21_memory_circuit")
+                            tracts=["phc_cingulum", "cingulum", "dmn"]), "y21_memory_circuit")
 save(lambda: brain3d.figure(s21, highlight_tract="uncinate"), "y21_highlight_uncinate")
 save(lambda: brain3d.figure(s21, highlight_regions=[prec], only_highlight_pathways=True, focus_camera=True),
      "y21_precuneus")
