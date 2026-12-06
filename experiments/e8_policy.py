@@ -11,6 +11,10 @@ restored(optimizer), only where the optimizer beats 2x noise; top-3 hit = optimi
 policy's 3 best-scored regions; time per recommendation.
 
     python experiments\\e8_policy.py [--workers 6]
+    python experiments\\e8_policy.py --split val --variants --limit 20 --out DIR   # try variants on val
+
+--variants adds "policy_top2": the surrogate's two best distinct regions, each at the policy's strength (a third
+of the optimizer's year-24 plans use 2 targets). With --out, the summary and figure go to that folder too.
 
 Writes results/e8/<id>_y<year>.json (resumable), results/e8_summary.csv, results/figures/e8_policy.png.
 """
@@ -70,12 +74,14 @@ def main():
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--limit", type=int, default=None, help="only the first N test patient-stages (a quick check)")
     ap.add_argument("--out", default=None, help="folder for per-patient files (default results/e8)")
+    ap.add_argument("--split", default="test", choices=["test", "val"], help="val: compare variants without test")
+    ap.add_argument("--variants", action="store_true", help="also score policy_top2")
     a = ap.parse_args()
     global OUT
     if a.out:
         OUT = Path(a.out)
     OUT.mkdir(parents=True, exist_ok=True)
-    train, test = policy.load_cohort("train"), policy.load_cohort("test")
+    train, test = policy.load_cohort("train"), policy.load_cohort(a.split)
     sur = policy.SurrogatePolicy.load()
     nn = {y: policy.NearestNeighborPolicy().fit([r["features"] for r in train if r["year"] == y],
                                                 [r["best"] for r in train if r["year"] == y])
@@ -92,6 +98,10 @@ def main():
             hits.append(opt_region in top3)
         plans = {"policy": pol.to_dict(), "nearest": nn[r["year"]].recommend(f),
                  "average_brain": template_plan(r["year"]).to_dict()}
+        if a.variants and pol.targets:
+            second = next(pl.targets[0] for _, pl in sur.ranked(f) if pl.targets[0].region != pol.targets[0].region)
+            plans["policy_top2"] = Plan([pol.targets[0], Target(second.region, second.sign, pol.targets[0].amplitude)],
+                                        label="policy_top2").to_dict()
         jobs.append((r, plans, ms, str(OUT)))
     with Pool(a.workers) as pool:
         pool.map(run_one, jobs)
@@ -102,18 +112,20 @@ def main():
     wide_J = per.pivot_table(index=["year", "patient_id"], columns="method", values="J")
     wide_R = per.pivot_table(index=["year", "patient_id"], columns="method", values="percent_restored")
     thr = 200 * config.NOISE_FLOOR_D
+    methods = [m for m in METHODS + ["policy_top2"] if m in per.method.unique()]
+    dest = OUT if a.out else config.RESULTS_DIR
     rows = []
     for year in sorted(per.year.unique()):
         J, R = wide_J.loc[year], wide_R.loc[year]
         real = R.optimizer > thr
-        for m in METHODS:
+        for m in methods:
             rows.append({"year": year, "method": m, "n": len(J), "median_J": J[m].median(),
                          "median_regret": (J[m] - J.optimizer).median(),
                          "median_restored": R[m].median(),
                          "median_share_of_optimizer": (R[m][real] / R.optimizer[real]).median() if real.any() else np.nan,
                          "n_optimizer_beats_noise": int(real.sum())})
     summ = pd.DataFrame(rows)
-    summ.to_csv(config.RESULTS_DIR / "e8_summary.csv", index=False, float_format="%.4f")
+    summ.to_csv(dest / "e8_summary.csv", index=False, float_format="%.4f")
     print(summ.round(3).to_string(index=False))
     if hits:
         print(f"top-3 hit rate (optimizer's main region in the policy's top 3): {np.mean(hits):.0%} of {len(hits)}")
@@ -125,7 +137,8 @@ def main():
     import matplotlib.pyplot as plt
     years = sorted(per.year.unique())
     fig, axes = plt.subplots(1, len(years), figsize=(5 * len(years), 4), squeeze=False)
-    colors = {"optimizer": "#7f7f7f", "policy": "#d95f02", "nearest": "#1b9e77", "average_brain": "#7570b3"}
+    colors = {"optimizer": "#7f7f7f", "policy": "#d95f02", "nearest": "#1b9e77", "average_brain": "#7570b3",
+              "policy_top2": "#e7298a"}
     for ax, year in zip(axes[0], years):
         g = summ[summ.year == year]
         ax.bar(g.method, g.median_restored, color=[colors[m] for m in g.method])
@@ -134,10 +147,10 @@ def main():
         ax.set_title(f"Year {year}: policy gets {s:.0%} of the optimizer's benefit (median)" if s == s
                      else f"Year {year}", fontsize=10)
         ax.set_ylabel("median % of healthy pattern restored")
-    fig.suptitle(f"New patients ({wide_J.index.get_level_values('patient_id').nunique()} test patients): "
+    fig.suptitle(f"New patients ({wide_J.index.get_level_values('patient_id').nunique()} {a.split} patients): "
                  "policy in milliseconds vs optimizer in minutes", fontsize=10)
     fig.tight_layout()
-    out = config.FIG_DIR / "e8_policy.png"
+    out = (OUT if a.out else config.FIG_DIR) / "e8_policy.png"
     fig.savefig(out, dpi=150)
     print(f"saved {out}")
 
