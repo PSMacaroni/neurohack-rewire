@@ -148,3 +148,6 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 - 2026-12-06 10:53 · Agent B · Under the hood: pipeline diagram top-to-bottom (readable), limit 10 uses the final E3 numbers (5.9% / 2.7%, recall 0.30 → 0.42) · app.py, docs/UNDER_THE_HOOD.md
 - 2026-12-06 10:53 · Agent B · DEMO click path: intro player, policy tiles, saved briefing clips, two-patients section · docs/DEMO.md
 - 2026-12-06 10:55 · Agent B · Screenshots retaken after the final polish (new pipeline diagram) · docs/img/*.jpg
+- 2026-12-06 10:44 · Agent A · 3D legend: removed the per-status counts (they disagreed with the tiles above the plot) · rewire/brain3d.py
+- 2026-12-06 10:59 · Agent A · Pitch deck (13 slides, speaker notes on PITCH's 3-minute timing; artifact outside the repo) and a one-page presenter sheet · docs/PRESENTER_SHEET.md, docs/MESSAGES.md
+- 2026-12-06 11:00 · Agent A · Devpost gallery: swapped in the new Treat and Under-the-hood screenshots, added two-patients (13 images) · none (Devpost only)
