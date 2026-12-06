@@ -168,3 +168,49 @@ BRAIN3D_PULSE_MAX_EDGES = 40   # strongest pathways from the target that carry a
 BRAIN3D_MIN_WEIGHT = 0.0       # default minimum healthy weight (max weight is 1)
 BRAIN3D_HULL_SCALE = 1.15      # fallback shell (no mesh file) pushed out from the centroid (our guess)
 BRAIN3D_FOCUS_ZOOM = 0.6       # camera distance when focused on a region (default view ~1.4) (our guess)
+BRAIN3D_TRACT_FIBRES = {"low": 10, "medium": 18, "high": 28}   # drawn fibres per named tract bundle (our guess)
+BRAIN3D_TRACT_POINTS = 40      # spline samples per tract fibre
+BRAIN3D_TRACT_RADIUS = 2.5     # SD of a tract fibre's waypoint jitter, region units (~mm) (our guess)
+BRAIN3D_TRACT_CORE_WIDTH = 2.5 # tract fibre line width
+BRAIN3D_TRACT_HALO_WIDTH = 16  # wide faint line under each tract for the glow (our guess)
+BRAIN3D_TRACT_OPACITY = {"working": 0.8, "weakened": 0.6, "lost": 0.3}   # (our guess)
+BRAIN3D_BACKGROUND_DIM = 0.35  # generic region-to-region fibres are dimmed by this when tracts are shown (our guess)
+BRAIN3D_DIM_OTHERS = 0.12      # opacity factor for everything else when one tract is highlighted (our guess)
+BRAIN3D_STIM_TRACT_REACH = 0.3 # a tract "carries" a stimulation if an end region gets >= this field weight (our guess)
+BRAIN3D_GLOW_OPACITY = 0.55    # stimulation field glow on the cortex (our guess)
+BRAIN3D_VIEWS = {              # camera eye per preset view (scene units; brain cube ~[-0.5, 0.5])
+    "three_quarter": (-1.25, 0.65, 0.55), "lateral": (-1.9, 0.0, 0.15), "medial": (1.9, 0.0, 0.15),
+    "top": (0.0, -0.01, 2.0), "front": (0.0, 1.9, 0.25), "memory": (1.1, -0.35, -0.2)}
+BRAIN3D_COLOR_HEALTHY = "#d6f3ff"  # region colour with no disease
+BRAIN3D_COLOR_AMYLOID = "#ffa630"  # blended in by amyloid damage
+BRAIN3D_COLOR_TAU = "#c23cff"      # then by tau damage
+BRAIN3D_REACTIVATE_MIN = 0.05  # a region is "reactivated" if stimulation moves its amplitude this much closer to
+                               # healthy (|untreated - 1| - |treated - 1|, same noise seed) (our guess)
+BRAIN3D_COLOR_REACTIVATED = "#39ff7a"  # bright green
+BRAIN3D_DEVICE_MAX_MA = 2.0    # scalp device current slider limit, mA (usual tDCS ceiling)
+
+# ---------- Electrodes (device model) ----------
+# mA and V/m only map a real device onto the model; the model itself runs in model units (A_MAX_STIM).
+DEVICE_MAX_MA = 2.0            # total injected current cap for scalp tDCS/tACS, mA (usual 2 mA ceiling)
+ELECTRODE_SIGMA = 0.33         # effective tissue conductivity, S/m (our guess; grey matter ~0.27-0.33)
+ELECTRODE_SOFTENING_MM = 10.0  # point source softened as (d^2 + s^2)^1.5: stands in for pad size and skull
+                               # smearing (our guess). 0 = bare point source (peak 1.3 V/m on the pial surface)
+ELECTRODE_CAL_PRESET = "dlpfc_f3_fp2"  # montage used to set the field's global scale
+ELECTRODE_CAL_V_PER_M = 0.4    # its 99th-percentile |E| on the pial surface at 2 mA, V/m. Middle of 0.2-0.55
+                               # (Caulfield et al. 2022, 2 mA); one global scale (our choice)
+ELECTRODE_E_REF = 0.5          # field that gives full model amplitude A_MAX_STIM, V/m (our guess)
+ELECTRODE_FOCUS_FRACTION = 0.6 # region counts as stimulated at >= this fraction of the peak field (Luppi et al. 2026)
+ELECTRODE_MAX_TARGETS = MAX_TARGETS  # device plans keep at most this many regions (same cap as the optimizer)
+ELECTRODE_SEARCH_MA = (0.5, 1.0, 1.5, 2.0)  # currents tried by plan_to_montage (our choice)
+ELECTRODE_SPILL_WEIGHT = 0.25  # plan_to_montage score = fraction achieved - this * off-target amplitude (our guess)
+ELECTRODE_RING_SIZE = 4        # HD 4x1: centre electrode + its 4 nearest neighbours as returns
+ELECTRODE_PIN_OFFSET = 8.0     # pins drawn this far outside their cortex point, region-table units (visual)
+DBS_MAX_MA = 3.0               # single-lead current cap, mA (our guess; ADvance used ~3-3.5 V, ~1 kOhm)
+DBS_FALLOFF_MM = 10.0          # DBS field ~ exp(-d / this) between region centres, mm (our guess)
+ELECTRODE_FC_REACTIVATE_MIN = 0.02  # pathway "reactivated" if its FC moves this much closer to healthy, same noise
+                               # seed (our guess; a 2 mA preset moves its own pathways by at most ~0.05)
+ELECTRODE_AMP_REACTIVATE_MIN = 0.05  # region "reactivated" if amplitude moves this much closer to healthy (our
+                               # guess; same as BRAIN3D_REACTIVATE_MIN)
+BRAIN3D_COLOR_MODE = "ramp"    # "ramp": continuous colour by now/healthy; "bins": the three status colours
+BRAIN3D_RAMP = ((0.0, "#ff4040"), (0.4, "#ff5a30"), (0.8, "#ffb020"), (0.9, "#e8e070"), (1.0, "#2ee6d6"))
+                               # now/healthy -> colour. Stretched near 1 so the early 1-5% losses show (our guess)
