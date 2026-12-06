@@ -765,9 +765,10 @@ with tab_h:
         ui.section(st, "01 · pipeline", "How it works")
         st.graphviz_chart("""
         digraph {
-          bgcolor="transparent"; rankdir=LR; pad=0.25; nodesep=0.35; ranksep=0.45;
+          bgcolor="transparent"; rankdir=TB; pad=0.25; nodesep=0.5; ranksep=0.35;
           node [shape=box, style="rounded,filled", fillcolor="#111622", color="#2a3346", fontcolor="#e0ebfd",
-                fontname="Helvetica", fontsize=14, penwidth=1.2, margin="0.18,0.1"];
+                fontname="Helvetica", fontsize=13, penwidth=1.2, margin="0.2,0.1"];
+          {rank=same; d; s;} {rank=same; b; m;} {rank=same; j; o;}
           edge [color="#6f7d96", arrowsize=0.7, penwidth=1.1];
           p [label="Virtual patient\\n(200, varied knobs)"]; d [label="Disease engine\\namyloid + tau spread\\n30 years"];
           b [label="Brain model\\n80 Hopf oscillators\\nHCP connectome"]; r [label="Readouts\\nalpha rhythm, power"];

@@ -145,3 +145,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 - 2026-12-06 10:44 · Agent B · Screenshots retaken (voice player in the sidebar); new 9_two_patients.jpg in README and the Devpost gallery list · docs/img/*.jpg, README.md, docs/SUBMIT.md, docs/MESSAGES.md
 - 2026-12-06 10:49 · Agent B · Polish P1-P6 from Agent A's click-through: policy tiles (recall, J), all bar labels, 'same as' deltas, 2-decimal strengths, pathways table fits, short memory label; 9 pathway colours; visible marker lines · app.py, docs/MESSAGES.md
 - 2026-12-06 10:50 · Agent B · Screenshots retaken after polish P1-P6 · docs/img/*.jpg
+- 2026-12-06 10:53 · Agent B · Under the hood: pipeline diagram top-to-bottom (readable), limit 10 uses the final E3 numbers (5.9% / 2.7%, recall 0.30 → 0.42) · app.py, docs/UNDER_THE_HOOD.md

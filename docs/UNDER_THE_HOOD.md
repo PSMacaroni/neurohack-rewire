@@ -33,7 +33,7 @@
 7. **The device model is simple on purpose.** Electrodes are point sources in a uniform medium, with no skull, scalp or folding. The milliamp values only map a device onto the model's units; they are illustrative, not a dose or a device setting. Deep regions are mostly out of scalp reach, which the app says when it happens.
 8. **Named pathways are stand-ins.** With cortex-only regions, a tract is approximated by the links between its end regions, not its real white-matter course, and in our spread model the tracts fail almost together (years 21-27) rather than parahippocampal cingulum and fornix first.
 9. **The learned policy proposes steady targets only, at a typical strength for the stage**, so it trails the full optimizer where rhythms or a patient-specific strength help.
-10. **Effects are small.** Typical best single plans move D by about 10% at year 24. We show the noise band on every chart so small effects aren't oversold.
+10. **Effects are small.** Across 30 held-out patients the personalized plan restores a median 5.9% of the healthy rhythm pattern at year 18 and 2.7% at year 24 (where the gain is mostly memory: recall 0.30 → 0.42). We show the noise band (±3.4%) on every chart so small effects aren't oversold.
 
 Full record of every number and decision: `docs/LAB_NOTEBOOK.md`. Plan: `docs/BRIEF.md`.
 
