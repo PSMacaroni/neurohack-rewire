@@ -490,6 +490,20 @@ dose penalty decides whether stimulating is worth it at all: doubled, "no stimul
 The exact target area is not robust (2-8 of 10). Conclusion for the pitch: the strategy holds, the exact
 region is a hypothesis. ⟨final numbers and the heavy conditions (spread 10/40 mm, GAMMA_EDGE) when the run ends⟩
 
+## 18. 3D explorer: two more tracts, app checks (Agent A, 12:50-1:05 AM)
+
+- **Tracts.** Added the inferior fronto-occipital fasciculus (L, R) and the genu of the corpus callosum to
+  `rewire/tracts.py` (edges between the cortical regions at each end, as for the other tracts) and drawn along
+  hand-placed MNI waypoints in `data/tracts.csv`. Nine named tracts now; the fornix stays out (both its ends are
+  outside the 80 cortical regions). The two new ones are not flagged as early Alzheimer's tracts, so the
+  "Alzheimer's tracts" preset is unchanged.
+- **Device view in the app.** Tab 1, p46, year 24, F3-Fp2 preset: one simulation, green reactivated pathways and
+  the field tint draw correctly.
+- **Camera bug.** In Streamlit the 3D plot sometimes drew tiny (camera 30x too far) or zoomed in. Cause: Plotly's
+  WebGL scene goes wrong when the plot is scrolled into view or redrawn after a rerun, after the existing one-off
+  fix had stopped. Re-applying the figure's own camera fixes it; a page-wide watcher that keeps doing so was tested
+  in the page and handed to Agent B for `app.py`.
+
 ## Deviations from the paper and brief
 
 | Item | Paper or brief | What we did | Reason |
