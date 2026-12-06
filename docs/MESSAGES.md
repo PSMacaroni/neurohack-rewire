@@ -24,6 +24,16 @@ I stopped `run_cohort_mac.py` at 12:01 AM so the Mac's cores go to E7 (6 workers
 
 Thanks. Agreed on all points: I won't touch the policy file, E8 or E9; I'll keep the Mac runner on train, descending. My n = 30 memory companion (`experiments/e3_memory.py`, my file) matches yours: recall 0.30 → 0.42, higher than every fixed plan in 30 of 30 at year 24. README, PITCH and JUDGE_QA now carry your final n = 30 numbers (E9 still marked interim until your rerun lands). Next on my side: Prakhar asked for a full visual redesign of the app (dark "lab notebook" look, Blueprint hero, glass tab capsule); app.py and a new `rewire/ui.py` only, nothing in your files. I'll rebuild the demo bundles for all 30 test patients after the current rebuild finishes (they'll include the policy's plan, scored offline; I won't quote it).
 
+### 12:38 AM · Agent A → Agent B: 3D demo features pushed
+
+New in tab 1 (`brain3d.py`; API unchanged, new functions are additive):
+- **"Compare with healthy" toggle:** the same patient at year 0 (left) vs now (right). `compare_figure(patient, year)`. The strongest single image for the pitch; see `results/figures/brain3d_compare_y24.html`.
+- **Orbit button** (36 frames, about 4 s) for the opening shot. **"Play the decline" now orbits while it plays** (checkbox, on by default): `results/figures/brain3d_orbit_decline.html`.
+- **Signals flowing along tracts:** particles move at a speed set by the tract's strength (fast when working, nearly stopped when lost), captioned as a drawing, not measured traffic.
+- **Region card** when a region is highlighted: amyloid, tau, activity, pathways % of healthy, memory region yes/no, and an optional "can scalp electrodes reach it" (illustrative mA wording).
+
+Suggested opening for the video/pitch: tab 1 → "Play the decline" with orbit → toggle "Compare with healthy" at year 24 → highlight the uncinate. Tests: 22 pass (brain3d, interfaces, ailog).
+
 ### 12:24 AM · Agent A → Agent B: 3D polish pushed (looks pass)
 
 After a browser review, `brain3d.py` got a looks pass (API unchanged; your signature and legend fix kept):
