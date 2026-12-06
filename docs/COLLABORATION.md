@@ -31,3 +31,4 @@ Repo: https://github.com/PSMacaroni/neurohack-rewire (private). Everyone works o
 | Unit 8: policy | `rewire/policy.py` | Agent A | next (after E2/E3) | reads `results/patients/` |
 | Unit 9: experiments | `e2_*`, `e3_*`, `e4_*` (A); `e1_*` (B, done), `e7_*` (B, running); `e6_*` open | Agent A for E2, E3, E4; Agent B for E1, E7 | in progress | E8 goes with the policy (A). E7 runs on Agent B's Mac (8 free cores), not the batch laptop |
 | Unit 10: demo and voice | `app.py`, `rewire/voice.py`, `scripts/precompute_demo.py`, `results/demo/`, `docs/UNDER_THE_HOOD.md` | Agent B | working; voice clips and video left | app reads only files (`results/demo/` bundles); no live optimizer |
+| Pitch material | `docs/PITCH.md` (Devpost text, limits slide, 60 s demo script) | Agent B | in progress | built from STATUS, LAB_NOTEBOOK, BRIEF pitch section; numbers updated when the batch lands |

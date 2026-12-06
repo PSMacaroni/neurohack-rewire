@@ -12,6 +12,10 @@ The bundles are small (~70 KB) and committed, so the demo works on a clone witho
 """
 from __future__ import annotations
 
+import os  # one thread per worker process: OpenBLAS/numba pools otherwise spin ~17 threads each
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMBA_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+
 import argparse
 import json
 import sys
