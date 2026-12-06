@@ -102,7 +102,7 @@ def method_table(stage: dict) -> pd.DataFrame:
 
 # ---------- charts ----------
 def brain_map(values: np.ndarray, title: str, scheme: str, domain=(0, 1), targets: list[Target] | None = None,
-              legend: str = "") -> alt.Chart:
+              legend: str = "", memory: bool = False) -> alt.Chart:
     """Top-down view of the 80 cortical regions (atlas centroids), front of the head at the top."""
     t = region_table().assign(value=np.asarray(values, float))
     xr, yr = t.x.max() - t.x.min(), t.y.max() - t.y.min()
@@ -117,6 +117,11 @@ def brain_map(values: np.ndarray, title: str, scheme: str, domain=(0, 1), target
         dots = base.mark_circle(size=170, stroke="#555", strokeWidth=0.4, opacity=0.95).encode(
             color=alt.Color("value:Q", title=legend or title, scale=alt.Scale(scheme=scheme, domain=list(domain))))
     layers = [dots]
+    if memory:                                  # the regions whose tau damage deletes the memory network's synapses
+        mm = t[t.name.isin(config.MEMORY_REGIONS)].assign(role="memory regions")
+        layers.append(alt.Chart(mm).mark_point(size=420, strokeWidth=2.5, filled=False).encode(
+            x="x:Q", y="y:Q", color=alt.Color("role:N", title=None, scale=alt.Scale(range=["#e6ab02"])),
+            tooltip=[alt.Tooltip("label:N", title="memory region")]))
     if targets:
         tt = t.iloc[[x.region for x in targets]].assign(
             action=["excite" if x.sign > 0 else "calm" for x in targets],
@@ -340,12 +345,12 @@ with tab_p:
                   delta_color="normal")
         m3.metric("Average activity vs healthy", f"x{np.mean(Y['hyperactivity']):.2f}",
                   help="Above 1 = hyperactive (early amyloid stage); below 1 = quieting (tau stage)")
-        m4.metric("Memory-region damage", f"{Y['memory_d']:.2f}", help="0 = intact, 1 = fully damaged")
+        m4.metric("Memory-region damage", f"{Y['memory_d']:.2f}", help="Tau damage in the 4 memory regions (ringed in yellow on the tau map: fusiform and inferior temporal, left and right). 0 = intact, 1 = fully damaged")
 
         a, b, c = st.columns(3)
         a.altair_chart(brain_map(Y["amyloid"], f"Amyloid damage, year {year}", "reds", legend="amyloid"),
                        width="content")
-        b.altair_chart(brain_map(Y["tau"], f"Tau damage, year {year}", "purples", legend="tau"),
+        b.altair_chart(brain_map(Y["tau"], f"Tau damage, year {year}", "purples", legend="tau", memory=True),
                        width="content")
         c.altair_chart(brain_map(Y["hyperactivity"], f"Activity vs healthy, year {year}", "redblue",
                                  domain=(2.5, 0), legend="x healthy"), width="content")

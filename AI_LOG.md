@@ -66,3 +66,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 | Dec 5, 11:06 PM | Claude Code (Opus 5.5), Agent B | Briefing: say the memory-network change; keep it short | `rewire/voice.py` (neuron sentence for both voices; clinician text trimmed to ~600 characters on average) |
 | Dec 5, 11:07 PM | Claude Code (Opus 5.5), Agent B | Record tonight's cover work, interim results and new demo pieces | `docs/LAB_NOTEBOOK.md` (section 14) |
 | Dec 5, 11:08 PM | Claude Code (Opus 5.5), Agent B | Devpost cover image | `scripts/make_cover.py` (new: 3D brain + memory grids drawn from the bundle + device view), `docs/img/cover.jpg`, `docs/PITCH.md` (which images to upload) |
+| Dec 5, 11:13 PM | Claude Code (Opus 5.5), Agent B | Link tau damage to memory in the Patient view | `app.py` (memory regions ringed on the tau map; metric help explains) |
