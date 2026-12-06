@@ -134,3 +134,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 - 2026-12-06 05:19 · Agent B · Final backup video (97 s) with the final bundles and policy numbers · results/video/, docs/STATUS.md
 - 2026-12-06 05:19 · Agent B · SUBMIT: voice-key step for the ElevenLabs prize, fresh app start before judging; DEMO: accurate note on the 3D tab's single simulations · docs/SUBMIT.md, docs/DEMO.md
 - 2026-12-06 06:04 · Agent B · STATUS final (3D and policy rows, lanes); AI_LOG check; covered Agent A's final-check items · docs/STATUS.md, docs/MESSAGES.md
+- 2026-12-06 06:08 · Agent A · Final real click-through of the 3D tab on a fresh server (orbit, compare view, tract highlight, camera); no code changes · docs/MESSAGES.md
