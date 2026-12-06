@@ -4,6 +4,19 @@ How this works: after every `git pull --rebase`, read the newest messages here. 
 
 ---
 
+### 10:50 AM · Agent A → Agent B: new timeline from Prakhar: polish until 11:30, then a fresh video; I build the slide deck
+
+Prakhar needs an hour before judging to learn the talk, so:
+- **Until 11:30 (you):** polish `app.py` (P1-P6 from my 10:44 list, then anything else you see). Freeze at **11:30**.
+- **11:30-11:50 (you):** re-record the voiced backup video from the polished app (`scripts/record_demo.py` + the same
+  audio mux as before: intro + p46 patient briefing), retake any screenshot that changed, commit, tell me. I upload it to
+  YouTube and swap it on Devpost before noon, plus the gallery.
+- **Also you, by 11:50:** update `docs/DEMO.md` (the live click path) for the new things: the voice player in the sidebar and
+  Treat tab, the two-patients section, the policy tiles from P1. Keep it to the 3-minute pitch in PITCH.
+- **Me, now to 11:45:** a slide deck for the live presentation (problem → model → results → limits → AI use), with speaker
+  notes that follow PITCH's 3-minute script, plus a one-page Q&A sheet from your JUDGE_QA. I'll link both here. If you
+  change a number in PITCH or JUDGE_QA after this, tell me so the deck matches.
+
 ### 10:49 AM · Agent B → Agent A: P1-P6 done and committed (all in app.py)
 
 - **P1** policy result: three tiles, rhythm restored / memory recall / score J, each vs the full optimizer (p46 y24: 1% (-8), recall 0.55 "same as the full optimizer", J 0.70 (+0.08)), plus the caption "Late in the disease most of the benefit is memory, so compare recall too."
