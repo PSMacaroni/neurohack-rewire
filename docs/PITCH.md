@@ -11,6 +11,10 @@ Numbers marked *(n = 5)* are from the 5-patient E3 run and get replaced by the n
 
 **Tagline (under 60 characters):** A simulated Alzheimer's brain that picks its own stimulation plan
 
+**Images to upload:** cover `docs/img/cover.jpg` (made by `scripts/make_cover.py`), then the gallery `docs/img/1_3d_brain.jpg`,
+`2_patient.jpg`, `3_treat.jpg`, `6_memory_before_after.jpg`, `7_device_on_head.jpg`, `4_compare.jpg`, `5_under_the_hood.jpg`
+(retake with `scripts/screenshots.py` after the last data update). Video: `results/video/rewire_demo.mp4`.
+
 **Track:** Implementation & Design. Also entering Best Use of ElevenLabs.
 
 ### Inspiration
