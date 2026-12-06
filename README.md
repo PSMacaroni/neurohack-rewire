@@ -10,7 +10,7 @@ clinician, a patient or caregiver, or in Spanish.
 Built at **NeuroHack Fall 2026** (NeuroTechX@UIUC), **Implementation & Design** track; also entering
 **Best Use of ElevenLabs**.
 
-**Demo video (voiced):** https://youtu.be/3okcPueOHh8 · **Devpost:** https://devpost.com/software/1582463
+**Demo video (voiced):** https://youtu.be/r4XyBSwyk1Y · **Devpost:** https://devpost.com/software/1582463
 
 > This is a computer model and a research demo. Stimulation strengths are model units; milliamp values only
 > map a device onto the model and are illustrative. Nothing here is medical advice.

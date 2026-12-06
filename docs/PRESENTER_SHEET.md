@@ -31,6 +31,6 @@ Full answers: `docs/JUDGE_QA.md`. Before judging: restart the app fresh (`stream
 
 ## If something breaks
 
-- App slow or stuck: stay on the slide, it shows the same thing. Backup video: https://youtu.be/3okcPueOHh8
+- App slow or stuck: stay on the slide, it shows the same thing. Backup video: https://youtu.be/r4XyBSwyk1Y
 - Voice won't play: the clips are cached in `results/audio/`; say the line yourself and move on.
 - Never run a new optimization live; everything loads from disk.
