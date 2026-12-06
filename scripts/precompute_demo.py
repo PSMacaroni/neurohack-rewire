@@ -3,6 +3,7 @@
     python scripts/precompute_demo.py                  # every patient that has E3 or cohort results
     python scripts/precompute_demo.py --ids 32 56      # just these patients
     python scripts/precompute_demo.py --voice          # also make the ElevenLabs clips (needs .env)
+    python scripts/precompute_demo.py --voice-only --voice-ids 46 14 --voice-years 24   # just the demo clips
     python scripts/precompute_demo.py --ids 32 --quick # DEV ONLY: no saved plan yet -> light search here
 
 Plan sources, best first: results/patients/p<id:04d>_y<year>.json (overnight cohort, 60 trials),
@@ -161,19 +162,29 @@ def saved_ids() -> list[int]:
     return sorted(ids)
 
 
-def make_voice():
-    """Pre-generate the briefings (both audiences) so the demo never waits on the network."""
+def make_voice(ids: list[int] | None = None, years: list[int] | None = None, budget: int = 8000):
+    """Pre-generate briefings (both audiences) so the demo never waits on the network. ElevenLabs bills per
+    character (free tier ~10k/month), so this lists the cost first, skips clips already cached, and stops
+    before `budget` new characters. Order: the patients in `ids` first, in that order."""
     from rewire import voice
-    for f in sorted(OUT.glob("p*.json")):
-        rec = json.loads(f.read_text())
-        for year, st in rec["stages"].items():
-            for audience in voice.AUDIENCES:
-                text = voice.briefing_from_bundle(rec, int(year), audience)
-                try:
-                    print(f"{f.stem} y{year} {audience}: {voice.synthesize(text, audience=audience).name}")
-                except Exception as e:                       # keep going; the app shows the text anyway
-                    print(f"{f.stem} y{year} {audience}: voice failed ({e})")
-                    return
+    bundles = {json.loads(f.read_text())["patient_id"]: json.loads(f.read_text()) for f in OUT.glob("p*.json")}
+    order = [i for i in (ids or []) if i in bundles] + ([] if ids else sorted(bundles))
+    todo = [(pid, int(y), a, voice.briefing_from_bundle(bundles[pid], int(y), a))
+            for pid in order for y in bundles[pid]["stages"] if not years or int(y) in years for a in voice.AUDIENCES]
+    todo = [t for t in todo if voice.cached_audio(t[3], t[2]) is None]
+    print(f"{len(todo)} clips to make, {sum(len(t[3]) for t in todo)} characters (budget {budget})")
+    used = 0
+    for pid, year, audience, text in todo:
+        if used + len(text) > budget:
+            print(f"stopping: next clip would pass the budget ({used} used). Raise --voice-budget to make more.")
+            return
+        try:
+            path = voice.synthesize(text, audience=audience)
+            used += len(text)
+            print(f"p{pid} y{year} {audience}: {path.name} ({len(text)} chars)")
+        except Exception as e:                       # keep the text; the app shows it anyway
+            print(f"p{pid} y{year} {audience}: voice failed ({type(e).__name__}: {e})")
+            return
 
 
 def main():
@@ -182,6 +193,9 @@ def main():
     ap.add_argument("--quick", action="store_true", help="dev only: light search when no saved plan exists")
     ap.add_argument("--voice", action="store_true", help="also generate ElevenLabs clips for every bundle")
     ap.add_argument("--voice-only", action="store_true")
+    ap.add_argument("--voice-ids", type=int, nargs="+", help="make clips for these patients only (in this order)")
+    ap.add_argument("--voice-years", type=int, nargs="+", help="make clips for these stages only, e.g. 24")
+    ap.add_argument("--voice-budget", type=int, default=8000, help="max new characters sent to ElevenLabs")
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
     if not a.voice_only:
@@ -192,7 +206,7 @@ def main():
             for msg in pool.imap_unordered(build, [(i, a.quick) for i in ids]):
                 print(msg, flush=True)
     if a.voice or a.voice_only:
-        make_voice()
+        make_voice(a.voice_ids, a.voice_years, a.voice_budget)
 
 
 if __name__ == "__main__":

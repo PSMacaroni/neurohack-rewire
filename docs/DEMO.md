@@ -38,10 +38,15 @@ no internet. The one exception is the voice: the first play of a briefing that w
    open -e .env
    ```
 3. Paste the key right after `ELEVENLABS_API_KEY=` (no spaces, no quotes). Save with Cmd+S and close it.
-4. Make all the voice clips in advance (about 20 short clips):
+4. Make the voice clips for the demo patients in advance. ElevenLabs charges per character (the free tier is
+   about 10,000 a month), so start with the clips the demo uses. This line makes the year-24 briefings for
+   patients 46 and 14 (about 2,600 characters) and prints the cost before it starts:
    ```bash
-   .venv/bin/python scripts/precompute_demo.py --voice-only
+   .venv/bin/python scripts/precompute_demo.py --voice-only --voice-ids 46 14 --voice-years 24
    ```
+   Dropping `--voice-ids` and `--voice-years` makes every clip, still stopping at 8,000 new characters
+   (`--voice-budget` changes that). In the app, any briefing without a clip gets a Play button that makes
+   it on the spot (a few seconds, then cached).
    The key stays in `.env`, which git ignores. Never paste it into chat or a file that gets committed.
 
 ## If something goes wrong
