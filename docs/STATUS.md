@@ -72,10 +72,10 @@ E1, E7, docs, video, demo data.
 | --- | --- | --- |
 | **E7 sensitivity / ablations** | `experiments/e7_ablations.py` → `results/e7/` | **Done 3:05 AM, all 26 conditions** (notebook section 17; README/PITCH/JUDGE_QA final): year 24 wins 10/10 under every change, including field spread 0-40 mm and disease edge loss; year 18 5-9/10; exact area moves. |
 | **Demo app** | `app.py`, `rewire/ui.py`, `.streamlit/config.toml`, `rewire/voice.py`, `rewire/device_view.py`, `rewire/tracts.py`, `rewire/memory_view.py` | Dark "lab notebook" redesign done (blueprint hero, glass tab capsule, card tiles). 3D camera fix now runs on every rerun (it threw after the first). Two small announced fixes in `brain3d.py`: device field and single-region preview only when switched on (the amber slab) |
-| **Demo data** | `results/demo/` | **Done:** all 30 held-out test patients, with learned-policy plans, tracts, memory pictures (committed 12:40 AM) |
-| **Backup video** | `scripts/record_demo.py` → `results/video/` | **Done 12:56 AM:** 97 s, captioned; opens with Orbit, decline with orbit, Compare with healthy, uncinate |
-| **Judge-facing docs** | `README.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/JUDGE_QA.md`, `docs/UNDER_THE_HOOD.md`, `docs/img/` | All final numbers in (E3-E9); no ⟨fill⟩ slots left. Screenshots to retake after the video (3D shot had the amber slab) |
-| **Checks** | | Full pytest 63 passed (12:38 AM); headless app run on patients 46, 104, 199 clean |
+| **Demo data** | `results/demo/` | **Final 5:08 AM:** 30 held-out patients with the final policy (140 train patients) scored on judge seeds, 9 tracts, memory pictures |
+| **Backup video** | `scripts/record_demo.py` → `results/video/` | Re-recording 5:11 AM with the final bundles (the Compare tab shows policy numbers); same 3D opening |
+| **Judge-facing docs** | `README.md`, `docs/PITCH.md`, `docs/DEMO.md`, `docs/JUDGE_QA.md`, `docs/UNDER_THE_HOOD.md`, `docs/img/` | **Final:** all numbers E3-E9 in, no ⟨fill⟩ slots; screenshots retaken 5:12 AM with the final bundles; cover final |
+| **Checks** | | Full pytest 66 passed (5:09 AM); headless app run on 5 patients x years 18 and 24, Recommend + policy, 0 issues; smoke test OK (1:00 AM) |
 
 ## Free lanes
 
