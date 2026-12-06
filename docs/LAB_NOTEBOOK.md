@@ -326,6 +326,23 @@ Memory damage in the cohort (first 8 patients): d = 0 at years 6, 12 and 18 in e
 
 **Decision.** Report both counts. A left/right swap is real personalization (it follows which side tau hit harder) but weaker than a different strategy; counting only exact region would overstate it.
 
+## 11. Lowered the cost weights (lambda_E 0.1 -> 0.04, lambda_S 0.05 -> 0.02)
+
+**Why.** With the brief's guessed weights, every year-18 plan scored worse than no treatment (section 9), so the optimizer always said "no stimulation" at year 18. Prakhar asked to lower them and report it.
+
+**How the new values were picked.** From the 10 saved E3 scans (D and recall per single-target plan), J was recomputed for four weight sets:
+
+| lambda_E, lambda_S | Year 18 best J (5 patients) | Year 18 D gain of best plan | Year 24 best J |
+| --- | --- | --- | --- |
+| 0.10, 0.05 (old) | 1.007 to 1.018 (nothing beats no treatment) | 0.013 to 0.043 | 0.78 to 1.00 |
+| **0.04, 0.02 (new)** | **0.948 to 0.982** | **0.068 to 0.102** | 0.71 to 0.92 |
+| 0.02, 0.01 | 0.923 to 0.958 | 0.068 to 0.102 | 0.68 to 0.90 |
+| 0.01, 0.005 | 0.910 to 0.945 | 0.068 to 0.102 | 0.67 to 0.88 |
+
+Year-18 full-strength single targets improve D by 0.07 to 0.10, which is 2 to 3x the noise floor of D (0.017 x 2 = 0.034): real effects the old weights blocked. Rule for the new values: one full-strength target costs 0.04 + 0.02 x 1/2 = 0.05, about 3x NOISE_FLOOR_D, so a plan still has to beat noise clearly to be worth its dose. Lower weights (0.02/0.01) would let plans through whose gain is close to noise.
+
+**What changed.** `config.LAMBDA_E = 0.04`, `config.LAMBDA_S = 0.02`. The overnight batch was restarted at 8:01 PM with the new weights (the 21 finished patient-stages from the old weights were discarded; backup kept outside the repo). E4 templates re-optimized (old ones kept as `results/e4_template_y*_oldweights.json`). The 5-patient E3 results in `results/e3/` and sections 9-10 used the OLD weights; the n = 30 E3/E4 from the batch use the new ones. Agent B's E7 tests weights around the new values.
+
 ---
 
 ## Deviations from the paper and brief
@@ -348,6 +365,7 @@ Memory damage in the cohort (first 8 patients): d = 0 at years 6, 12 and 18 in e
 | Steady stimulation | Input on x | Shift in lambda | x push is sign-symmetric |
 | dt | 0.1 ms | 0.2 ms | 2.3x faster, same peak |
 | Hopfield temperature | T about 0.3 | 0.2 | Healthy recall 0.95 |
+| Cost weights | lambda_E 0.1, lambda_S 0.05 | 0.04, 0.02 | Old weights blocked real year-18 effects (section 11) |
 | Cohort scan | 3 strengths | 1 strength (0.25) | Same region ranking, half the runtime |
 | Memory compensation | Direct hit on memory region = 1 | Reach by field spread + connectome, averaged over memory regions | Our memory proxies are partly scalp-reachable |
 
@@ -359,6 +377,6 @@ Memory damage in the cohort (first 8 patients): d = 0 at years 6, 12 and 18 in e
 4. Field-spread results are from the template patient. Re-check on the cohort. Best plan depends on stage (year 24: 10 Hz; year 18: steady excite).
 5. STIM_SPREAD_MM, STIM_LAM_GAIN, STIM_OSC_GAIN, rho, HOP constants are our guesses. Run a sensitivity check.
 6. Noise floors came from the template patient only. (Fresh-seed recheck: done, section 8.)
-9. Penalty weights lambda_E, lambda_S are as large as the best D gains, so most single targets score worse than no treatment. Test in E7.
+9. Penalty weights lowered (section 11). E7 (Agent B) tests sensitivity around the new values.
 7. Memory damage is 0 until year 18 and 0.6 to 0.8 at year 24: recall only matters at year 24. Consider amyloid weakening (brief 4d option) if earlier memory loss is wanted.
 8. Doses are model units. Do not present any result as a clinical dose or advice.

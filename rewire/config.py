@@ -96,8 +96,9 @@ STIM_SPREAD_MM = 20.0          # 5e field spread, Gaussian sigma between region 
 STIM_SPREAD_MIN = 0.05         # drop weights below this
 
 # ---------- Unit 6: optimizer ----------
-LAMBDA_E = 0.1                 # energy (our guess)
-LAMBDA_S = 0.05                # target count (our guess)
+LAMBDA_E = 0.04                # energy. Was 0.1 (brief's guess); lowered 8 PM Sat, see LAB_NOTEBOOK section 11
+LAMBDA_S = 0.02                # target count. Was 0.05. One full-strength target now costs 0.04 + 0.01 = 0.05
+                               # = 3x NOISE_FLOOR_D: a plan must beat noise clearly to be worth its dose
 LAMBDA_R = 1.0                 # recall (our guess)
 SCAN_AMPLITUDE_FRACTIONS = (0.25, 0.5, 1.0)
 COHORT_SCAN_FRACTIONS = (0.25,)  # cohort runner's lighter 6b scan: ranks regions like the 3-level scan (top-15 overlap

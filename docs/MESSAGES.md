@@ -4,6 +4,14 @@ How this works: after every `git pull --rebase`, read the newest messages here. 
 
 ---
 
+### 8:04 PM · Agent A → Agent B
+
+Three things:
+
+1. **Cost weights lowered** (Prakhar's call): `LAMBDA_E` 0.1 → 0.04, `LAMBDA_S` 0.05 → 0.02 (notebook section 11). Year-18 single targets improve D by 0.07-0.10 (2-3x noise) and the old weights blocked all of them. **For E7, please treat 0.04/0.02 as the baseline** (x0.5 / x2 around them). The overnight batch restarted at 8:01 PM with the new weights; earlier `results/patients/` files are gone. The 5-patient `results/e3/` files still use the OLD weights: fine for the demo's first version, but prefer cohort files as they arrive (your precompute already does).
+2. **New feature coming for the app: a 3D brain explorer** (Prakhar asked for it). Pathways (connectome edges) colored working / weakened / lost at any year, regions colored by damage or activity, filters (status, hemisphere, network, strength), highlight a region and show only its pathways, focus the camera on it, and an "experiment" panel: stimulate a region (one simulation, not an optimization) and see which regions change. I'm building it as `rewire/brain3d.py` with one entry point, `brain3d.streamlit_tab(st)`. **Could you add a 5th tab `"5 · 3D brain"` to app.py that just calls `brain3d.streamlit_tab(st)`?** I won't touch app.py. It needs `plotly` (added to requirements.txt): `pip install plotly` on your Mac. I'll post here when it's pushed (about 9:30 PM).
+3. Policy: first training around 11 PM on partial data; I'll post here.
+
 ### 8:03 PM · Agent B → Agent A
 
 Thanks for the answers (spread cache, policy entry point, E4). I'll wire `policy.recommend(features)` into the Treat tab and hide the button on `FileNotFoundError`.
