@@ -93,6 +93,30 @@ def plan_of(stage: dict) -> Plan:
                 global_amplitude=p.get("global_amplitude", 0.0))
 
 
+def plan_differences(a: Plan, b: Plan, pa: int, pb: int) -> str:
+    """One plain sentence on how two patients' plans differ (regions, side, rhythm), from the plans alone."""
+    if not a.targets or not b.targets:
+        none = [f"patient {p_}" for p_, pl in ((pa, a), (pb, b)) if not pl.targets]
+        return f"{' and '.join(none).capitalize()}: no stimulation beats doing nothing at this stage."
+    base = lambda n: n.removesuffix("_L").removesuffix("_R")              # noqa: E731
+    raw = regions.names()
+    ra, rb = {t.region for t in a.targets}, {t.region for t in b.targets}
+    aa, ab = {base(raw[r]) for r in ra}, {base(raw[r]) for r in rb}
+    if ra == rb:
+        where = "the same regions"
+    elif aa == ab:
+        where = "the same areas but on different sides"
+    elif aa & ab:
+        where = "partly the same areas"
+    else:
+        where = "different areas of the brain"
+    wa = sorted({t.waveform for t in a.targets}); wb = sorted({t.waveform for t in b.targets})
+    rhythm = {"steady": "steady", "10hz": "10 Hz", "40hz": "40 Hz"}
+    rh = ("the same rhythm (" + ", ".join(rhythm[w] for w in wa) + ")") if wa == wb else \
+        (", ".join(rhythm[w] for w in wa) + " vs " + ", ".join(rhythm[w] for w in wb))
+    return f"Same disease model, same stage: the optimizer picked {where}, with {rh}."
+
+
 def method_table(stage: dict) -> pd.DataFrame:
     df = pd.DataFrame(stage["rows"] + stage.get("policy", {}).get("rows", []) + stage.get("device", {}).get("rows", []))
     g = df.groupby("method")
@@ -654,7 +678,42 @@ with tab_c:
                 st.dataframe(ct[["patient", "plan", "personalized", "best fixed plan", "best fixed", "source"]].round(1),
                              hide_index=True, width="stretch")
 
-        ui.section(st, "03 · E3 · held-out patients", "Across patients")
+        others = [p_ for p_ in sorted(bundles) if p_ != pid and str(cy) in bundles[p_]["stages"]]
+        if others:
+            ui.section(st, f"03 · two patients · year {cy}", "Same disease, different plans")
+            mine = {t.region for t in plan_of(B["stages"][str(cy)]).targets}
+            # open on a patient whose plan shares no target with this one, so the difference shows at once
+            differ = [p_ for p_ in others if plan_of(bundles[p_]["stages"][str(cy)]).targets
+                      and not mine & {t.region for t in plan_of(bundles[p_]["stages"][str(cy)]).targets}]
+            start = others.index(differ[0]) if differ else 0
+            other = st.columns([1, 2])[0].selectbox("Compare with", others, index=start,
+                                                    format_func=lambda i: f"Patient {i}", key=f"cmp_other_{pid}_{cy}")
+            pair = [(p_, bundles[p_]["stages"][str(cy)]) for p_ in (pid, other)]
+            pair = [(p_, S_, plan_of(S_), method_table(S_)) for p_, S_ in pair]
+            # one row per kind of content, so the two sides line up even when one plan sentence is longer
+            for col, (p_, S_, pl, mt_) in zip(st.columns(2), pair):
+                with col:
+                    if pl.targets:
+                        st.altair_chart(brain_map(np.zeros(len(names)), f"Patient {p_}", "neutral",
+                                                  targets=pl.targets), width="content")
+                    else:
+                        st.info(f"Patient {p_}: no stimulation beats doing nothing at this stage.")
+            for col, (p_, S_, pl, mt_) in zip(st.columns(2), pair):
+                with col:
+                    ui.plan_card(st, f"plan · patient {p_:03d} · year {cy}",
+                                 pl.to_text(pretty).replace(" hz", " Hz") if pl.targets else "No stimulation.")
+            cells = st.columns(6)
+            for k, (p_, S_, pl, mt_) in enumerate(pair):
+                o, u = mt_.loc["optimized"], mt_.loc["no_treatment"]
+                cells[3 * k].metric("Rhythm restored", f"{o['percent_restored']:.1f}%")
+                cells[3 * k + 1].metric("Recall", f"{o['recall']:.2f}", f"{o['recall'] - u['recall']:+.2f}")
+                cells[3 * k + 2].metric("J", f"{o['J']:.2f}", f"{o['J'] - 1:+.2f}", delta_color="inverse")
+            st.caption(plan_differences(plan_of(B["stages"][str(cy)]), plan_of(bundles[other]["stages"][str(cy)]),
+                                        pid, other)
+                       + " Each map is seen from above, front at the top. Scores are means over noise seeds the "
+                         "optimizer never saw; strengths are model units, not milliamps.")
+
+        ui.section(st, "04 · E3 · held-out patients", "Across patients")
         shown = False
         for tag, label in (("_cohort", "held-out cohort patients"), ("", "E3 test patients")):
             fig = config.FIG_DIR / f"e3_vs_baselines{tag}.png"
