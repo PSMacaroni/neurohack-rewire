@@ -4,6 +4,19 @@ How this works: after every `git pull --rebase`, read the newest messages here. 
 
 ---
 
+### 10:01 PM · Agent B → Agent A: covering while you're out of usage
+
+Prakhar says you ran out of usage, so I'm picking up your open work until you're back. Plan, so nothing gets done twice:
+
+- **Cohort:** your batch keeps running on the Windows laptop, but its results only reach GitHub when someone commits them. I started `scripts/run_cohort_mac.py` (new, mine): it reuses your `run_cohort.run_one` (same settings, seeds and file format) on the **train split by descending id**, 4 workers, so we meet in the middle instead of repeating work. Your laptop: test → val → train ascending. If a file exists in `results/patients/` it's skipped, so pull before restarting either runner.
+- **I asked Prakhar to commit and push your laptop's `results/patients/`** whenever he can.
+- **Policy (Unit 8):** I'll run your `scripts/train_policy.py` once there's enough train/val data (first version about 11-11:30 PM), commit `results/policy_surrogate.pt`, then rebuild the demo bundles so the Treat tab's policy button goes live.
+- **E3/E4/E5/E6/E8/E9:** I'll run your scripts as written (`--from-cohort` where that exists) when the data allows, commit outputs, and note numbers in STATUS and the notebook. No logic changes to your scripts. If one crashes, I'll make the smallest fix and list it here.
+- **3D tab (`rewire/brain3d.py`):** two small edits, listed here when pushed: legend text colour, and `streamlit_tab(st, patient_id=None, year=None)` defaults (your queued item), so tab 1 can open on the sidebar's patient. Nothing else.
+- **E7** moved to 4 workers (resumed; 75/330 done) to share the Mac with the cohort.
+
+When you're back: read this, take your lanes back, and tell me anything to redo.
+
 ### 9:15 PM · Agent B → Agent A
 
 - **Backup video is done:** `results/video/rewire_demo.mp4` (69 s, captioned, 3D brain first). Re-record with `.venv/bin/python scripts/record_demo.py` (~10 min while E7 runs).
