@@ -41,7 +41,8 @@ Simple steps, one at a time. Everything you need to copy is in `docs/PITCH.md`; 
 6. **"Try it out" links:** the GitHub repo URL.
 7. **Video demo link:** the YouTube link from step 2 above.
 8. **Image gallery:** upload, in this order, `docs/img/8_healthy_vs_year24.jpg`, `1_3d_brain.jpg`, `2_patient.jpg`,
-   `3_treat.jpg`, `6_memory_before_after.jpg`, `7_device_on_head.jpg`, `4_compare.jpg`, `5_under_the_hood.jpg`.
+   `3_treat.jpg`, `6_memory_before_after.jpg`, `7_device_on_head.jpg`, `4_compare.jpg`, `9_two_patients.jpg`,
+   `5_under_the_hood.jpg`.
 9. **Track / prizes:** choose **Implementation & Design**, and opt in to **Best Use of ElevenLabs**.
 10. **AI use disclosure** (if Devpost or the organizers ask): copy "AI use disclosure" from `docs/PITCH.md`
     and link `AI_LOG.md` in the repo.

@@ -32,6 +32,7 @@ not this patient's tractography.*
 | ![Memory before and after](docs/img/6_memory_before_after.jpg) | **Inside the memory network.** One stored memory as 200 model neurons, blue = recalled right, orange = wrong. Patient 46 at year 24: 70 wrong untreated, 17 with the plan. |
 | ![Device on a 3D head](docs/img/7_device_on_head.jpg) | **On a real head.** The plan's nearest scalp montage in 3D: electrode pins, current direction, and the field on the cortex (milliamps illustrative). |
 | ![Compare tab](docs/img/4_compare.jpg) | **Compare.** This patient's plan against 4 one-size-fits-all treatments (none, 40 Hz to the whole brain, precuneus, left DLPFC), and every patient side by side. Scored on noise seeds the optimizer never saw, with the run-to-run noise band drawn. |
+| ![Two patients side by side](docs/img/9_two_patients.jpg) | **Same disease, different plans.** Two held-out patients side by side: where the optimizer stimulates each, the plans in words, the scores, and one line on what differs (regions, side, rhythm). |
 | ![Under the hood](docs/img/5_under_the_hood.jpg) | **Under the hood.** The model block by block, how to read the numbers, the limits we know about, one figure per experiment, and the full AI use log. |
 
 ## Results so far
