@@ -122,3 +122,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 - 2026-12-06 01:55 · Agent A · Policy plan size by stage chosen on the val split (1 target at year 18, 2 at year 24); E8 gained --split val and --variants · rewire/policy.py, rewire/config.py, experiments/e8_policy.py, docs/LAB_NOTEBOOK.md
 - 2026-12-06 01:57 · Agent B · Page-wide 3D camera watcher (Agent A's tested version); Treat-tab head view zoomed out 1.3x via config, colour bar title no longer cut; full pytest 66 passed · app.py, rewire/device_view.py, rewire/config.py, docs/MESSAGES.md
 - 2026-12-06 01:59 · Agent B · Policy caption matches the new policy (1 region at year 18, 2 at year 24, steady only) · app.py
+- 2026-12-06 02:17 · Agent B · UNDER_THE_HOOD: policy row, nine tracts, limit 9 updated (Agent A's notes) · docs/UNDER_THE_HOOD.md, docs/MESSAGES.md

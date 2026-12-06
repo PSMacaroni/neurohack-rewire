@@ -10,9 +10,9 @@
 | Score J | D + small dose and target-count penalties − recall gain. Untreated = 1, lower is better | `rewire/pipeline.py` |
 | Optimizer | Scan every scalp-reachable region alone, then a Bayesian search (Optuna TPE) over the best 15; the top plans are re-scored on fresh noise seeds and "do nothing" competes too | `rewire/optimize.py` |
 | Cohort | 200 virtual patients with varied spread speed, damage rates, seed regions and wiring; split by patient into train / validation / test | `rewire/cohort.py`, `scripts/run_cohort.py` |
-| Learned policy | A small neural network trained on the cohort's region scans predicts each single-target plan's score for a new brain and returns the best, in milliseconds. It only proposes one steady target; the full optimizer can use two targets and rhythms | `rewire/policy.py` |
+| Learned policy | A small neural network trained on the cohort's region scans ranks every region and sign for a new brain in milliseconds. The scans use one strength, so the policy takes the optimizer's typical strength for that stage, and proposes 1 target at year 18 and 2 at year 24 (chosen on validation patients). Steady only; the full optimizer can also use 10/40 Hz rhythms | `rewire/policy.py` |
 | Device model | Scalp electrodes at standard 10-10 positions as point current sources, field calibrated so a standard 2 mA montage gives 0.4 V/m at the cortex (published range 0.2-0.55). Regions within 60% of the peak field become the plan's targets. Used to translate the optimizer's plan into the nearest real montage | `rewire/electrodes.py` |
-| Named pathways | Seven tracts Alzheimer's damages (cingulum, parahippocampal cingulum, uncinate, splenium, default-mode links, SLF, ILF), each as the connectome links between the cortical regions at its ends; integrity = damaged / healthy weight. The fornix runs outside our regions and is not shown | `rewire/tracts.py` |
+| Named pathways | Nine major tracts: seven that Alzheimer's damages (cingulum, parahippocampal cingulum, uncinate, splenium, default-mode links, SLF, ILF) plus the inferior fronto-occipital fasciculus and the genu of the corpus callosum, each as the connectome links between the cortical regions at its ends; integrity = damaged / healthy weight. The fornix runs outside our regions and is not shown | `rewire/tracts.py` |
 | Memory picture | One typical stored memory replayed with exactly the recall the memory score uses (tested equal), shown neuron by neuron | `rewire/memory_view.py` |
 | 3D view | The 80 simulated regions and their connections drawn inside a real cortex surface (fsaverage5). Each pathway's colour compares its damaged weight with its healthy one. The surface, the curved fibres and the point clouds are drawing only, not extra simulated tracts or neurons | `rewire/brain3d.py` |
 
@@ -32,7 +32,7 @@
 6. **Functional connectivity is too noisy** in 10 s runs to use as a target, so D uses rhythm and power only.
 7. **The device model is simple on purpose.** Electrodes are point sources in a uniform medium, with no skull, scalp or folding. The milliamp values only map a device onto the model's units; they are illustrative, not a dose or a device setting. Deep regions are mostly out of scalp reach, which the app says when it happens.
 8. **Named pathways are stand-ins.** With cortex-only regions, a tract is approximated by the links between its end regions, not its real white-matter course, and in our spread model the tracts fail almost together (years 21-27) rather than parahippocampal cingulum and fornix first.
-9. **The learned policy proposes one steady target only**, so it trails the full optimizer where two targets or rhythms help.
+9. **The learned policy proposes steady targets only, at a typical strength for the stage**, so it trails the full optimizer where rhythms or a patient-specific strength help.
 10. **Effects are small.** Typical best single plans move D by about 10% at year 24. We show the noise band on every chart so small effects aren't oversold.
 
 Full record of every number and decision: `docs/LAB_NOTEBOOK.md`. Plan: `docs/BRIEF.md`.
