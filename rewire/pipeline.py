@@ -88,8 +88,10 @@ def objective_J(D: float, plan: Plan, recall: float, ctx: PatientContext) -> flo
     energy += config.N_REGIONS * plan.global_amplitude ** 2      # global plan = N_REGIONS targets at that amplitude
     energy /= config.A_MAX_STIM ** 2
     sparsity = plan.n_targets() / config.MAX_TARGETS
-    denom = max(ctx.recall_healthy - ctx.recall_untreated, 1e-6)
-    recall_gain = (recall - ctx.recall_untreated) / denom
+    deficit = ctx.recall_healthy - ctx.recall_untreated
+    # No memory deficit beyond recall's own wobble -> nothing to restore. Dividing by a near-zero deficit
+    # turned a 0.01 wobble into J = -165 at year 18 (memory damage ~0.003).
+    recall_gain = (recall - ctx.recall_untreated) / deficit if deficit >= config.RECALL_DEFICIT_FLOOR else 0.0
     return D + config.LAMBDA_E * energy + config.LAMBDA_S * sparsity - config.LAMBDA_R * recall_gain
 
 

@@ -288,6 +288,10 @@ Memory damage in the cohort (first 8 patients): d = 0 at years 6, 12 and 18 in e
 | "No treatment" is a recheck candidate | Always return a stimulation plan | An optimizer that never says "don't" invents benefit |
 | Recheck seeds differ from judge seeds | Same fresh seeds | Selecting and judging on the same seeds is the winner's curse again |
 
+**Bug found by E3 (fixed).** At year 18, memory damage is about 0.003, so healthy minus untreated recall is about 0.000. J divided the recall gain by that (floored only at 1e-6), so a 0.01 wobble in recall scored J = -165 for patient 46. Measured recall wobble near d = 0 when c changes: SD 0.006, max 0.016 (10 patients). Fix: `RECALL_DEFICIT_FLOOR = 0.05` (3x the max wobble); below it the recall term is 0 (no deficit, nothing to restore). `tests/test_objective.py` checks both cases. Year 24 (deficit about 0.5) is unchanged; E3's year-18 jobs were rerun.
+
+**Cohort runner also judges.** Each patient-stage now scores the final plan and the 4 baselines on the judge seeds (`seed + 1000 + k`, 15 extra runs, about 8%), in E3's row format. `python experiments\e3_vs_baselines.py --from-cohort` gives E3 on the 30 test patients from the overnight batch. With 5 patients a paired Wilcoxon can't go below p = 0.0625, so n = 30 is needed for the headline.
+
 **Open issues.** Stimulation mostly hurts J at the scanned strengths: the energy (lambda_E 0.1) and target-count (lambda_S 0.05) penalties are of the same size as the best D gains (about 0.1 at year 24). The lambdas are guesses. E7 should test them.
 
 ---

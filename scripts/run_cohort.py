@@ -47,6 +47,11 @@ def run_one(job) -> str:
         scan = optimize.scan_single_regions(ctx)
         best = optimize.best_plan(ctx, n_trials=trials, scan=scan)
         base = optimize.run_baselines(ctx)
+        from rewire.pipeline import evaluate
+        judge = [p.seed + config.EVAL_SEED_OFFSET + k for k in range(config.RECHECK_SEEDS)]
+        rows = [{"method": name, "seed": sd, **{f: getattr(r, f) for f in ("J", "D", "recall", "percent_restored")}}
+                for name, plan in {"optimized": best.plan, **optimize.baseline_plans()}.items()
+                for sd in judge for r in [evaluate(ctx, plan, noise_seed=sd)]]
         rec.update({"best": best.plan.to_dict(), "plan_text": best.plan.to_text(),
                     "J": best.J, "D": best.D, "recall": best.recall,
                     "percent_restored": best.percent_restored, "memory_d": ctx.memory_d,
@@ -54,7 +59,8 @@ def run_one(job) -> str:
                     "recall_healthy": ctx.recall_healthy,
                     "baselines": {k: {"J": v.J, "D": v.D, "recall": v.recall,
                                       "percent_restored": v.percent_restored} for k, v in base.items()},
-                    "scan_top": scan.head(30).to_dict("records")})
+                    "scan_top": scan.head(30).to_dict("records"),
+                    "rows": rows})          # E3 format: every method on judge seeds the optimizer never saw
     rec["seconds"] = round(time.time() - t0, 1)
     out_path(pid, year).write_text(json.dumps(rec, indent=1, default=float))
     return rec.get("dropped") or f"J={rec['J']:.3f}"

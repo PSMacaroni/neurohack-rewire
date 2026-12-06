@@ -79,6 +79,8 @@ HOP_KAPPA = 1.0                # compensation gain from stimulation (our guess)
 HOP_CUE_FLIP = 0.2
 HOP_SWEEPS = 20
 HOP_SEEDS = 3
+RECALL_DEFICIT_FLOOR = 0.05     # 6a: below this healthy-minus-untreated recall, J's recall term is 0. Recall wobbles
+                                # up to 0.016 (SD 0.006) near d = 0 when c changes (10 patients); floor = 3x that
 # Hippocampus/parahippocampal are not among neurolib's 80 cortical regions: ventral temporal proxies (our choice)
 MEMORY_REGIONS = ["Fusiform_L", "Fusiform_R", "Temporal_Inf_L", "Temporal_Inf_R"]
 

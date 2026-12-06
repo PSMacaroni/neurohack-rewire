@@ -3,7 +3,7 @@
 For each test patient and stage: single-region scan (6b) -> Optuna plan (6c) -> re-score the optimized
 plan and the 4 baselines on RECHECK_SEEDS fresh noise seeds, each paired with an untreated run on the
 same seed. The optimizer picked its plan on the search seed, so scoring it there would flatter it;
-the fresh seeds are the honest comparison. Paired Wilcoxon (optimized vs each baseline), Bonferroni x4.
+the fresh seeds are the honest comparison. Paired Wilcoxon on J (optimized vs each of the 4 baselines), Bonferroni x4.
 
     python experiments\\e3_vs_baselines.py                 # 5 test patients, stages 18 and 24
     python experiments\\e3_vs_baselines.py --n 30 --trials 150
@@ -30,7 +30,7 @@ from rewire import cohort, config, regions  # noqa: E402
 
 OUT = config.RESULTS_DIR / "e3"
 METHODS = ["optimized", "no_treatment", "global_40hz", "precuneus", "dlpfc"]
-BASELINES = METHODS[2:]
+BASELINES = METHODS[1:]          # all 4 baselines, no treatment included (brief 6h)
 
 
 def fresh_seeds(patient_seed: int) -> list[int]:
@@ -68,8 +68,16 @@ def run_job(job):
     return out
 
 
-def load() -> tuple[pd.DataFrame, pd.DataFrame]:
-    recs = [json.loads(p.read_text()) for p in sorted(OUT.glob("p*_y*.json"))]
+def load(from_cohort: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
+    if from_cohort:     # overnight batch: test-split patients only (never used to train the policy)
+        test = set(cohort.split_ids(cohort.make_cohort())["test"])
+        recs = [r for r in (json.loads(p.read_text()) for p in sorted(config.PATIENT_DIR.glob("p*_y*.json")))
+                if r["patient_id"] in test and "rows" in r]
+        for r in recs:
+            r.setdefault("plan", r["plan_text"])
+            r.setdefault("search_J", r["J"])
+    else:
+        recs = [json.loads(p.read_text()) for p in sorted(OUT.glob("p*_y*.json"))]
     long = pd.DataFrame([{"patient_id": r["patient_id"], "year": r["year"], **row}
                          for r in recs for row in r["rows"]])
     per = long.groupby(["year", "patient_id", "method"], as_index=False)[
@@ -97,7 +105,7 @@ def stats(per: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def plot(per: pd.DataFrame, summ: pd.DataFrame):
+def plot(per: pd.DataFrame, summ: pd.DataFrame, tag: str = ""):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -123,7 +131,7 @@ def plot(per: pd.DataFrame, summ: pd.DataFrame):
     fig.suptitle(f"Personalized vs one-size-fits-all, {per.patient_id.nunique()} simulated patients "
                  f"(grey band: within 2x noise)", fontsize=10)
     fig.tight_layout()
-    out = config.FIG_DIR / "e3_vs_baselines.png"
+    out = config.FIG_DIR / f"e3_vs_baselines{tag}.png"
     fig.savefig(out, dpi=150)
     return out
 
@@ -135,19 +143,21 @@ def main():
     ap.add_argument("--trials", type=int, default=config.OPTUNA_TRIALS)
     ap.add_argument("--workers", type=int, default=7)
     ap.add_argument("--plot-only", action="store_true")
+    ap.add_argument("--from-cohort", action="store_true", help="stats + figure from the overnight batch's test patients")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    if not a.plot_only:
+    if not (a.plot_only or a.from_cohort):
         test = cohort.split_ids(cohort.make_cohort())["test"][:a.n]
         jobs = [(pid, y, a.trials) for y in a.years for pid in test]
         with Pool(min(a.workers, len(jobs))) as pool:
             list(pool.imap_unordered(run_job, jobs))
-    per, plans = load()
+    per, plans = load(a.from_cohort)
     summ = stats(per)
-    summ.to_csv(config.RESULTS_DIR / "e3_summary.csv", index=False, float_format="%.4f")
+    tag = "_cohort" if a.from_cohort else ""
+    summ.to_csv(config.RESULTS_DIR / f"e3_summary{tag}.csv", index=False, float_format="%.4f")
     print(summ.round(3).to_string(index=False))
     print(plans.sort_values(["year", "patient_id"]).to_string(index=False))
-    print(f"saved {plot(per, summ)}")
+    print(f"saved {plot(per, summ, tag)}")
 
 
 if __name__ == "__main__":
