@@ -459,6 +459,37 @@ For each test patient-stage with a stimulation plan (27 of 30 at year 18, 30 of 
 
 The most common year-24 montages put the anode and cathode on the two temporal sides (FT10/T9, AF5/T10), matching the inferior-temporal targets. Limits: point-source head model, not finite-element (SimNIBS); a deliberately rough excite/calm sign for medial regions; the field is smoothed twice (device model, then stim.py's spread). Figure: `results/figures/e9_device.png`.
 
+## 17. E7: sensitivity to the guessed constants (Agent B, interim at 12:55 AM)
+
+**Question.** Several constants are our guesses (section "Open issues", item 5). Does "personalized beats one-size-fits-all"
+survive if they are wrong, and does the chosen target move?
+
+**Method.** `experiments/e7_ablations.py`. 10 held-out test patients, years 18 and 24. Base config frozen in
+`results/e7/base_config.json` (lambda_E 0.04, lambda_S 0.02, lambda_R 1, STIM_LAM_GAIN 0.025, STIM_OSC_GAIN 0.04,
+STIM_SPREAD_MM 20, HOP_KAPPA 1, GAMMA_EDGE 0.2). One constant at a time is halved or doubled (spread: 0, 10, 40 mm),
+then the full optimizer is re-run and every plan, including the 4 fixed baselines, is re-scored on the 3 judge seeds.
+Conditions that only change a penalty weight reuse the base region scan (the scan doesn't depend on it).
+Memory-weight-only conditions skip year 18, where memory damage is 0 (item 7). "Same area" ignores left/right.
+
+**Interim result (cheap conditions; 10/10 patients unless noted).**
+
+| | year 18 wins | year 24 wins | same area (y24) |
+| --- | --- | --- | --- |
+| reference | 8/10 | 10/10 | — |
+| dose penalty x0.5 / x2 | 9/10 / 5/10 (4 "no stimulation") | 10/10 / 10/10 | 8 / 5 |
+| steady gain x0.5 / x2 | running | 10/10 / 10/10 | 6 / 5 |
+| rhythmic gain x0.5 / x2 | running | 10/10 / 10/10 | 6 / 7 |
+| memory compensation x0.5 / x2 | (skipped by design, see above) | 10/10 / 10/10 | 2 / 4 |
+| focal (no spread) | running | 10/10 | 4 |
+
+("wins" = lower J than all 4 fixed plans on the judge seeds.)
+
+**Reading.** At year 24 the win is robust to every change finished so far; the win there comes mainly through
+memory (E3 companion), so it is the memory route that is robust. At year 18 the effect is smaller and the
+dose penalty decides whether stimulating is worth it at all: doubled, "no stimulation" is optimal for 4 of 10.
+The exact target area is not robust (2-8 of 10). Conclusion for the pitch: the strategy holds, the exact
+region is a hypothesis. ⟨final numbers and the heavy conditions (spread 10/40 mm, GAMMA_EDGE) when the run ends⟩
+
 ## Deviations from the paper and brief
 
 | Item | Paper or brief | What we did | Reason |
