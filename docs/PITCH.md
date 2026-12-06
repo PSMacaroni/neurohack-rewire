@@ -30,6 +30,13 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
   pathways, colour regions by damage or activity, and stimulate a region to see which others react.
   ⟨fill: named Alzheimer's tracts (cingulum, fornix, uncinate, ...) and electrode pins, once Agent A's
   versions are in⟩
+- **Inside the memory network.** One stored memory drawn as 200 model neurons, each recalled right (green) or
+  wrong (red): healthy at year 0, mostly red by year 24, and back to mostly green with the recommended plan
+  (patient 46: 70 → 17 neurons wrong).
+- **The pathways Alzheimer's hits.** Cingulum, parahippocampal cingulum, uncinate, splenium, default-mode
+  links and two long fasciculi, each tracked as its share of healthy strength across 30 years.
+- **The plan on a real head.** The nearest scalp-electrode montage drawn in 3D: pins on the scalp, current
+  direction, and the field glowing on the cortex where it lands.
 - A **simulated patient** develops Alzheimer's-like damage over 30 years. Amyloid and tau spread along the
   wiring of an 80-region brain model, regions turn hyperactive and then fail, the alpha rhythm slows, and
   memory recall drops.
