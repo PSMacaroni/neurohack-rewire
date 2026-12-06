@@ -448,7 +448,7 @@ Year 24's J gain is mostly memory: median recall untreated 0.30, personalized 0.
 
 **E2, single-target scan (78 patients).** Year 18 top-5 regions are spread out (SMA_R in 17 of 78 patients' top 5, the most common). Year 24 converges: Temporal_Inf_L in 66 of 78, Temporal_Inf_R 64, Temporal_Mid_R 56, Temporal_Mid_L 52.
 
-## 16. E9: could a real device do it? (Agent A, 12:15 AM)
+## 16. E9: could a real device do it? (Agent A, 11:59 PM)
 
 For each test patient-stage with a stimulation plan (27 of 30 at year 18, 30 of 30 at year 24), `electrodes.plan_to_montage` finds the best scalp montage at <= 2 mA (every electrode pair and every 4x1 ring of the 10-10 system, 0.5-2 mA). A montage runs one rhythm, so the part of a plan with another rhythm counts as not delivered. If scalp reaches < 0.3 of the plan, a DBS lead is tried. The device plan is scored on the optimizer's own judge seeds.
 
