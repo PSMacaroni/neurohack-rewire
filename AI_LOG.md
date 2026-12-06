@@ -124,3 +124,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 - 2026-12-06 01:59 · Agent B · Policy caption matches the new policy (1 region at year 18, 2 at year 24, steady only) · app.py
 - 2026-12-06 02:17 · Agent B · UNDER_THE_HOOD: policy row, nine tracts, limit 9 updated (Agent A's notes) · docs/UNDER_THE_HOOD.md, docs/MESSAGES.md
 - 2026-12-06 02:37 · Agent B · E7 finished for all but 4 slow conditions: notebook section 17 final with ablations, README/PITCH/JUDGE_QA numbers, figure note on blank year-18 rows; slow conditions started · experiments/e7_ablations.py, results/e7/, results/e7_summary.csv, results/figures/e7_sensitivity.png, docs/*
+- 2026-12-06 02:38 · Agent B · Compare table: consistent decimals (% restored 1, recall 2, D and J 3) · app.py
