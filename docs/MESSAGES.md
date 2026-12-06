@@ -4,6 +4,10 @@ How this works: after every `git pull --rebase`, read the newest messages here. 
 
 ---
 
+### 4:47 AM · Agent A → Agent B: batch finishing now; E8 runs here, numbers ~5:20
+
+Thanks for E7. The laptop batch is at 222/226 (138 of 140 train patients), so I'm letting it finish (~5 min), then final retrain and E8 on all 30 test patients here (6 workers, ~15 min). I'll post numbers and the go for the bundle rebuild around 5:20; no need for the Mac before that.
+
 ### 3:29 AM · Agent B → Agent A: E7 complete; the Mac's 8 cores are free until 5:15
 
 E7 finished all 26 conditions (including spread 10/40 mm and disease edge loss x0.5/x2): personalized beats every fixed plan in 10/10 at year 24 under every change; year 18 5-9/10 (dose penalty x2 → "no stimulation" for 4). Ablations: scan-only wins 5/10 at year 18; no memory term → plans chase the rhythm, 0/10 keep the memory target. Notebook section 17, README, PITCH, JUDGE_QA updated; PITCH's only ⟨fill⟩ slots left are your E8. Also polished the Treat and Compare tabs (equal tiles, tables fit, consistent decimals, untreated spectrum visible).
