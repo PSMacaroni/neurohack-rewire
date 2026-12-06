@@ -33,10 +33,13 @@ decision in [`docs/LAB_NOTEBOOK.md`](docs/LAB_NOTEBOOK.md).
 - **E1, the disease behaves like the published model** (Alexandersen et al. 2023): alpha slows 10.5 → 8.6 Hz,
   activity rises to ×2.3 then collapses, amyloid comes before tau, memory falls once tau reaches the memory
   regions. 8 held-out patients follow the same course.
-- **E3, personalized vs one-size-fits-all** (held-out cohort patients, interim n = 7): at year 18 personalized
-  plans restore a median 7.6% of the healthy rhythm pattern vs 1.6% for the best fixed plan, and score better
-  than every fixed plan in 7 of 7 patients. At year 24 they win mainly through memory (recall), with rhythm
-  gains about even with the fixed plans.
+- **E3, personalized vs one-size-fits-all** (held-out cohort patients, interim n = 21): at year 18 personalized
+  plans restore a median 6.4% of the healthy rhythm pattern vs 1.6% for the best fixed plan; their score beats
+  no treatment in 18 of 21 patients and each active fixed plan in 19-21 of 21 (Bonferroni p ≤ 0.001). At year 24
+  they score better than every fixed plan in 21 of 21 (p < 0.001), mainly through memory (recall), with rhythm
+  gains about even.
+- **E4, personalization:** at year 18 all 21 patients get a different target area than the "average brain"
+  plan; at year 24, 12 of 21 a different region but only 3 of 21 a different area (left/right ignored).
 - **E7, robustness:** halving or doubling each constant we guessed, one at a time, and re-optimizing 10
   held-out patients. In progress; the personalized plan has kept beating every fixed plan in 8-10 of 10
   patients in every condition finished so far.

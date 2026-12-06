@@ -101,19 +101,19 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
   activity rises to ×2.3 at year 21 and then collapses to ×0.3; amyloid comes first (year 15) and tau later
   (year 24); recall falls from 0.95 to 0.13. (`results/figures/e1_disease.png`)
 - **Personalized plans beat one-size-fits-all (E3).** On held-out cohort patients, at year 18 personalized
-  plans restore a median **7.6%** of the healthy rhythm pattern vs **1.6%** for the best fixed plan, and score
-  better (lower J) than every one of the 4 fixed plans in **7 of 7** patients. At year 24 they win mainly through
-  **memory**: recall rises and J drops to a median 0.79 vs ≥ 1.0 for every fixed plan, while rhythm gains are
-  about even (1.4% vs 1.3%). *(interim n = 7, `results/e3_summary_cohort.csv`)* ⟨fill: n = 30 numbers and
-  Bonferroni-corrected Wilcoxon p⟩
+  plans restore a median **6.4%** of the healthy rhythm pattern vs **1.6%** for the best fixed plan; their score
+  (J) beats no treatment in 18 of 21 patients and each active fixed plan in 19-21 of 21 (Wilcoxon, Bonferroni
+  ×4, p ≤ 0.001). At year 24 they win mainly through **memory**: J median 0.82 vs ≥ 1.0 for every fixed plan,
+  better in **21 of 21** (p < 0.001), while rhythm gains are about even (1.4% vs 1.2%). *(interim n = 21,
+  `results/e3_summary_cohort.csv`)* ⟨fill: n = 30⟩
 - **A real device could deliver it (E9).** Each plan translated into the nearest scalp montage (standard 10-10
   positions; currents illustrative) reaches a median **66-69%** of the intended strength and keeps about
   **82-84%** of the optimizer's benefit. Every target was within scalp reach. *(interim, 14 patient-stages,
   `results/e9_summary.csv`)*
 - **Personalization (E4).** Compared with the plan for an "average brain" (the template patient), at year 18
-  **7 of 7** held-out patients get a different main target, and a different brain area even ignoring left vs
-  right; at year 24, 5 of 7 get a different region but only 2 of 7 a different area. Luppi et al. (2026) found
-  9 of 10 with real patient models. *(interim n = 7, `results/e4_personalization_cohort.csv`)* ⟨fill: n = 30⟩
+  **21 of 21** held-out patients get a different main target, and a different brain area even ignoring left vs
+  right; at year 24, 12 of 21 get a different region but only 3 of 21 a different area. Luppi et al. (2026) found
+  9 of 10 with real patient models. *(interim n = 21, `results/e4_personalization_cohort.csv`)* ⟨fill: n = 30⟩
 - **Robustness (E7):** halving or doubling each guessed constant and re-optimizing 10 held-out patients, the
   personalized plan kept beating every fixed plan in 8-10 of 10 patients in every condition finished so far;
   the exact target area held in 5-7 of 10. ⟨fill: final from `results/e7_summary.csv`, plus the ablations⟩
