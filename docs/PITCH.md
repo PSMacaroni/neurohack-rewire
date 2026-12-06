@@ -50,8 +50,9 @@ wanted to learn from many simulated patients, so a new patient gets a plan in mi
 - **Compare** shows how much of the healthy pattern that plan restores next to 4 one-size-fits-all options:
   no treatment, 40 Hz to the whole brain, precuneus stimulation, and left DLPFC stimulation. Every number is
   scored on noise seeds the optimizer never saw, with the run-to-run noise band drawn on the chart.
-- **Spoken briefing (ElevenLabs).** One click reads the recommendation aloud in two versions: a technical one
-  for a clinician and a plain-words one for a patient or caregiver. The script comes from a fixed template
+- **Spoken briefing (ElevenLabs).** One click reads the recommendation aloud in three versions: a technical one
+  for a clinician, a plain-words one for a patient or caregiver, and the same in **Spanish** (ElevenLabs'
+  multilingual voice), because caregivers don't all speak English. The script comes from a fixed template
   filled with the numbers on screen. No language model writes it, so every spoken number can be checked.
 - **Under the hood** shows the model pipeline, how to read the numbers, the known limits and our full AI use log.
 

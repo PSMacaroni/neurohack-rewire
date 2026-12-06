@@ -27,7 +27,7 @@ from .types import Plan, Target
 
 load_dotenv(config.ROOT / ".env")
 
-AUDIENCES = ("clinician", "patient")
+AUDIENCES = ("clinician", "patient", "patient_es")   # patient_es: plain Spanish for patients and caregivers
 DISCLAIMER = "This is a research hypothesis from a computer model, not medical advice."
 
 _PARTS = {   # AAL2 name pieces -> words a listener understands
@@ -101,10 +101,91 @@ def _method_means(rows: list[dict]) -> dict[str, dict]:
     return out
 
 
+# ---------- Spanish (patients and caregivers) ----------
+_PARTS_ES = {   # AAL2 base name -> (article, Spanish name, gender for left/right)
+    "Precentral": ("el", "giro precentral", "m"), "Postcentral": ("el", "giro poscentral", "m"),
+    "Frontal_Sup_2": ("el", "giro frontal superior", "m"), "Frontal_Mid_2": ("el", "giro frontal medio", "m"),
+    "Frontal_Inf_Oper": ("el", "giro frontal inferior, parte opercular", "m"),
+    "Frontal_Inf_Tri": ("el", "giro frontal inferior, parte triangular", "m"),
+    "Frontal_Inf_Orb_2": ("el", "giro frontal inferior, parte orbital", "m"),
+    "Rolandic_Oper": ("el", "opérculo rolándico", "m"), "Supp_Motor_Area": ("el", "área motora suplementaria", "f"),
+    "Olfactory": ("la", "corteza olfativa", "f"), "Frontal_Sup_Medial": ("el", "giro frontal superior medial", "m"),
+    "Frontal_Med_Orb": ("el", "giro orbitofrontal medial", "m"), "Rectus": ("el", "giro recto", "m"),
+    "OFCmed": ("la", "corteza orbitofrontal medial", "f"), "OFCant": ("la", "corteza orbitofrontal anterior", "f"),
+    "OFCpost": ("la", "corteza orbitofrontal posterior", "f"), "OFClat": ("la", "corteza orbitofrontal lateral", "f"),
+    "Insula": ("la", "ínsula", "f"), "Cingulate_Ant": ("el", "cíngulo anterior", "m"),
+    "Cingulate_Mid": ("el", "cíngulo medio", "m"), "Cingulate_Post": ("el", "cíngulo posterior", "m"),
+    "Calcarine": ("la", "corteza calcarina", "f"), "Cuneus": ("el", "cúneo", "m"), "Lingual": ("el", "giro lingual", "m"),
+    "Occipital_Sup": ("el", "giro occipital superior", "m"), "Occipital_Mid": ("el", "giro occipital medio", "m"),
+    "Occipital_Inf": ("el", "giro occipital inferior", "m"), "Fusiform": ("el", "giro fusiforme", "m"),
+    "Parietal_Sup": ("el", "lobulillo parietal superior", "m"), "Parietal_Inf": ("el", "lobulillo parietal inferior", "m"),
+    "SupraMarginal": ("el", "giro supramarginal", "m"), "Angular": ("el", "giro angular", "m"),
+    "Precuneus": ("el", "precúneo", "m"), "Paracentral_Lobule": ("el", "lobulillo paracentral", "m"),
+    "Heschl": ("el", "giro de Heschl", "m"), "Temporal_Sup": ("el", "giro temporal superior", "m"),
+    "Temporal_Pole_Sup": ("el", "polo temporal superior", "m"), "Temporal_Mid": ("el", "giro temporal medio", "m"),
+    "Temporal_Pole_Mid": ("el", "polo temporal medio", "m"), "Temporal_Inf": ("el", "giro temporal inferior", "m"),
+}
+DISCLAIMER_ES = "Esta es una hipótesis de investigación de un modelo por computadora, no un consejo médico."
+
+
+def region_es(name: str) -> str:
+    """'Temporal_Inf_L' -> 'el giro temporal inferior izquierdo' (article and adjective agree)."""
+    base, side = (name[:-2], name[-1]) if name[-2:] in ("_L", "_R") else (name, "")
+    art, words, g = _PARTS_ES.get(base, ("la", "región " + base.replace("_", " ").lower(), "f"))
+    adj = {("L", "m"): "izquierdo", ("L", "f"): "izquierda", ("R", "m"): "derecho", ("R", "f"): "derecha"}.get((side, g), "")
+    if adj:
+        words = words.replace(",", f" {adj},", 1) if "," in words else f"{words} {adj}"
+    return f"{art} {words}"
+
+
+def _spoken_target_es(t: Target, names: list[str]) -> str:
+    verb = "estimular" if t.sign > 0 else "calmar"
+    how = ("suavemente" if t.amplitude < 0.34 * config.A_MAX_STIM else
+           "moderadamente" if t.amplitude < 0.67 * config.A_MAX_STIM else "intensamente")
+    wave = {"steady": "con estimulación continua", "10hz": "con un ritmo de 10 hercios",
+            "40hz": "con un ritmo de 40 hercios"}[t.waveform]
+    reg = region_es(names[t.region])
+    return f"{verb} {how} {reg}{',' if ',' in reg else ''} {wave}"
+
+
+def briefing_es(bundle: dict, year: int, names: list[str]) -> str:
+    """Plain Spanish for patients and caregivers, same numbers as the English patient briefing."""
+    st = bundle["stages"][str(year)]
+    targets = [Target(**t) for t in st["plan"]["targets"]]
+    if not targets:
+        return (f"Para este paciente simulado, con {year} años de enfermedad, el modelo por computadora no encontró "
+                f"ningún plan de estimulación mejor que no hacer nada. {DISCLAIMER_ES}")
+    opt = _method_means(st["rows"])["optimized"]
+    snap = min(bundle["years"], key=lambda y: abs(y["year"] - year))
+    top_amy = region_es(names[int(np.argmax(snap["amyloid"]))])
+    rec0, rec1 = st["recall_untreated"], opt["recall"]
+    if st["recall_healthy"] - rec0 >= config.RECALL_DEFICIT_FLOOR:
+        mem = f" En el modelo, la puntuación de memoria pasó de {rec0 * 100:.0f} a {rec1 * 100:.0f} sobre 100."
+        mp = bundle.get("memory_picture") or {}
+        tr = (mp.get("treated") or {}).get(str(year))
+        if tr is not None and mp.get("years"):
+            before = min(mp["years"], key=lambda y_: abs(y_["year"] - year))
+            if len(before["wrong"]) > len(tr["wrong"]):
+                mem += (" Dentro de la red de memoria del modelo, la mayoría de las neuronas que habían perdido un "
+                        "recuerdo lo recuperaron.")
+    else:
+        mem = " En esta etapa, la memoria del modelo seguía casi normal."
+    dev = st.get("device") or {}
+    dev_txt = (f" En el modelo, unos pocos electrodos sobre el cuero cabelludo podrían aplicar "
+               f"{'la mayor parte' if dev['fraction'] >= 0.6 else 'una parte'} de esto." if dev.get("montage") else "")
+    plan_txt = " y ".join(_spoken_target_es(t, names) for t in targets)
+    return (f"Este es un paciente simulado, con {year} años de enfermedad. La acumulación de proteínas es mayor en "
+            f"{top_amy}. El modelo por computadora sugiere {plan_txt}. En la simulación, esto acercó el ritmo del "
+            f"cerebro un {max(opt['percent_restored'], 0):.0f} por ciento hacia un patrón sano.{mem}{dev_txt} "
+            f"{DISCLAIMER_ES}")
+
+
 def briefing_from_bundle(bundle: dict, year: int, audience: str = "clinician",
                          region_names: list[str] | None = None) -> str:
     """Spoken briefing for one demo bundle stage. Numbers are means over judge seeds the optimizer never saw."""
     from . import regions
+    if audience == "patient_es":
+        return briefing_es(bundle, year, region_names or regions.names())
     names = region_names or regions.names()
     st = bundle["stages"][str(year)]
     from .types import Plan as _Plan  # local: keep the module import light
@@ -174,7 +255,7 @@ def briefing_from_bundle(bundle: dict, year: int, audience: str = "clinician",
 
 
 def voice_for(audience: str | None) -> str:
-    if audience == "patient":
+    if audience in ("patient", "patient_es"):            # eleven_multilingual_v2: the same voice speaks Spanish
         return os.getenv("ELEVENLABS_PATIENT_VOICE_ID") or config.ELEVEN_PATIENT_VOICE_ID
     return os.getenv("ELEVENLABS_VOICE_ID") or config.ELEVEN_DEFAULT_VOICE_ID
 

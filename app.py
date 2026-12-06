@@ -553,7 +553,8 @@ with tab_t:
             st.subheader("🔊 Spoken briefing")
             audience = st.radio("Who is listening?", voice.AUDIENCES, horizontal=True,
                                 format_func=lambda a: {"clinician": "Clinician (technical)",
-                                                       "patient": "Patient or caregiver (plain words)"}[a])
+                                                       "patient": "Patient or caregiver (plain words)",
+                                                   "patient_es": "Paciente o cuidador (español)"}[a])
             text = voice.briefing_from_bundle(B, ty, audience, names)
             st.markdown(f"> {text}")
             play_briefing(text, audience, key=f"play_{pid}_{ty}_{audience}")

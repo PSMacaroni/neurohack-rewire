@@ -36,6 +36,10 @@ def test_pretty_region():
 @pytest.mark.parametrize("audience", voice.AUDIENCES)
 def test_briefing_has_numbers_and_disclaimer(audience):
     text = voice.briefing_from_bundle(_bundle([TARGET]), 24, audience)
+    if audience == "patient_es":
+        assert voice.DISCLAIMER_ES in text and "8 por ciento" in text
+        assert "giro temporal inferior derecho" in text and "10 hercios" in text
+        return
     assert voice.DISCLAIMER in text
     assert "milliamp" not in text.replace("not milliamps", "")
     assert "7 percent" in text or "8 percent" in text        # mean of the optimized rows, rounded
@@ -45,6 +49,9 @@ def test_briefing_has_numbers_and_disclaimer(audience):
 @pytest.mark.parametrize("audience", voice.AUDIENCES)
 def test_briefing_no_stimulation(audience):
     text = voice.briefing_from_bundle(_bundle([]), 24, audience)
+    if audience == "patient_es":
+        assert "no hacer nada" in text and voice.DISCLAIMER_ES in text
+        return
     assert "doing nothing" in text and voice.DISCLAIMER in text
 
 
@@ -56,6 +63,7 @@ def test_briefing_device_version_never_says_milliamps(audience):
     text = voice.briefing_from_bundle(b, 24, audience)
     assert "mA" not in text and "milliamps" not in text.replace("not milliamps", "")
     assert ("T9" in text) == (audience == "clinician")
+    assert "mA" not in text
 
 
 def test_briefing_skips_memory_without_deficit():
@@ -83,4 +91,14 @@ def test_demo_bundles_match_app_contract():
             for t in st["plan"]["targets"]:
                 assert 0 <= t["amplitude"] <= config.A_MAX_STIM
             for a in voice.AUDIENCES:
-                assert voice.DISCLAIMER in voice.briefing_from_bundle(b, int(year), a)
+                disc = voice.DISCLAIMER_ES if a == "patient_es" else voice.DISCLAIMER
+                assert disc in voice.briefing_from_bundle(b, int(year), a)
+
+
+def test_spanish_region_names_agree():
+    assert voice.region_es("Temporal_Inf_L") == "el giro temporal inferior izquierdo"
+    assert voice.region_es("OFClat_R") == "la corteza orbitofrontal lateral derecha"
+    assert voice.region_es("Frontal_Inf_Oper_R") == "el giro frontal inferior derecho, parte opercular"
+    from rewire import regions
+    for n in regions.names():                       # every region has a real Spanish name
+        assert "región" not in voice.region_es(n)
