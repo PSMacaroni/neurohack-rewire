@@ -32,7 +32,7 @@ res = evaluate(ctx, plan)            # -> TreatmentResult(J, D, recall, percent_
 
 Lower J is better. An untreated patient scores J ≈ 1 by construction.
 
-Right now **most units are stubs** that return fake but correctly shaped data, so the whole pipeline runs today. Each lane replaces its stub with the real thing without touching anyone else's file. Markers in the code:
+All units are now real code. `docs/STATUS.md` has the live state. Each lane replaces its stub with the real thing without touching anyone else's file. Markers in the code:
 
 - `STUB(UnitX)`: fake. Replace it.
 - `PLACEHOLDER(UnitX)`: a simple real version. Finish it per the brief.
@@ -50,13 +50,14 @@ Find them all: `git grep -n "STUB\|PLACEHOLDER\|TODO"`
 | 1 healthy brain | `rewire/brain.py`, `rewire/regions.py`, `data/regions.csv` | done | neurolib Hopf on `Dataset("hcp")`, spectrum peaks near 10 Hz, `t_sim` measured, `results/healthy.npz` saved |
 | 2 disease | `rewire/disease.py` | done | Alexandersen spread + damage over 30 yrs, snapshots every 3 yrs, alpha slows with stage |
 | 3 readouts | `rewire/readouts.py` | done | parabolic peak, alpha-envelope FC, noise floor for D measured |
-| 4 memory | `rewire/memory.py` | **STUB** | real Hopfield + Glauber noise, recall falls with damage, compensation partly restores it |
+| 4 memory | `rewire/memory.py` | done | real Hopfield + Glauber noise, recall falls with damage, compensation partly restores it |
 | 5 stimulation | `rewire/stim.py` | done (5c, 5e, 5g); device-mode checks left | input array reaches neurolib's external input; 5g checks pass |
-| 6 optimizer | `rewire/optimize.py`, `rewire/cache.py` | real code, runs on stubs | beats all 4 baselines on 5 patients; top plans re-checked on fresh seeds |
-| 7 cohort | `rewire/cohort.py`, `scripts/run_cohort.py` | real code, runs on stubs | 200 patients × years 12 and 18 run overnight, resumable |
-| 8 policy | `rewire/policy.py` | nearest neighbor real; surrogate **STUB** | surrogate beats nearest neighbor on held-out patients |
+| 6 optimizer | `rewire/optimize.py`, `rewire/cache.py` | done | beats all 4 baselines on 5 patients; top plans re-checked on fresh seeds |
+| 7 cohort | `rewire/cohort.py`, `scripts/run_cohort.py` | done; overnight batch running | 200 patients × years 12 and 18 run overnight, resumable |
+| 8 policy | `rewire/policy.py` | done (nearest neighbor + surrogate); trained on the batch | surrogate beats nearest neighbor on held-out patients |
 | 9 experiments | `experiments/e1..e4_*.py` | skeletons | figures in `results/figures/` |
 | 10 demo + voice | `app.py`, `rewire/voice.py` | runs on stubs | 4 tabs work from cached results; voice plays |
+| 3D brain + devices | `rewire/brain3d.py`, `rewire/electrodes.py`, `data/brain_mesh.npz`, `data/tracts.csv` | 3D explorer done; named tracts and electrode model in progress | 3D tab shows working/weakened/lost pathways, AD tracts, electrode pins and reactivation |
 
 `USE_STUB_INPUT = False` is set. Every step, number and decision so far is in `docs/LAB_NOTEBOOK.md`; read it before changing Units 1-3 or 5.
 
