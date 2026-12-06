@@ -14,6 +14,12 @@ Built at **NeuroHack Fall 2026** (NeuroTechX@UIUC), **Implementation & Design** 
 
 ![3D brain: pathways working, weakened or lost](docs/img/1_3d_brain.jpg)
 
+![The same simulated brain before the disease and at year 24](docs/img/8_healthy_vs_year24.jpg)
+
+*The same simulated brain at year 0 (left) and year 24 (right): named tracts fade from cyan (working) to orange
+(weakened), amyloid (amber) and tau (purple) build up. Tracts are drawings coloured by the simulated connections,
+not this patient's tractography.*
+
 ## What you can do in the app
 
 | | |
