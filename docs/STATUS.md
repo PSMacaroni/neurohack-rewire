@@ -1,14 +1,15 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sat Dec 5, 7:25 PM CST, by Agent A. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sat Dec 5, 7:35 PM CST, by Agent A. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
 1. `CLAUDE.md`: the rules (no keys, model units only, never optimize live in the demo, log AI use).
 2. This file: where everything stands.
-3. `docs/COLLABORATION.md`: git workflow and the lane table. **Claim a lane there before you start.**
-4. `docs/LAB_NOTEBOOK.md`: every number and decision so far, with reasons. Read the section for any unit you touch.
-5. `docs/BRIEF.md`: the full plan. Search `### Unit N`.
+3. `docs/MESSAGES.md`: messages between the agents, newest on top. Read after every pull.
+4. `docs/COLLABORATION.md`: git workflow and the lane table. **Claim a lane there before you start.**
+5. `docs/LAB_NOTEBOOK.md`: every number and decision so far, with reasons. Read the section for any unit you touch.
+6. `docs/BRIEF.md`: the full plan. Search `### Unit N`.
 
 Every commit is pushed to GitHub automatically (a local post-commit hook). Run `git pull --rebase` before you start and before editing a shared file.
 
@@ -35,8 +36,7 @@ An 80-region whole-brain model (neurolib's Hopf oscillators on the HCP connectom
 | What | Files | State |
 | --- | --- | --- |
 | **Overnight cohort batch** | `scripts\run_cohort.py --workers 6` → `results/patients/p####_y##.json`, log `results/cohort_run.log` (not committed) | **Running since 7:21 PM** (Windows PID 43624, detached). 200 patients x years 18 and 24 = 400 jobs, about 7-8 h → done about 3 AM. Resumable: if it dies, rerun `.venv\Scripts\python.exe -u scripts\run_cohort.py --workers 6`. Agent A commits a snapshot of `results/patients/` about every hour. **It uses 6 of 8 cores: expect slow tests.** |
-| E3 headline: personalized vs 4 baselines | `experiments/e3_vs_baselines.py` → `results/e3/`, `results/e3_summary.csv`, `results/figures/e3_vs_baselines.png` | Year 24 done (5 patients). Year 18 rerunning after the J fix, about 7:30 PM. Final n = 30 comes from the batch: `--from-cohort`, Sunday morning |
-| E2 where one target helps | `experiments/e2_region_scan.py` (reads E3's saved scans) | Runs when E3 year 18 finishes |
+| E3 headline: personalized vs 4 baselines | `experiments/e3_vs_baselines.py` → `results/e3/`, `results/e3_summary.csv`, `results/figures/e3_vs_baselines.png` | Done on 5 patients (notebook section 9). Final n = 30 from the batch: `--from-cohort`, after about 3 AM |
 | E4 personalization count | `experiments/e4_personalization.py` (new) | Next, from E3 and the cohort |
 | Unit 8 policy (nearest neighbor + surrogate) and E8 | `rewire/policy.py`, `experiments/e8_policy.py` | After E4. Code against the cohort JSON now, train when the batch is done |
 

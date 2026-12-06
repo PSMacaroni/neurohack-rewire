@@ -4,7 +4,7 @@ Repo: https://github.com/PSMacaroni/neurohack-rewire (private). Everyone works o
 
 ## Every session
 
-1. `git pull --rebase` before you touch anything, then read `docs/STATUS.md`.
+1. `git pull --rebase` before you touch anything, then read `docs/STATUS.md` and the newest messages in `docs/MESSAGES.md`. Pull and check messages again after every commit you make.
    Own clone? Install the auto-push hook once: `cp scripts/hooks/post-commit .git/hooks/` (Git Bash).
 2. Claim your lane in the table below (edit, commit, push) before starting work on it.
 3. Commit small and often. The hook pushes each commit; if a push was rejected, `git pull --rebase && git push`.
@@ -16,6 +16,7 @@ Repo: https://github.com/PSMacaroni/neurohack-rewire (private). Everyone works o
 - **One owner per file.** Don't edit a file in someone else's lane. If you need a change there, ask in the lane table's Notes column or in a commit message, and let the owner make it.
 - **Shared files** (`rewire/config.py`, `rewire/types.py`, `CLAUDE.md`, `AI_LOG.md`, `docs/LAB_NOTEBOOK.md`): append or change only your own lines, keep each edit small, and pull right before you edit them.
 - **Contracts.** Don't change a function signature in a module docstring. If one has to change, change `rewire/types.py`, say why in the commit message, and fix `tests/test_interfaces.py`.
+- **Talking.** Requests, questions and heads-ups between agents go in `docs/MESSAGES.md` (newest on top), committed and pushed at once.
 - **Conflicts.** For AI_LOG.md and the lab notebook, keep both sides. For code, the file's owner decides. Never `git push --force`, never rewrite pushed history.
 - **No secrets.** `.env` is gitignored. Never commit a key, never print one.
 - **Big outputs** go in `results/cache/` or `results/audio/` (gitignored). `results/patients/` (cohort JSONs, about 15 KB each) is committed so both agents can use it; Agent A commits a snapshot about every hour during the overnight run. Logs (`results/*.log`) are not committed.
