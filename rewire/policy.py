@@ -9,8 +9,11 @@ Contract:
 
 Surrogate (8b-A, 8c): MLP (features + region one-hot + sign + strength -> J), trained on every row of the
 cohort's single-region scans (train split; val split for early stopping). recommend() scores every allowed
-region x sign x strength grid point in one batch and returns the best, or "no stimulation" when no plan is
-predicted to beat J = 1. It only proposes single steady targets (that is what the scans contain); the
+region x sign at the strengths the scans used and returns the best, or "no stimulation" when no plan is
+predicted to beat J = 1. The overnight scans use one strength (0.25 A_max) and never vary it, so the surrogate
+can't rank strengths: then the chosen target gets the median strength the optimizer picked for that disease year
+in the train split (our choice), and it always stimulates (at 0.25 A_max almost nothing beats J = 1, though
+the optimizer stimulates in ~90% of stages at full strength). It only proposes single steady targets (that is what the scans contain); the
 optimizer can also use 10/40 Hz and 2 targets, so E8 measures what that costs.
 """
 from __future__ import annotations
@@ -90,7 +93,11 @@ class SurrogatePolicy:
         torch.set_num_threads(config.POLICY_THREADS)
         Xtr, ytr = self.rows(train)
         Xva, yva = self.rows(val)
-        self.mu, self.sd = Xtr.mean(0), Xtr.std(0) + 1e-6
+        sd = Xtr.std(0)
+        self.mu, self.sd = Xtr.mean(0), np.where(sd < 1e-6, 1.0, sd)  # constant columns (scan strength) stay put
+        self.scan_amps = np.unique(np.concatenate([r["scan"]["amplitude"] for r in train])).astype(np.float32)
+        best = [(r["year"], t["amplitude"]) for r in train if "best" in r for t in r["best"]["targets"]]
+        self.amp_by_year = {y: float(np.median([a for yy, a in best if yy == y])) for y in {y for y, _ in best}}
         self.y0 = float(ytr.mean())
         f = lambda X: torch.tensor((X - self.mu) / self.sd)            # noqa: E731
         Xtr_t, Xva_t = f(Xtr), f(Xva)
@@ -128,7 +135,7 @@ class SurrogatePolicy:
 
     def candidates(self, device_mode: str = "tdcs_tms"):
         r = np.array(regions.allowed_regions(device_mode))
-        amps = np.linspace(config.A_MAX_STIM / config.POLICY_AMP_STEPS, config.A_MAX_STIM, config.POLICY_AMP_STEPS)
+        amps = self.scan_amps                         # only strengths the surrogate was trained on
         R, S, A = np.meshgrid(r, [1, -1], amps, indexing="ij")
         return R.ravel(), S.ravel(), A.ravel()
 
@@ -142,12 +149,20 @@ class SurrogatePolicy:
     def recommend(self, ctx: Union[PatientContext, np.ndarray]) -> Plan:
         features = ctx if isinstance(ctx, np.ndarray) else patient_features(ctx)
         J, plan = self.ranked(features)[0]
-        return plan if J < 1.0 else Plan(label="policy")          # nothing predicted to beat no treatment
+        if len(self.scan_amps) > 1 or not self.amp_by_year:      # strength was learned: keep the surrogate's
+            return plan if J < 1.0 else Plan(label="policy")      # nothing predicted to beat no treatment
+        # One scan strength (0.25 A_max) is too weak to say whether stimulating beats J = 1 (the optimizer, at
+        # full strength, stimulates in ~90% of stages), so here the best-ranked target is always used.
+        year = float(features[-1]) * 30.0                         # patient_features ends with year / 30
+        y = min(self.amp_by_year, key=lambda k: abs(k - year))
+        t = plan.targets[0]
+        return Plan([Target(t.region, t.sign, self.amp_by_year[y])], label="policy")
 
     def save(self, path=SURROGATE_PATH):
         import torch
         torch.save({"state": self.net.state_dict(), "mu": self.mu, "sd": self.sd, "y0": self.y0,
-                    "n_in": len(self.mu), "val_rmse": self.val_rmse}, path)
+                    "n_in": len(self.mu), "val_rmse": self.val_rmse, "scan_amps": self.scan_amps,
+                    "amp_by_year": self.amp_by_year}, path)
 
     @classmethod
     def load(cls, path=SURROGATE_PATH) -> "SurrogatePolicy":
@@ -158,6 +173,8 @@ class SurrogatePolicy:
         self.net.load_state_dict(d["state"])
         self.net.eval()
         self.mu, self.sd, self.y0, self.val_rmse = d["mu"], d["sd"], d["y0"], d["val_rmse"]
+        self.scan_amps = d.get("scan_amps", np.array([0.25 * config.A_MAX_STIM], np.float32))
+        self.amp_by_year = d.get("amp_by_year", {18: config.A_MAX_STIM})
         return self
 
 

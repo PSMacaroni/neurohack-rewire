@@ -133,7 +133,6 @@ POLICY_BATCH = 256
 POLICY_MAX_EPOCHS = 300
 POLICY_PATIENCE = 20             # early stopping on val MSE
 POLICY_THREADS = 2               # leave the other cores to the cohort batch
-POLICY_AMP_STEPS = 8             # strength grid for recommend(): A_max/8 .. A_max
 
 # ---------- Unit 10: voice ----------
 ELEVEN_MODEL_ID = "eleven_multilingual_v2"

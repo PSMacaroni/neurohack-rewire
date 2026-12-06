@@ -116,3 +116,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 - 2026-12-06 01:08 · Agent B · README: healthy-vs-year-24 3D image after Agent A's compare layout fix; smoke test OK (266 s) · README.md, docs/img/8_healthy_vs_year24.jpg
 - 2026-12-06 01:09 · Agent B · Devpost cover rebuilt in the app's design (void black, signal-blue mono labels) around the year-0 vs year-24 3D view · scripts/make_cover.py, docs/img/cover.jpg
 - 2026-12-06 01:16 · Agent A · Policy retrained automatically at 50 train patients (102 patient-stages; val RMSE of J 0.0096 vs SD 0.0109) · results/policy_surrogate.pt
+- 2026-12-06 01:29 · Agent A · Fixed the policy's strength bug (scans use one strength, so it was scoring unseen strengths); always stimulates at the optimizer's median strength per year; quick E8 on 6 stages; notebook section 20 · rewire/policy.py, rewire/config.py, results/policy_surrogate.pt, docs/LAB_NOTEBOOK.md

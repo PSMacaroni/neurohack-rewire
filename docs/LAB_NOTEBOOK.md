@@ -570,3 +570,30 @@ map a device onto model units; they are not doses or device settings, and nothin
 9. Penalty weights lowered (section 11). E7 (Agent B) tests sensitivity around the new values.
 7. Memory damage is 0 until year 18 and 0.6 to 0.8 at year 24: recall only matters at year 24. Consider amyloid weakening (brief 4d option) if earlier memory loss is wanted.
 8. Doses are model units. Do not present any result as a clinical dose or advice.
+
+## 20. Policy bug: strength the surrogate never saw (Agent A, 1:16-1:29 AM)
+
+**Found.** After the retrain at 50 train patients, a quick E8 on 6 test patient-stages had the policy lose to
+nearest neighbour (year 18: J 1.000, "no stimulation" every time; year 24: J 0.933 vs 0.825). Cause: the overnight
+scans test every region at **one** strength (0.25 A_max), so the strength column had zero spread and was divided by
+1e-6. recommend() then scored strengths 0.125-1.0 it had never seen, i.e. inputs up to ~750,000: junk predictions.
+
+**Fix** (`rewire/policy.py`). Constant columns are normalised with spread 1; the surrogate scores only the
+strength(s) the scans used, which ranks region and sign; the chosen target gets the median strength the
+optimizer picked in the train split for that year (0.93 at year 18, 0.66 at year 24, our choice); and with a
+single scan strength it always stimulates, because at 0.25 A_max almost nothing beats J = 1 while the optimizer
+stimulates in about 90% of stages. If future scans vary strength, the old behaviour (learned strength, abstain
+when predicted J >= 1) returns automatically.
+
+**Quick check, same 6 stages (n = 3 per year, noisy):**
+
+| | year 18 J (restored %) | year 24 J (restored %) |
+| --- | --- | --- |
+| optimizer | 0.958 (9.2) | 0.793 (0.8) |
+| policy before fix | 1.000 (0.0) | 0.933 (0.2) |
+| policy after fix | 1.022 (2.2) | 0.871 (0.6) |
+| nearest neighbour | 1.020 (0.9) | 0.825 (1.9) |
+
+Year 18 now matches nearest neighbour; year 24 still trails, likely because a third of year-24 optimizer plans
+use 2 targets (memory regions plus rhythm) and the surrogate proposes one. Final numbers: E8 on all 30 test
+patients after the last retrain (~5:30 AM).
