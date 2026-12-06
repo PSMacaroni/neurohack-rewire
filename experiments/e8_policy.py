@@ -1,24 +1,141 @@
-"""E8 (brief numbering; was e4): learned policy vs nearest neighbor vs per-patient optimizer on held-out test patients. Report J gap and wall-clock speedup.
+"""E8 (brief 8d-8e): does the learned policy generalize to new patients?
 
-Run after scripts/run_cohort.py has filled results/patients/.
-TODO(Unit9): implement. Load with load_results() below.
+Test-split patients of the overnight batch. Each method's plan is run through the simulator on the same
+judge seeds (`seed + EVAL_SEED_OFFSET + k`) the optimizer's plan was scored on, paired with untreated runs:
+    optimizer       per-patient search, minutes (numbers read from the cohort file)
+    policy          surrogate MLP, milliseconds (results/policy_surrogate.pt, scripts/train_policy.py)
+    nearest         copy the plan of the closest training patient (same stage) by damage features
+    average_brain   the template patient's plan for that stage (E4), given to everyone
+Metrics: regret = J(method) - J(optimizer); share of the optimizer's benefit = restored(method) /
+restored(optimizer), only where the optimizer beats 2x noise; top-3 hit = optimizer's main region among the
+policy's 3 best-scored regions; time per recommendation.
+
+    python experiments\\e8_policy.py [--workers 6]
+
+Writes results/e8/<id>_y<year>.json (resumable), results/e8_summary.csv, results/figures/e8_policy.png.
 """
+from __future__ import annotations
+
+import argparse
 import json
 import sys
+import time
+from multiprocessing import Pool
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rewire import config  # noqa: E402
+from rewire import cohort, config, policy, regions  # noqa: E402
+from rewire.types import Plan, Target  # noqa: E402
+
+OUT = config.RESULTS_DIR / "e8"
+METHODS = ["optimizer", "policy", "nearest", "average_brain"]
 
 
-def load_results() -> pd.DataFrame:
-    rows = [json.loads(p.read_text()) for p in sorted(config.PATIENT_DIR.glob("*.json"))]
-    return pd.json_normalize(rows)
+def template_plan(year: int) -> Plan:
+    t = json.loads((config.RESULTS_DIR / f"e4_template_y{year}.json").read_text())
+    return Plan([Target(**d) for d in t["targets"]], label="average_brain")
+
+
+def run_one(job):
+    rec, plans, ms = job
+    out = OUT / f"p{rec['patient_id']}_y{rec['year']}.json"
+    if out.exists():
+        return
+    from rewire.pipeline import build_context, evaluate
+    p = cohort.make_cohort()[rec["patient_id"]]
+    ctx = build_context(p, rec["year"])
+    rows = [r for r in rec["rows"] if r["method"] == "optimized"]
+    rows = [{**r, "method": "optimizer"} for r in rows]
+    for name, d in plans.items():
+        plan = policy.plan_from_dict(d)
+        for r in rec["rows"][:config.RECHECK_SEEDS]:
+            res = evaluate(ctx, plan, noise_seed=r["seed"])
+            rows.append({"method": name, "seed": r["seed"], "J": res.J, "D": res.D, "recall": res.recall,
+                         "percent_restored": res.percent_restored})
+    out.write_text(json.dumps({"patient_id": rec["patient_id"], "year": rec["year"], "rows": rows,
+                               "plans": {k: Plan(**{**v, "targets": [Target(**t) for t in v["targets"]]})
+                                         .to_text(regions.names()) for k, v in plans.items()},
+                               "policy_ms": ms, "optimizer_s": rec["seconds"]}, indent=1, default=float))
+
+
+def main_region(d: dict) -> int | None:
+    return max(d["targets"], key=lambda t: t["amplitude"])["region"] if d["targets"] else None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--workers", type=int, default=6)
+    a = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    train, test = policy.load_cohort("train"), policy.load_cohort("test")
+    sur = policy.SurrogatePolicy.load()
+    nn = {y: policy.NearestNeighborPolicy().fit([r["features"] for r in train if r["year"] == y],
+                                                [r["best"] for r in train if r["year"] == y])
+          for y in {r["year"] for r in test}}
+    jobs, hits = [], []
+    for r in test:
+        f = np.array(r["features"], np.float32)
+        t0 = time.perf_counter()
+        pol = sur.recommend(f)
+        ms = 1000 * (time.perf_counter() - t0)
+        top3 = list(dict.fromkeys(pl.targets[0].region for _, pl in sur.ranked(f)))[:3]
+        opt_region = main_region(r["best"])
+        if opt_region is not None:
+            hits.append(opt_region in top3)
+        plans = {"policy": pol.to_dict(), "nearest": nn[r["year"]].recommend(f),
+                 "average_brain": template_plan(r["year"]).to_dict()}
+        jobs.append((r, plans, ms))
+    with Pool(a.workers) as pool:
+        pool.map(run_one, jobs)
+
+    recs = [json.loads(p.read_text()) for p in sorted(OUT.glob("p*_y*.json"))]
+    long = pd.DataFrame([{"patient_id": r["patient_id"], "year": r["year"], **row} for r in recs for row in r["rows"]])
+    per = long.groupby(["year", "patient_id", "method"], as_index=False)[["J", "percent_restored"]].mean()
+    wide_J = per.pivot_table(index=["year", "patient_id"], columns="method", values="J")
+    wide_R = per.pivot_table(index=["year", "patient_id"], columns="method", values="percent_restored")
+    thr = 200 * config.NOISE_FLOOR_D
+    rows = []
+    for year in sorted(per.year.unique()):
+        J, R = wide_J.loc[year], wide_R.loc[year]
+        real = R.optimizer > thr
+        for m in METHODS:
+            rows.append({"year": year, "method": m, "n": len(J), "median_J": J[m].median(),
+                         "median_regret": (J[m] - J.optimizer).median(),
+                         "median_restored": R[m].median(),
+                         "median_share_of_optimizer": (R[m][real] / R.optimizer[real]).median() if real.any() else np.nan,
+                         "n_optimizer_beats_noise": int(real.sum())})
+    summ = pd.DataFrame(rows)
+    summ.to_csv(config.RESULTS_DIR / "e8_summary.csv", index=False, float_format="%.4f")
+    print(summ.round(3).to_string(index=False))
+    if hits:
+        print(f"top-3 hit rate (optimizer's main region in the policy's top 3): {np.mean(hits):.0%} of {len(hits)}")
+    print(f"policy: {np.median([r['policy_ms'] for r in recs]):.1f} ms per plan; optimizer: "
+          f"{np.median([r['optimizer_s'] for r in recs]) / 60:.1f} min per patient-stage")
+
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    years = sorted(per.year.unique())
+    fig, axes = plt.subplots(1, len(years), figsize=(5 * len(years), 4), squeeze=False)
+    colors = {"optimizer": "#7f7f7f", "policy": "#d95f02", "nearest": "#1b9e77", "average_brain": "#7570b3"}
+    for ax, year in zip(axes[0], years):
+        g = summ[summ.year == year]
+        ax.bar(g.method, g.median_restored, color=[colors[m] for m in g.method])
+        ax.axhspan(-thr, thr, color="#eeeeee", zorder=0)
+        s = g.set_index("method").median_share_of_optimizer.get("policy", np.nan)
+        ax.set_title(f"Year {year}: policy gets {s:.0%} of the optimizer's benefit (median)" if s == s
+                     else f"Year {year}", fontsize=10)
+        ax.set_ylabel("median % of healthy pattern restored")
+    fig.suptitle(f"New patients ({wide_J.index.get_level_values('patient_id').nunique()} test patients): "
+                 "policy in milliseconds vs optimizer in minutes", fontsize=10)
+    fig.tight_layout()
+    out = config.FIG_DIR / "e8_policy.png"
+    fig.savefig(out, dpi=150)
+    print(f"saved {out}")
 
 
 if __name__ == "__main__":
-    df = load_results()
-    print(f"{len(df)} patient-stage results loaded")
-    # TODO(Unit9): analysis + figure here
+    main()
