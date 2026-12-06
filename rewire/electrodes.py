@@ -4,7 +4,7 @@ Contract:
     field(montage, mode="tdcs") -> (abs_E, radial)         (N,) V/m each; radial > 0 = current flowing into cortex
     field_values(montage, mode="tdcs") -> (N,) |E|          for the 3D brain glow
     montage_to_plan(montage, waveform="steady", mode="tdcs") -> Plan
-    plan_to_montage(plan, mode="tdcs") -> dict(montage, fraction, spill, text, kind, plan)
+    plan_to_montage(plan, mode="tdcs") -> dict(montage, fraction, spill, text, kind, waveform_note, plan)
     reactivation(ctx, montage, waveform="steady", mode="tdcs") -> dict   one evaluate(), cached; never optimizes
     pin_traces(montage, mode="tdcs") -> list of plotly traces (pins on the scalp, in the brain3d frame)
     to_region_frame(xyz_mni) / from_region_frame(xyz)       MNI mm <-> region-table units (inverse of brain3d's mesh fit)
@@ -273,11 +273,17 @@ def plan_to_montage(plan: Plan, mode: str = "tdcs") -> dict:
     ELECTRODE_SEARCH_MA. A target counts only if montage_to_plan would keep it (>= 0.6 of peak, strongest K,
     scalp-reachable) with the right sign (sign ignored for 10/40 Hz). Score = mean fraction of intended
     amplitude reached - SPILL_WEIGHT * spill, spill = summed amplitude of the off-target regions the plan
-    would also stimulate. Returns montage, fraction (0..1), spill, plain text, kind and the resulting Plan."""
+    would also stimulate. A device runs one rhythm: the strongest target's waveform. Targets with another
+    waveform count as 0 reached, and waveform_note says what was dropped ("" if nothing).
+    Returns montage, fraction (0..1), spill, plain text, kind, waveform_note and the resulting Plan."""
     tg = [t for t in plan.targets if t.amplitude > 0]
     if not tg:
         raise ValueError("Plan has no targets to reach")
-    wf = tg[0].waveform
+    wf = max(tg, key=lambda x: x.amplitude).waveform
+    match = np.array([x.waveform == wf for x in tg])
+    label = {"steady": "steady", "10hz": "10 Hz", "40hz": "40 Hz"}
+    dropped = sorted({label[x.waveform] for x in tg if x.waveform != wf})
+    note = (f"device runs one rhythm: {' and '.join(dropped)} part of the plan not delivered" if dropped else "")
     if mode == "dbs":
         t = regions.load_region_table()
         deep = t.index[t["deep"].astype(bool)].to_numpy()
@@ -288,10 +294,11 @@ def plan_to_montage(plan: Plan, mode: str = "tdcs") -> dict:
         mont = [(t["name"].iloc[lead], round(float(mA), 2))]
         absE, rad = field(mont, "dbs")
         amp = _amplitude(absE)
-        frac = float(np.mean([min(1.0, amp[x.region] / x.amplitude) * (np.sign(rad[x.region]) == x.sign) for x in tg]))
+        frac = float(np.mean([min(1.0, amp[x.region] / x.amplitude) * (np.sign(rad[x.region]) == x.sign) * m
+                              for x, m in zip(tg, match)]))
         others = np.setdiff1d(np.arange(len(amp)), [x.region for x in tg])
         return {"montage": mont, "fraction": frac, "spill": float(amp[others].mean() / config.A_MAX_STIM),
-                "text": montage_text(mont, "dbs"), "kind": "dbs",
+                "text": montage_text(mont, "dbs"), "kind": "dbs", "waveform_note": note,
                 "plan": montage_to_plan(mont, wf, "dbs")}
     cands = _candidates()
     G = unit_fields()
@@ -315,7 +322,7 @@ def plan_to_montage(plan: Plan, mode: str = "tdcs") -> dict:
     inplan = np.zeros_like(elig)
     np.put_along_axis(inplan, top, True, axis=1)
     inplan &= elig
-    ok = inplan[:, ti] & (True if osc else (np.sign(rad1[:, ti]) == sgn))
+    ok = inplan[:, ti] & (True if osc else (np.sign(rad1[:, ti]) == sgn)) & match[None]
     best = (-np.inf, None)
     for mA in config.ELECTRODE_SEARCH_MA:
         amp = _amplitude(mA * absE1)
@@ -328,10 +335,12 @@ def plan_to_montage(plan: Plan, mode: str = "tdcs") -> dict:
     c, mA, frac, spill = best[1]
     if frac <= 0:
         return {"montage": [], "fraction": 0.0, "spill": 0.0, "kind": "none", "plan": Plan([], label="device: none"),
+                "waveform_note": note,
                 "text": "no scalp montage at <= {:.1f} mA reaches these targets".format(config.DEVICE_MAX_MA)}
     mont = [(n, round(I * mA, 3)) for n, I in cands[c]]
     return {"montage": mont, "fraction": frac, "spill": spill, "text": montage_text(mont),
-            "kind": "pair" if len(mont) == 2 else "hd_4x1", "plan": montage_to_plan(mont, wf, "tdcs")}
+            "kind": "pair" if len(mont) == 2 else "hd_4x1", "waveform_note": note,
+            "plan": montage_to_plan(mont, wf, "tdcs")}
 
 
 # ---------- what it does to the brain ----------

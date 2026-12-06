@@ -75,3 +75,12 @@ def test_reactivation_runs_one_evaluate():
     assert np.isfinite(out["D_after"]) and 0 <= out["recall_after"] <= 1
     assert out["n_pathways"] == len(out["pathways"]) > 0
     assert el.reactivation(ctx, el.PRESETS["left_temporoparietal"]["montage"]) is out   # cached
+
+
+def test_mixed_waveform_plan_keeps_one_rhythm():
+    i, j = regions.indices_of(["Temporal_Inf_L", "Temporal_Mid_L"])
+    single = el.plan_to_montage(Plan([Target(i, 1, 0.6)]))
+    mixed = el.plan_to_montage(Plan([Target(i, 1, 0.6), Target(j, 1, 0.4, "10hz")]))
+    assert single["waveform_note"] == "" and "10 Hz" in mixed["waveform_note"]
+    assert mixed["fraction"] <= 0.5 + 1e-9                         # the 10 Hz target counts as 0 reached
+    assert all(t.waveform == "steady" for t in mixed["plan"].targets)

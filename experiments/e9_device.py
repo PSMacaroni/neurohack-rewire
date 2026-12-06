@@ -59,7 +59,8 @@ def run_one(path: str) -> None:
             rows.append({"method": mode, "seed": r["seed"], "J": res.J, "D": res.D, "recall": res.recall,
                          "percent_restored": res.percent_restored})
         info[mode] = {"montage": m["montage"], "text": m["text"], "kind": m["kind"], "fraction": m["fraction"],
-                      "spill": m["spill"], "plan_text": m["plan"].to_text(names)}
+                      "spill": m["spill"], "waveform_note": m.get("waveform_note", ""),
+                      "plan_text": m["plan"].to_text(names)}
     out.write_text(json.dumps({"patient_id": rec["patient_id"], "year": rec["year"],
                                "optimizer_plan": best.to_text(names), "devices": info, "rows": rows},
                               indent=1, default=float))
