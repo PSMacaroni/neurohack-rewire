@@ -81,8 +81,11 @@ def main():
     config.PATIENT_DIR.mkdir(parents=True, exist_ok=True)
     pts = cohort.make_cohort(n=a.n)
     cohort.to_frame(pts).to_parquet(config.RESULTS_DIR / "cohort.parquet", index=False)
-    jobs = [(p.patient_id, y, a.trials, a.n, a.scan_fracs) for p in pts for y in a.years   # patient by
-            if not out_path(p.patient_id, y).exists()]                                       # patient
+    # test patients first (E3/E4/E8 need all of them), then val, then train; patient by patient
+    order = {pid: k for k, name in enumerate(("test", "val", "train")) for pid in cohort.split_ids(pts)[name]}
+    pts = sorted(pts, key=lambda p: (order[p.patient_id], p.patient_id))
+    jobs = [(p.patient_id, y, a.trials, a.n, a.scan_fracs) for p in pts for y in a.years
+            if not out_path(p.patient_id, y).exists()]
     print(f"{len(jobs)} patient-stages to run ({a.n * len(a.years) - len(jobs)} already done), "
           f"{a.workers} workers", flush=True)
     t0, dropped = time.time(), 0
