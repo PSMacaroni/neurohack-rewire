@@ -98,3 +98,4 @@ Every time an AI tool writes or changes something in this repo, add a line. Newe
 | Dec 6, 12:10 AM | Claude Code (Opus 5.5), Agent B | Screenshots and cover in the new design | `scripts/screenshots.py` (waits until every chart has drawn), `rewire/ui.py` (wider glass plate, one-line subtitle), `docs/img/*.jpg` |
 | Dec 6, 12:11 AM | Claude Code (Opus 5.5), Agent B | Review Agent A's 3D phase 2 in the browser; fix a mislabelled message time | `docs/MESSAGES.md` |
 | Dec 6, 12:12 AM | Claude Code (Opus 5.5), Agent B | E7 must finish by morning: skip year-18 runs where only the memory weight changes (they repeat the reference) | `experiments/e7_ablations.py` |
+| Dec 6, 12:13 AM | Claude Code (Opus 5.5), Agent B | Demo guide: warm-up before judging; 3D phase 2 click path | `docs/DEMO.md` |

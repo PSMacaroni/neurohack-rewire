@@ -17,10 +17,17 @@ no internet. The one exception is the voice: the first play of a briefing that w
 4. A browser tab opens at **http://localhost:8501**. If it doesn't, open that address yourself.
 5. To stop it: click the Terminal window and press **Ctrl+C**.
 
+## Before judges arrive (2 minutes, once)
+
+The first view of each tab computes and caches a few things (the 3D brain takes 6-12 s the first time per patient).
+After starting the app, click through every tab once on **Patient 46** (the default), then come back to
+**1 · 3D brain**. After that everything opens in about a second.
+
 ## Click path for judges (about 60 seconds)
 
-1. **1 · 3D brain** (opens first): the glass brain with its pathways. Drag the year slider: pathways turn
-   from working to weakened to lost. Highlight a region, try "Only their pathways", stimulate a region.
+1. **1 · 3D brain** (opens first): the glass brain with its named tracts and pathways. Press **Play the decline**
+   (years 0 → 30: amyloid, then overactivity, then tau and the tracts fading), pick a view (memory circuit is a
+   good one), highlight one tract, and try the device expander.
 2. **Sidebar:** pick a patient for the other tabs. Patient 46 has a clear two-target plan.
 3. **2 · Patient:** drag the year slider from 0 to 30. Amyloid spreads, then tau (memory regions ringed in white); activity rises, then fails; the rhythm slows. Scroll down: the major pathways losing strength, and **Inside the memory network** (one memory, neuron by neuron).
 4. **3 · Treat:** keep year 24, press **Recommend a plan**. Scroll to **One memory, before and after** (patient 46: 70 → 17 neurons wrong), flip **Show the electrodes on the head (3D)**, open **Why this target?**. Then **Ask the learned policy** (once the policy is trained).
