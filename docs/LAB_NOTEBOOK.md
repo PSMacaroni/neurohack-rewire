@@ -375,6 +375,18 @@ Year-18 full-strength single targets improve D by 0.07 to 0.10, which is 2 to 3x
 
 **Matches the paper:** amyloid first, then tau; hyperactivity then hypoactivity; alpha slowing with a shift toward theta. **Differs:** see Open issues 1-2 (tau ignites near amyloid seeds, not Braak-like; gamma has no effect on slowing).
 
+## 13. Overnight batch pace, E5/E6 method, 3D explorer (Agent A, 8:00-9:00 PM)
+
+**Batch pace.** Measured 18 patient-stages in the first 40 min (0.45/min) with 6 workers while subagents and Agent B's tests share the CPU. At that pace 400 stages need about 15 h, past the deadline. Decision (8:55 PM): run the 30 test patients first (E3, E4, E8 need all of them; about 2.3 h), then the 30 val, then train. Whatever train patients finish by about 5:30 AM train the final policy (expected about 50-60). The runner skips finished files, so the reorder lost only the jobs in flight. Two earlier restarts: lowered weights (8:01 PM) and a crash at 8:09 PM because a `git stash` deleted the then-empty `results/patients/` folder (the runner now recreates it before every write).
+
+**E5 (hubs).** Per scalp-reachable region: hub score = connection strength in the healthy connectome. Compared (Spearman, per stage) with (a) how often the optimizer picks the region as a patient's main target and (b) the mean over patients of the best single-target D improvement in that region's scan rows (1 - D, best sign at the scanned strength). Luppi et al. report r = 0.434 between degree and benefit. First 3 patients: r = 0.26 (year 18) and 0.14 (year 24) for benefit; picks too few to mean anything. Final numbers after the test patients finish.
+
+**E6 (stage shift).** From each patient-stage's best plan: move (excite / calm / mixed / none), main target, rhythm; and the year 18 -> 24 transition table. First 3 patients: every plan excites; year 18 plans use steady stimulation on scattered targets (Cuneus_L, Frontal_Inf_Tri_R, Supp_Motor_Area_R), year 24 plans use 10 Hz on Temporal_Inf. If it holds at n = 30, the stage shift is in the rhythm and the target, not in excite vs calm (de Haan's "calm hubs early" is not what this model finds).
+
+**E4 templates (lowered weights).** Year 18: excite Occipital_Sup_R, steady. Year 24: excite Temporal_Inf_L, 10 Hz. The n = 30 comparison comes from the test patients.
+
+**3D explorer (`rewire/brain3d.py`).** Pathway state = damaged weight / healthy weight from the disease model (working >= 0.8, lost < 0.4, our guesses); node damage = 0.5 amyloid + 0.5 tau; activity from a simulation only when asked. The cortex is the fsaverage5 pial surface (nilearn, cached in `data/brain_mesh.npz`), scaled per axis to the region table (which is not in MNI mm). Fibres, the surface and neuron dots are drawing detail; the model has 80 regions. Template patient: all pathways working to year 18, mostly weakened by 24, all lost by 27: the decline is abrupt because tau arrives around year 21 and damages every pathway together.
+
 ## Deviations from the paper and brief
 
 | Item | Paper or brief | What we did | Reason |
