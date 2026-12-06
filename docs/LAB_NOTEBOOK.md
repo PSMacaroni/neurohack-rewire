@@ -294,6 +294,30 @@ Memory damage in the cohort (first 8 patients): d = 0 at years 6, 12 and 18 in e
 
 **Open issues.** Stimulation mostly hurts J at the scanned strengths: the energy (lambda_E 0.1) and target-count (lambda_S 0.05) penalties are of the same size as the best D gains (about 0.1 at year 24). The lambdas are guesses. E7 should test them.
 
+## 9. E2 and E3 on 5 test patients (first headline result)
+
+**Goal.** The 9:30 PM minimum viable result: does a personalized plan beat one-size-fits-all (E3), and where does one target help (E2)?
+
+**What we did.** First 5 test-split patients (ids 14, 32, 46, 56, 58), years 18 and 24. Full 3-strength scan, 150 Optuna trials, fresh-seed recheck. Then the final plan and the 4 baselines were scored on 3 judge seeds (`seed + 1000 + k`) the optimizer never saw, each paired with an untreated run on the same seed. Paired Wilcoxon on J, Bonferroni x4. About 19-22 min per patient-stage with 5-7 jobs in parallel.
+
+**Numbers (judge seeds).**
+
+| Year | Method | Median % restored (IQR) | Median J | Personalized has lower J in |
+| --- | --- | --- | --- | --- |
+| 24 | personalized | 7.7 (2.7 to 8.7) | 0.83 | |
+| 24 | no treatment | 0.0 | 1.00 | 5 of 5 |
+| 24 | 40 Hz whole brain | 0.0 | 1.00 | 5 of 5 |
+| 24 | precuneus | 1.1 | 1.09 | 5 of 5 |
+| 24 | DLPFC | 1.0 | 1.11 | 5 of 5 |
+| 18 | personalized = no treatment | 0.0 | 1.00 | |
+
+- Year-24 plans: 4 of 5 excite Temporal_Inf (one or both sides) at 10 Hz, mostly through the memory route (recall 0.34 to up to 0.5). Patient 56 instead calms Calcarine_L + Precuneus_R at 10 Hz.
+- Year 18: the optimizer returns "no stimulation" for all 5. E2 shows why: every single target at every strength scores J above 1 (the best is +0.018). D gains of 1-3% don't pay for lambda_S x 0.5 = 0.025 plus the energy term. There is no memory deficit to restore at year 18.
+- Bonferroni p = 0.25 for every comparison: with n = 5 a two-sided Wilcoxon can't go below 0.0625. The 30 test patients come from the overnight batch (`--from-cohort`).
+- 40 Hz whole brain does nothing: the brief's "same total dose" spreads strength 1 over 80 regions (0.0125 each).
+
+**Decisions.** Report year 18 as it is: in this model, at these cost weights, stimulation only pays off once memory damage starts. Whether to lower lambda_E / lambda_S is a choice for E7 (sensitivity) and for Prakhar, not something to tune until the headline looks good.
+
 ---
 
 ## Deviations from the paper and brief
