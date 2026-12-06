@@ -106,6 +106,14 @@ def build(job) -> str:
             "spectrum_untreated": spectrum(ctx.untreated), "spectrum_treated": spectrum(treated.readouts),
             "features": np.round(policy.patient_features(ctx), 5).tolist(),
         }
+        if policy.SURROGATE_PATH.exists():             # learned policy's plan, scored on the same judge seeds
+            pplan = policy.recommend(np.asarray(stages[str(year)]["features"], np.float32))
+            judge = [p.seed + config.EVAL_SEED_OFFSET + k for k in range(config.RECHECK_SEEDS)]
+            stages[str(year)]["policy"] = {
+                "plan": pplan.to_dict(), "model_mtime": policy.SURROGATE_PATH.stat().st_mtime,
+                "rows": [{"method": "policy", "seed": sd, **{f: getattr(r, f) for f in
+                                                              ("J", "D", "recall", "percent_restored")}}
+                         for sd in judge for r in [evaluate(ctx, pplan, noise_seed=sd)]]}
     if not stages:
         return f"p{pid}: no saved plan (run E3 / the cohort first, or --quick for dev)"
     rec = {"patient_id": pid, "seed": p.seed, "tau_seed_side": p.tau_seed_side,

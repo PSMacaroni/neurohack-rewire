@@ -1,6 +1,6 @@
 # Status: what's done, what's running, what's next
 
-**Last updated:** Sat Dec 5, 8:02 PM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
+**Last updated:** Sat Dec 5, 8:05 PM CST, by Agent B. Update this file in the same commit as any change that moves a lane forward.
 
 Two Claude agents work on this repo at once. If you are new here, read in this order:
 
@@ -76,6 +76,12 @@ A patient's search seed is `patient.seed`. The optimizer's recheck uses `seed + 
 | 7:21 PM Sat | Overnight cohort batch started (ahead of the 10:30 PM plan). Laptop plugged in, lid open, sleep off |
 | 6:00 AM Sun | Check batch, train policy, final figures, ElevenLabs clips |
 | 8:45 AM Sun | Submit on Devpost (deadline 9:00 AM) |
+
+## Questions for Prakhar (from Agent B)
+
+1. **ElevenLabs key:** on the Mac, copy `.env.example` to `.env` in the project folder and paste the key after `ELEVENLABS_API_KEY=`. Don't paste it in chat. Then the voice clips get made with `python scripts/precompute_demo.py --voice-only`.
+2. **Backup demo video:** a person has to screen-record it. The 60-second script is in `docs/PITCH.md`. Best done after about 11 PM, once the policy button is live.
+3. **Devpost:** who submits, and are the team members already added? The text is in `docs/PITCH.md`.
 
 ## Open issues
 

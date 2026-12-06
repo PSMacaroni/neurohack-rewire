@@ -14,6 +14,7 @@ Rule 4: nothing heavy runs here. The app only reads files:
 from __future__ import annotations
 
 import json
+import time
 
 import altair as alt
 import numpy as np
@@ -27,11 +28,11 @@ st.set_page_config(page_title="Rewire: simulated stimulation planning for Alzhei
                    layout="wide")
 
 DEMO_DIR = config.RESULTS_DIR / "demo"
-METHOD_LABELS = {"optimized": "Personalized (ours)", "no_treatment": "No treatment",
+METHOD_LABELS = {"optimized": "Personalized (ours)", "policy": "Learned policy (instant)", "no_treatment": "No treatment",
                  "global_40hz": "40 Hz, whole brain", "precuneus": "Precuneus", "dlpfc": "Left DLPFC"}
 SOURCE_LABELS = {"cohort": "overnight cohort run (60 search trials)", "e3": "E3 experiment (150 search trials)",
                  "quick": "QUICK DEV RUN (12 trials): replace before the demo"}
-OURS, GREY, HEALTHY = "#d95f02", "#9e9e9e", "#1b9e77"
+OURS, POLICY, GREY, HEALTHY = "#d95f02", "#fdae6b", "#9e9e9e", "#1b9e77"
 NOISE_PCT = 200 * config.NOISE_FLOOR_D          # % restored within 2x the run-to-run noise of D
 
 
@@ -43,6 +44,20 @@ def load_bundles() -> dict[int, dict]:
         b = json.loads(f.read_text())
         out[b["patient_id"]] = b
     return out
+
+
+@st.cache_resource
+def get_policy():
+    """The learned policy's recommend(features) -> Plan, or None until scripts/train_policy.py has saved it.
+    This is the one live computation in the app (brief 10a): a few milliseconds, no simulation."""
+    try:
+        from rewire import policy
+        if not policy.SURROGATE_PATH.exists():
+            return None
+        policy.recommend(np.zeros(4 * config.N_REGIONS + 1, np.float32))      # load + warm up once
+        return policy.recommend
+    except Exception:                                  # missing torch, bad file: the demo just hides the button
+        return None
 
 
 @st.cache_data
@@ -59,7 +74,7 @@ def plan_of(stage: dict) -> Plan:
 
 
 def method_table(stage: dict) -> pd.DataFrame:
-    df = pd.DataFrame(stage["rows"])
+    df = pd.DataFrame(stage["rows"] + stage.get("policy", {}).get("rows", []))
     g = df.groupby("method")
     out = g[["J", "D", "recall", "percent_restored"]].mean().join(
         g["percent_restored"].agg(["min", "max"]).rename(columns={"min": "lo", "max": "hi"}))
@@ -121,7 +136,8 @@ def method_bars(mt: pd.DataFrame) -> alt.Chart:
         y="lo:Q", y2="hi:Q")
     bars = alt.Chart(df).mark_bar(width=46).encode(
         x=x, y=alt.Y("percent_restored:Q", title="% of healthy rhythm pattern restored"),
-        color=alt.condition(alt.datum.method == "optimized", alt.value(OURS), alt.value(GREY)),
+        color=alt.Color("method:N", legend=None, scale=alt.Scale(
+            domain=list(METHOD_LABELS), range=[OURS, POLICY] + [GREY] * (len(METHOD_LABELS) - 2))),
         tooltip=["label:N", alt.Tooltip("percent_restored:Q", title="mean %", format=".1f"),
                  alt.Tooltip("lo:Q", title="lowest seed", format=".1f"),
                  alt.Tooltip("hi:Q", title="highest seed", format=".1f"),
@@ -273,6 +289,34 @@ with tab_t:
                                             "strength (model units)": round(t.amplitude, 2),
                                             "scalp-reachable": bool(region_table().scalp_reachable[t.region])}
                                            for t in plan.targets]), hide_index=True, width="stretch")
+
+        recommend = get_policy()
+        if recommend is not None:
+            st.divider()
+            st.subheader("⚡ Instant plan from the learned policy")
+            st.caption("A neural network trained on the cohort's region scans predicts the score of every single-target "
+                       "plan for this brain and returns the best. It takes milliseconds instead of minutes, "
+                       "and it only proposes one steady target.")
+            key = f"pol_{pid}_{ty}"
+            if st.button("Ask the learned policy", key=f"btn_{key}"):
+                t0 = time.perf_counter()
+                pplan = recommend(np.asarray(S["features"], np.float32))
+                st.session_state[key] = (pplan, (time.perf_counter() - t0) * 1000)
+            if key in st.session_state:
+                pplan, ms = st.session_state[key]
+                st.success(f"**{pplan.to_text(pretty).replace(' hz', ' Hz')}**  ·  answered in {ms:.0f} ms")
+                scored = S.get("policy")
+                if scored and plan_of(scored).to_text() == pplan.to_text():
+                    pt = method_table(S).loc["policy"]
+                    st.metric("Rhythm restored (policy plan, judge seeds)", f"{pt.percent_restored:.0f}%",
+                              f"{pt.percent_restored - opt.percent_restored:+.0f} vs the full optimizer", delta_color="off")
+                else:
+                    st.caption("This plan hasn't been scored by simulation yet; that happens offline "
+                               "(`scripts/precompute_demo.py`), never live in the app.")
+                same = {t.region for t in pplan.targets} & {t.region for t in plan.targets}
+                st.caption("Same target region as the full optimizer." if same else
+                           "Different target from the full optimizer." if pplan.targets or plan.targets else
+                           "Both say: no stimulation.")
 
         st.divider()
         st.subheader("🔊 Spoken briefing")
